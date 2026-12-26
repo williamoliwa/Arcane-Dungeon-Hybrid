@@ -78,10 +78,13 @@
             <div class="field-caption">Species</div>
           </div>
           <div class="meta-cell">
-            <select id="p1-background-select" class="sheet-select meta-input p1-preset-select" aria-label="Background / Origin"></select>
-            <div class="p1-custom-wrap" id="p1-background-custom-wrap" hidden>
-              <input type="text" id="p1-background-custom" class="sheet-input meta-input" data-bind="identity.background" placeholder="Custom background" aria-label="Custom Background">
-              <button type="button" class="p1-back-select-btn no-print" data-back-select="p1-background" title="Switch back to 2024 preset list">▾</button>
+            <div class="bg-select-row">
+              <select id="p1-background-select" class="sheet-select meta-input p1-preset-select" aria-label="Background / Origin"></select>
+              <div class="p1-custom-wrap" id="p1-background-custom-wrap" hidden>
+                <input type="text" id="p1-background-custom" class="sheet-input meta-input" data-bind="identity.background" placeholder="Custom background" aria-label="Custom Background">
+                <button type="button" class="p1-back-select-btn no-print" data-back-select="p1-background" title="Switch back to 2024 preset list">▾</button>
+              </div>
+              <button type="button" id="p1-bg-notes-btn" class="bg-notes-btn no-print" data-action="open-origin-modal" title="Read Background (Origin) description &amp; bonuses" hidden>Notes</button>
             </div>
             <div class="field-caption">Background (Origin)</div>
           </div>
@@ -576,7 +579,10 @@
             <input type="text" id="m-species-custom" class="m-custom-input" data-bind="identity.species" placeholder="Custom species" hidden>
           </div>
           <div class="m-id-field">
-            <span>Background / Origin</span>
+            <div class="m-id-label-row">
+              <span>Background / Origin</span>
+              <button type="button" id="m-bg-notes-btn" class="m-bg-notes-btn" data-action="open-origin-modal" hidden>Notes</button>
+            </div>
             <select id="m-background-select" aria-label="Background / Origin"></select>
             <input type="text" id="m-background-custom" class="m-custom-input" data-bind="identity.background" placeholder="Custom background" hidden>
           </div>
@@ -943,7 +949,10 @@
             <select id="d-background-preset" class="d-select"></select>
             <input type="text" class="d-input" data-bind="identity.background" placeholder="Custom background">
           </div>
-          <button type="button" id="btn-apply-background" class="d-btn-secondary d-mt-xs">Apply Background Origin Feat, Skills &amp; Tool</button>
+          <div class="d-dual d-mt-xs">
+            <button type="button" id="btn-apply-background" class="d-btn-secondary">Apply All Origin Bonuses</button>
+            <button type="button" id="d-bg-notes-btn" class="d-btn-secondary" data-action="open-origin-modal" hidden>Read Origin Notes</button>
+          </div>
         </div>
 
         <div class="d-group">
@@ -1148,6 +1157,26 @@
       <button type="button" class="d-btn-primary" id="btn-drawer-done">Done</button>
     </div>
   </aside>
+
+  <!-- BACKGROUND (ORIGIN) DESCRIPTION & BONUSES MODAL (Hidden on Print) -->
+  <div id="origin-notes-modal" class="modal-overlay no-print" hidden role="dialog" aria-modal="true" aria-labelledby="origin-modal-title">
+    <div class="modal-box modal-box-wide">
+      <h3 id="origin-modal-title" class="modal-title">Background (Origin)</h3>
+      <p id="origin-modal-desc" class="origin-modal-desc"></p>
+      <div id="origin-modal-details" class="atk-notes-rules"></div>
+      <div id="origin-modal-asi-wrap" class="d-group">
+        <div class="d-label">2024 Origin Ability Score Distribution (+3 Total)</div>
+        <div id="origin-modal-asi-btns" class="origin-choice-row"></div>
+      </div>
+      <div id="origin-modal-equip-wrap" class="d-group">
+        <div class="d-label">Starting Equipment Option</div>
+        <div id="origin-modal-equip-btns" class="origin-choice-row"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btn-close-origin-modal" class="d-btn-primary">Close</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ATTACK / WEAPON NOTES MODAL (Hidden on Print) -->
   <div id="attack-notes-modal" class="modal-overlay no-print" hidden role="dialog" aria-modal="true" aria-labelledby="atk-notes-title">

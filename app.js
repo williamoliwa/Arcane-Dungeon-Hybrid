@@ -1166,6 +1166,13 @@
     syncMobileSelectWithCustom('m-species-select', 'm-species-custom', state.identity.species, speciesNames);
     syncMobileSelectWithCustom('m-background-select', 'm-background-custom', state.identity.background, bgNames);
     syncMobileSelectWithCustom('m-alignment-select', 'm-alignment-custom', state.identity.alignment, D.ALIGNMENTS);
+
+    // Show Origin Notes button next to Background (Origin) whenever a 2024 Origin is selected
+    const hasBgDef = !!D.BACKGROUNDS[state.identity.background];
+    ['p1-bg-notes-btn', 'm-bg-notes-btn', 'd-bg-notes-btn'].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) btn.hidden = !hasBgDef;
+    });
   }
 
   // --- Cascading 2024 Choice Helpers (Cleanly Reset Dependent Choices When Changing) ---
@@ -1241,16 +1248,24 @@
     const oldConMod = D.calcModifier(state.abilities.con);
     state.meta.abilityBase = Object.assign({}, clsDef.recommendedStats);
     state.meta.abilityBonus = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
+    if (state.meta.appliedBgAbilities && typeof state.meta.appliedBgAbilities === 'object') {
+      Object.entries(state.meta.appliedBgAbilities).forEach(([k, v]) => {
+        if (Object.prototype.hasOwnProperty.call(state.meta.abilityBonus, k)) {
+          state.meta.abilityBonus[k] = Number(v) || 0;
+        }
+      });
+    }
     state.meta.abilityMethod = 'standard';
     applyBasePlusBonusToAbilities();
     state.meta.appliedStatLineClass = clsName;
 
     const newConMod = D.calcModifier(state.abilities.con);
+    const toughBonus = Number(state.meta.appliedBgHpBonus) || 0;
     if (state.identity.level === 1) {
       const dieMax = parseInt(clsDef.hitDie.slice(1), 10) || 8;
-      const oldExpected = Math.max(1, dieMax + oldConMod);
-      if (state.combat.hp.max === 10 || state.combat.hp.max === oldExpected) {
-        const hp1 = Math.max(1, dieMax + newConMod);
+      const oldExpected = Math.max(1, dieMax + oldConMod + toughBonus);
+      if (state.combat.hp.max === 10 + toughBonus || state.combat.hp.max === 10 || state.combat.hp.max === oldExpected) {
+        const hp1 = Math.max(1, dieMax + newConMod + toughBonus);
         state.combat.hp.max = hp1;
         state.combat.hp.current = hp1;
       }
@@ -1357,6 +1372,84 @@
     return statLineApplied;
   }
 
+  function applyOriginAbilitySplit(newSplit) {
+    if (!state.meta.abilityBonus) {
+      state.meta.abilityBonus = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
+    }
+    if (!state.meta.abilityBase) {
+      state.meta.abilityBase = {};
+      D.ABILITIES.forEach(a => {
+        const cur = Number(state.abilities[a.key]) || 10;
+        const b = Number(state.meta.abilityBonus[a.key]) || 0;
+        state.meta.abilityBase[a.key] = Math.max(1, cur - b);
+      });
+    }
+    const oldConMod = D.calcModifier(state.abilities.con);
+    // Revert previous origin ability bonuses
+    if (state.meta.appliedBgAbilities && typeof state.meta.appliedBgAbilities === 'object') {
+      Object.entries(state.meta.appliedBgAbilities).forEach(([k, v]) => {
+        if (Object.prototype.hasOwnProperty.call(state.meta.abilityBonus, k)) {
+          state.meta.abilityBonus[k] = (Number(state.meta.abilityBonus[k]) || 0) - (Number(v) || 0);
+        }
+      });
+    }
+    // Apply new origin ability bonuses
+    if (newSplit && typeof newSplit === 'object') {
+      Object.entries(newSplit).forEach(([k, v]) => {
+        if (Object.prototype.hasOwnProperty.call(state.meta.abilityBonus, k)) {
+          state.meta.abilityBonus[k] = (Number(state.meta.abilityBonus[k]) || 0) + (Number(v) || 0);
+        }
+      });
+      state.meta.appliedBgAbilities = Object.assign({}, newSplit);
+    } else {
+      state.meta.appliedBgAbilities = null;
+    }
+    applyBasePlusBonusToAbilities();
+    syncLevel1HPForConChange(oldConMod, D.calcModifier(state.abilities.con));
+  }
+
+  function applyOriginEquipment(bgDef, mode) {
+    state.inventory = state.inventory || { coins: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 }, items: [] };
+    if (!Array.isArray(state.inventory.items)) state.inventory.items = [];
+
+    // Remove previous origin equipment items
+    state.inventory.items = state.inventory.items.filter(it => !(it && it.autoSource === 'originEquipment'));
+
+    // Revert previous origin starting gold
+    const prevGold = Number(state.meta.appliedBgGold) || 0;
+    if (prevGold > 0) {
+      state.inventory.coins.gp = Math.max(0, (Number(state.inventory.coins.gp) || 0) - prevGold);
+    }
+
+    if (!bgDef) {
+      state.meta.appliedBgGold = 0;
+      state.meta.appliedBgEquipMode = 'A';
+      return;
+    }
+
+    const equipMode = mode === 'B' ? 'B' : 'A';
+    state.meta.appliedBgEquipMode = equipMode;
+
+    if (equipMode === 'B') {
+      state.inventory.coins.gp = (Number(state.inventory.coins.gp) || 0) + 50;
+      state.meta.appliedBgGold = 50;
+    } else {
+      const equipList = Array.isArray(bgDef.equipment) ? bgDef.equipment : [];
+      equipList.forEach(item => {
+        state.inventory.items.push({
+          name: item.name,
+          qty: Number(item.qty) || 1,
+          weight: Number(item.weight) || 0,
+          notes: item.notes || '',
+          autoSource: 'originEquipment'
+        });
+      });
+      const startGp = Number(bgDef.gold) || 0;
+      state.inventory.coins.gp = (Number(state.inventory.coins.gp) || 0) + startGp;
+      state.meta.appliedBgGold = startGp;
+    }
+  }
+
   function applyBackgroundSelection(newBg, applyDefaults) {
     const prevApplied = state.meta.appliedBackground || '';
     const prevBgDef = D.BACKGROUNDS[prevApplied];
@@ -1365,7 +1458,7 @@
     state.identity.background = newBg;
 
     if (applyDefaults) {
-      // Revert previous background's 2 auto-granted skills (keeping expertise untouched)
+      // 1. Revert previous background's 2 auto-granted skills (keeping expertise untouched)
       if (prevBgDef) {
         prevBgDef.skills.forEach(sk => {
           if (state.proficiencies.skills[sk] === 'proficient') {
@@ -1373,12 +1466,29 @@
           }
         });
       }
+
+      // 2. Update Origin Feat & mechanical bonuses (Tough +2 HP/lvl, Alert +PB Init)
+      const oldHpBonus = Number(state.meta.appliedBgHpBonus) || 0;
+      if (oldHpBonus > 0) {
+        const wasFull = state.combat.hp.current === state.combat.hp.max;
+        state.combat.hp.max = Math.max(1, (Number(state.combat.hp.max) || 1) - oldHpBonus);
+        if (wasFull) state.combat.hp.current = state.combat.hp.max;
+        state.meta.appliedBgHpBonus = 0;
+      }
+      const oldInitBonus = Number(state.meta.appliedBgInitBonus) || 0;
+      if (oldInitBonus > 0) {
+        state.combat.initiativeBonus = (Number(state.combat.initiativeBonus) || 0) - oldInitBonus;
+        state.meta.appliedBgInitBonus = 0;
+      }
+
       const oldFeatDef = prevBgDef ? D.ORIGIN_FEATS.find(f => f.name === prevBgDef.feat) : null;
       const oldFeatLine = prevBgDef ? (oldFeatDef ? `${oldFeatDef.name}: ${oldFeatDef.summary}` : prevBgDef.feat) : '';
       const newFeatDef = newBgDef ? D.ORIGIN_FEATS.find(f => f.name === newBgDef.feat) : null;
       const newFeatLine = newBgDef ? (newFeatDef ? `${newFeatDef.name}: ${newFeatDef.summary}` : newBgDef.feat) : '';
 
       state.features.originFeats = replaceAutoLine(state.features.originFeats, oldFeatLine, newFeatLine);
+
+      // 3. Update Tool Proficiencies
       state.proficiencies.tools = replaceCommaToken(
         state.proficiencies.tools,
         prevBgDef ? prevBgDef.tool : '',
@@ -1386,19 +1496,107 @@
       );
 
       if (newBgDef) {
+        // 4. Apply 2 Skill Proficiencies
         newBgDef.skills.forEach(sk => {
           if (state.proficiencies.skills[sk] === 'none') {
             state.proficiencies.skills[sk] = 'proficient';
           }
         });
+
+        // 5. Apply Ability Score bonuses (+1 to each of the 3 Origin abilities by default)
+        const defaultSplit = {};
+        (newBgDef.abilities || []).forEach(ab => { defaultSplit[ab] = 1; });
+        applyOriginAbilitySplit(defaultSplit);
+
+        // Apply Tough / Alert mechanical bonuses
+        if (newBgDef.feat === 'Tough') {
+          const hpAdd = 2 * (Number(state.identity.level) || 1);
+          const wasFull = state.combat.hp.current === state.combat.hp.max;
+          state.combat.hp.max = (Number(state.combat.hp.max) || 0) + hpAdd;
+          if (wasFull) state.combat.hp.current = state.combat.hp.max;
+          state.meta.appliedBgHpBonus = hpAdd;
+        } else if (newBgDef.feat === 'Alert') {
+          const pbAdd = D.calcProficiencyBonus(state.identity.level);
+          state.combat.initiativeBonus = (Number(state.combat.initiativeBonus) || 0) + pbAdd;
+          state.meta.appliedBgInitBonus = pbAdd;
+        }
+
+        // 6. Apply Starting Equipment & GP (Option A by default)
+        applyOriginEquipment(newBgDef, 'A');
         state.meta.appliedBackground = newBg;
       } else {
+        applyOriginAbilitySplit(null);
+        applyOriginEquipment(null, 'A');
         state.meta.appliedBackground = '';
       }
     }
 
     persistState();
     renderAll();
+  }
+
+  function renderOriginModalContent() {
+    const bgName = state.identity.background;
+    const bgDef = D.BACKGROUNDS[bgName];
+    if (!bgDef) return false;
+
+    const featDef = D.ORIGIN_FEATS.find(f => f.name === bgDef.feat);
+    const skillNames = (bgDef.skills || []).map(k => {
+      const sk = D.SKILLS.find(s => s.key === k);
+      return sk ? sk.label : k;
+    }).join(', ');
+    const abilNames = (bgDef.abilities || []).map(k => k.toUpperCase()).join(', ');
+    const equipSummary = (bgDef.equipment || []).map(it =>
+      `${it.qty > 1 ? it.qty + '× ' : ''}${it.name}${it.weight ? ` (${Math.round(it.qty * it.weight * 100) / 100} lb)` : ''}`
+    ).join(', ');
+
+    document.getElementById('origin-modal-title').textContent = `${bgName} — 2024 Background (Origin)`;
+    document.getElementById('origin-modal-desc').textContent = bgDef.description || '';
+
+    document.getElementById('origin-modal-details').innerHTML = `
+      <div class="atk-notes-rule-group">
+        <div class="atk-notes-rule-heading">Origin Benefits</div>
+        <div class="atk-notes-rule-item"><strong>Ability Scores:</strong> ${escapeAttr(abilNames)} (+2/+1 or +1/+1/+1)</div>
+        <div class="atk-notes-rule-item"><strong>Origin Feat:</strong> ${escapeAttr(bgDef.feat)}${featDef ? ` — ${escapeAttr(featDef.summary)}` : ''}</div>
+        <div class="atk-notes-rule-item"><strong>Skill Proficiencies:</strong> ${escapeAttr(skillNames)}</div>
+        <div class="atk-notes-rule-item"><strong>Tool Proficiency:</strong> ${escapeAttr(bgDef.tool)}</div>
+        <div class="atk-notes-rule-item"><strong>Equipment (Option A):</strong> ${escapeAttr(equipSummary)}, ${bgDef.gold} GP</div>
+        <div class="atk-notes-rule-item"><strong>Equipment (Option B):</strong> 50 GP</div>
+      </div>
+    `;
+
+    // Build Ability Score distribution buttons (+1/+1/+1 and all +2/+1 combos)
+    const [a1, a2, a3] = bgDef.abilities || [];
+    const curSplit = state.meta.appliedBgAbilities || {};
+    const splitMatch = (obj) =>
+      Object.keys(obj).length === Object.keys(curSplit).length &&
+      Object.entries(obj).every(([k, v]) => Number(curSplit[k]) === v);
+
+    const splits = [
+      { label: `+1 ${a1.toUpperCase()} / +1 ${a2.toUpperCase()} / +1 ${a3.toUpperCase()}`, map: { [a1]: 1, [a2]: 1, [a3]: 1 } },
+      { label: `+2 ${a1.toUpperCase()} / +1 ${a2.toUpperCase()}`, map: { [a1]: 2, [a2]: 1 } },
+      { label: `+2 ${a1.toUpperCase()} / +1 ${a3.toUpperCase()}`, map: { [a1]: 2, [a3]: 1 } },
+      { label: `+2 ${a2.toUpperCase()} / +1 ${a1.toUpperCase()}`, map: { [a2]: 2, [a1]: 1 } },
+      { label: `+2 ${a2.toUpperCase()} / +1 ${a3.toUpperCase()}`, map: { [a2]: 2, [a3]: 1 } },
+      { label: `+2 ${a3.toUpperCase()} / +1 ${a1.toUpperCase()}`, map: { [a3]: 2, [a1]: 1 } },
+      { label: `+2 ${a3.toUpperCase()} / +1 ${a2.toUpperCase()}`, map: { [a3]: 2, [a2]: 1 } }
+    ];
+
+    document.getElementById('origin-modal-asi-btns').innerHTML = splits.map(sp =>
+      `<button type="button" class="origin-choice-btn${splitMatch(sp.map) ? ' is-active' : ''}" data-origin-asi='${escapeAttr(JSON.stringify(sp.map))}'>${escapeAttr(sp.label)}</button>`
+    ).join('');
+
+    const curMode = state.meta.appliedBgEquipMode === 'B' ? 'B' : 'A';
+    document.getElementById('origin-modal-equip-btns').innerHTML = `
+      <button type="button" class="origin-choice-btn${curMode === 'A' ? ' is-active' : ''}" data-origin-equip="A">Option A: Starting Gear + ${bgDef.gold} GP</button>
+      <button type="button" class="origin-choice-btn${curMode === 'B' ? ' is-active' : ''}" data-origin-equip="B">Option B: 50 GP Only</button>
+    `;
+    return true;
+  }
+
+  function openOriginModal() {
+    if (!renderOriginModalContent()) return;
+    document.getElementById('origin-notes-modal').hidden = false;
   }
 
   function updateWeaponPreview() {
@@ -1558,6 +1756,26 @@
     const hdMatch = String(state.combat.hitDice || '').match(/^\d+(d\d+)$/i);
     if (hdMatch) {
       state.combat.hitDice = `${clamped}${hdMatch[1].toLowerCase()}`;
+    }
+    // Keep Origin Tough (+2 HP/lvl) and Alert (+PB Init) bonuses synced on level change
+    const bgDef = D.BACKGROUNDS[state.meta.appliedBackground];
+    if (bgDef && bgDef.feat === 'Tough' && Number(state.meta.appliedBgHpBonus) > 0) {
+      const nextBonus = 2 * clamped;
+      const diff = nextBonus - Number(state.meta.appliedBgHpBonus);
+      if (diff !== 0) {
+        const wasFull = state.combat.hp.current === state.combat.hp.max;
+        state.combat.hp.max = Math.max(1, (Number(state.combat.hp.max) || 1) + diff);
+        if (wasFull) state.combat.hp.current = state.combat.hp.max;
+        state.meta.appliedBgHpBonus = nextBonus;
+      }
+    }
+    if (bgDef && bgDef.feat === 'Alert' && Number(state.meta.appliedBgInitBonus) > 0) {
+      const nextPb = D.calcProficiencyBonus(clamped);
+      const diff = nextPb - Number(state.meta.appliedBgInitBonus);
+      if (diff !== 0) {
+        state.combat.initiativeBonus = (Number(state.combat.initiativeBonus) || 0) + diff;
+        state.meta.appliedBgInitBonus = nextPb;
+      }
     }
     persistState();
     syncBoundInputs(skipEl);
@@ -2271,6 +2489,43 @@
         return;
       }
 
+      // Open Background (Origin) Description & Bonuses Modal
+      if (target.closest('[data-action="open-origin-modal"]')) {
+        openOriginModal();
+        return;
+      }
+
+      // Origin Modal: Switch 2024 Ability Score distribution (+1/+1/+1 or +2/+1)
+      const originAsiBtn = target.closest('[data-origin-asi]');
+      if (originAsiBtn) {
+        try {
+          const splitMap = JSON.parse(originAsiBtn.getAttribute('data-origin-asi'));
+          applyOriginAbilitySplit(splitMap);
+          persistState();
+          renderAll();
+          renderOriginModalContent();
+          showToast('Updated Origin ability score bonuses');
+        } catch (err) {
+          console.warn(err);
+        }
+        return;
+      }
+
+      // Origin Modal: Switch Starting Equipment Option A vs Option B (50 GP)
+      const originEquipBtn = target.closest('[data-origin-equip]');
+      if (originEquipBtn) {
+        const mode = originEquipBtn.getAttribute('data-origin-equip');
+        const bgDef = D.BACKGROUNDS[state.identity.background];
+        if (bgDef) {
+          applyOriginEquipment(bgDef, mode);
+          persistState();
+          renderAll();
+          renderOriginModalContent();
+          showToast(mode === 'B' ? 'Applied Option B: 50 GP' : `Applied Option A: Gear + ${bgDef.gold} GP`);
+        }
+        return;
+      }
+
       // Click AC box on Desktop Page 1 to expand/collapse formula breakdown
       if (target.closest('#p1-ac-box')) {
         const formulaEl = document.getElementById('p1-ac-formula');
@@ -2315,7 +2570,17 @@
         closeDrawer();
         document.getElementById('confirm-modal').hidden = true;
         document.getElementById('attack-notes-modal').hidden = true;
+        document.getElementById('origin-notes-modal').hidden = true;
       }
+    });
+
+    // Origin Notes Modal Close
+    const originModal = document.getElementById('origin-notes-modal');
+    document.getElementById('btn-close-origin-modal').addEventListener('click', () => {
+      originModal.hidden = true;
+    });
+    originModal.addEventListener('click', (e) => {
+      if (e.target === originModal) originModal.hidden = true;
     });
 
     // Attack Notes Modal Save / Cancel
@@ -2443,7 +2708,7 @@
     });
     bindDesktopSelectWithCustom('p1-background', (val) => {
       applyBackgroundSelection(val, true);
-      showToast(val ? `Origin set to ${val}` : 'Background / Origin cleared');
+      showToast(val ? `Origin set to ${val} (abilities, feat, skills, tool & gear updated)` : 'Background / Origin cleared');
     });
     bindDesktopSelectWithCustom('p1-alignment', (val) => {
       state.identity.alignment = val;
@@ -2472,7 +2737,7 @@
     });
     bindSelectWithCustom('m-background-select', 'm-background-custom', (val) => {
       applyBackgroundSelection(val, true);
-      showToast(val ? `Origin set to ${val}` : 'Background / Origin cleared');
+      showToast(val ? `Origin set to ${val} (abilities, feat, skills, tool & gear updated)` : 'Background / Origin cleared');
     });
     bindSelectWithCustom('m-alignment-select', 'm-alignment-custom', (val) => {
       state.identity.alignment = val;
@@ -2532,7 +2797,7 @@
       }
       applyBackgroundSelection(state.identity.background, true);
       const bg = D.BACKGROUNDS[state.identity.background];
-      showToast(`Applied ${state.identity.background} (${bg.feat}, 2 skills, tool)`);
+      showToast(`Applied ${state.identity.background} (abilities, ${bg.feat}, skills, tool & gear)`);
     });
 
     document.getElementById('d-alignment-preset').addEventListener('change', function () {

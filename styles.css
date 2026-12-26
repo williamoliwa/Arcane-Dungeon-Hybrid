@@ -314,6 +314,42 @@ input[type="number"] {
   color: var(--ink);
 }
 
+.bg-select-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.bg-select-row > select,
+.bg-select-row > .p1-custom-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.bg-notes-btn {
+  border: 1px solid var(--ink);
+  background: var(--paper-band);
+  color: var(--ink);
+  font-size: 7.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  padding: 2.5px 4px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.bg-notes-btn:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.bg-notes-btn[hidden] {
+  display: none;
+}
+
 .xp-inline-wrap {
   display: flex;
   align-items: center;
@@ -2200,6 +2236,38 @@ option.armor-opt-unprof {
   color: var(--ink);
 }
 
+.origin-modal-desc {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.origin-choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.origin-choice-btn {
+  border: 1px solid var(--ink);
+  background: var(--paper-band);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 2px;
+}
+
+.origin-choice-btn:hover {
+  background: #e6dcc6;
+}
+
+.origin-choice-btn.is-active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
 .modal-title {
   margin: 0 0 8px;
   font-family: var(--font-serif);
@@ -2396,12 +2464,36 @@ option.armor-opt-unprof {
     min-width: 0;
   }
 
-  .m-id-field > span {
+  .m-id-field > span,
+  .m-id-label-row > span {
     font-size: 9.5px;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--ink-muted);
+  }
+
+  .m-id-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .m-bg-notes-btn {
+    border: 1px solid var(--ink);
+    background: var(--paper-band);
+    color: var(--ink);
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 1px 6px;
+    border-radius: 2px;
+  }
+
+  .m-bg-notes-btn[hidden] {
+    display: none;
   }
 
   .m-id-field input[type="text"],

@@ -239,22 +239,248 @@ window.DND2024 = (function () {
   };
 
   const BACKGROUNDS = {
-    Acolyte: { feat: 'Magic Initiate (Cleric)', skills: ['insight', 'religion'], abilities: ['int', 'wis', 'cha'], tool: 'Calligrapher\'s Supplies' },
-    Artisan: { feat: 'Crafter', skills: ['investigation', 'persuasion'], abilities: ['str', 'dex', 'int'], tool: 'Artisan\'s Tools' },
-    Charlatan: { feat: 'Skilled', skills: ['deception', 'sleightOfHand'], abilities: ['dex', 'con', 'cha'], tool: 'Forgery Kit' },
-    Criminal: { feat: 'Alert', skills: ['sleightOfHand', 'stealth'], abilities: ['dex', 'con', 'int'], tool: 'Thieves\' Tools' },
-    Entertainer: { feat: 'Musician', skills: ['acrobatics', 'performance'], abilities: ['str', 'dex', 'cha'], tool: 'Musical Instrument' },
-    Farmer: { feat: 'Tough', skills: ['animalHandling', 'nature'], abilities: ['str', 'con', 'wis'], tool: 'Carpenter\'s Tools' },
-    Guard: { feat: 'Alert', skills: ['athletics', 'perception'], abilities: ['str', 'int', 'wis'], tool: 'Gaming Set' },
-    Guide: { feat: 'Magic Initiate (Druid)', skills: ['stealth', 'survival'], abilities: ['dex', 'con', 'wis'], tool: 'Cartographer\'s Tools' },
-    Hermit: { feat: 'Healer', skills: ['medicine', 'religion'], abilities: ['con', 'wis', 'cha'], tool: 'Herbalism Kit' },
-    Merchant: { feat: 'Lucky', skills: ['animalHandling', 'persuasion'], abilities: ['con', 'int', 'cha'], tool: 'Navigator\'s Tools' },
-    Noble: { feat: 'Skilled', skills: ['history', 'persuasion'], abilities: ['str', 'int', 'cha'], tool: 'Gaming Set' },
-    Sage: { feat: 'Magic Initiate (Wizard)', skills: ['arcana', 'history'], abilities: ['con', 'int', 'wis'], tool: 'Calligrapher\'s Supplies' },
-    Sailor: { feat: 'Tavern Brawler', skills: ['acrobatics', 'perception'], abilities: ['str', 'dex', 'wis'], tool: 'Navigator\'s Tools' },
-    Scribe: { feat: 'Skilled', skills: ['investigation', 'perception'], abilities: ['dex', 'int', 'wis'], tool: 'Calligrapher\'s Supplies' },
-    Soldier: { feat: 'Savage Attacker', skills: ['athletics', 'intimidation'], abilities: ['str', 'dex', 'con'], tool: 'Gaming Set' },
-    Wayfarer: { feat: 'Lucky', skills: ['insight', 'stealth'], abilities: ['dex', 'wis', 'cha'], tool: 'Thieves\' Tools' }
+    Acolyte: {
+      feat: 'Magic Initiate (Cleric)',
+      skills: ['insight', 'religion'],
+      abilities: ['int', 'wis', 'cha'],
+      tool: 'Calligrapher\'s Supplies',
+      description: 'You devoted yourself to service in a temple, either nestled in a town or secluded in a sacred grove. There you performed rites in honor of a god or pantheon, serving under a priest and studying religion while learning to channel a modicum of divine power.',
+      gold: 8,
+      equipment: [
+        { name: 'Calligrapher\'s Supplies', qty: 1, weight: 5, notes: 'Origin: Acolyte' },
+        { name: 'Book (Prayers)', qty: 1, weight: 5, notes: 'Origin: Acolyte' },
+        { name: 'Holy Symbol', qty: 1, weight: 1, notes: 'Origin: Acolyte' },
+        { name: 'Parchment (sheets)', qty: 10, weight: 0, notes: 'Origin: Acolyte' },
+        { name: 'Robe', qty: 1, weight: 4, notes: 'Origin: Acolyte' }
+      ]
+    },
+    Artisan: {
+      feat: 'Crafter',
+      skills: ['investigation', 'persuasion'],
+      abilities: ['str', 'dex', 'int'],
+      tool: 'Artisan\'s Tools',
+      description: 'You began mopping floors and scrubbing counters in an artisan\'s workshop for a few coppers per day as soon as you were strong enough to carry a bucket. When you were old enough to apprentice, you learned to create basic crafts of your own and developed an eye for detail and haggling.',
+      gold: 32,
+      equipment: [
+        { name: 'Artisan\'s Tools', qty: 1, weight: 5, notes: 'Origin: Artisan (choose type)' },
+        { name: 'Pouch', qty: 2, weight: 1, notes: 'Origin: Artisan' },
+        { name: 'Traveler\'s Clothes', qty: 1, weight: 4, notes: 'Origin: Artisan' }
+      ]
+    },
+    Charlatan: {
+      feat: 'Skilled',
+      skills: ['deception', 'sleightOfHand'],
+      abilities: ['dex', 'con', 'cha'],
+      tool: 'Forgery Kit',
+      description: 'Once you were old enough to order an ale, you soon had a favorite stool in every tavern within ten miles. As you traveled the circuit from public house to watering hole, you learned to prey on unfortunates seeking a comforting lie—whether a sham potion or forged records of noble lineage.',
+      gold: 15,
+      equipment: [
+        { name: 'Forgery Kit', qty: 1, weight: 5, notes: 'Origin: Charlatan' },
+        { name: 'Costume', qty: 1, weight: 4, notes: 'Origin: Charlatan' },
+        { name: 'Fine Clothes', qty: 1, weight: 6, notes: 'Origin: Charlatan' }
+      ]
+    },
+    Criminal: {
+      feat: 'Alert',
+      skills: ['sleightOfHand', 'stealth'],
+      abilities: ['dex', 'con', 'int'],
+      tool: 'Thieves\' Tools',
+      description: 'You eked out a living in dark alleyways, cutting purses or burgling shops. Perhaps you were part of a small gang of like-minded wrongdoers who looked out for each other, or maybe you were a lone wolf fending for yourself against the local thieves\' guild.',
+      gold: 16,
+      equipment: [
+        { name: 'Dagger', qty: 2, weight: 1, notes: 'Origin: Criminal · 1d4 Piercing · Nick · Finesse, Light, Thrown (20/60)' },
+        { name: 'Thieves\' Tools', qty: 1, weight: 1, notes: 'Origin: Criminal' },
+        { name: 'Crowbar', qty: 1, weight: 5, notes: 'Origin: Criminal' },
+        { name: 'Pouch', qty: 2, weight: 1, notes: 'Origin: Criminal' },
+        { name: 'Traveler\'s Clothes', qty: 1, weight: 4, notes: 'Origin: Criminal' }
+      ]
+    },
+    Entertainer: {
+      feat: 'Musician',
+      skills: ['acrobatics', 'performance'],
+      abilities: ['str', 'dex', 'cha'],
+      tool: 'Musical Instrument',
+      description: 'You spent much of your youth following roving fairs and carnivals, performing odd jobs for musicians and acrobats in exchange for lessons. You may have learned to walk a tightrope, play a lute in a distinct style, or recite poetry with impeccable diction.',
+      gold: 11,
+      equipment: [
+        { name: 'Musical Instrument', qty: 1, weight: 2, notes: 'Origin: Entertainer (choose type)' },
+        { name: 'Costume', qty: 2, weight: 4, notes: 'Origin: Entertainer' },
+        { name: 'Mirror', qty: 1, weight: 0.5, notes: 'Origin: Entertainer' },
+        { name: 'Perfume', qty: 1, weight: 0, notes: 'Origin: Entertainer' },
+        { name: 'Traveler\'s Clothes', qty: 1, weight: 4, notes: 'Origin: Entertainer' }
+      ]
+    },
+    Farmer: {
+      feat: 'Tough',
+      skills: ['animalHandling', 'nature'],
+      abilities: ['str', 'con', 'wis'],
+      tool: 'Carpenter\'s Tools',
+      description: 'You grew up close to the land. Years tending animals and cultivating the earth rewarded you with patience and good health. You have a keen appreciation for nature\'s bounty alongside a healthy respect for nature\'s wrath.',
+      gold: 30,
+      equipment: [
+        { name: 'Sickle', qty: 1, weight: 2, notes: 'Origin: Farmer · 1d4 Slashing · Nick · Light' },
+        { name: 'Carpenter\'s Tools', qty: 1, weight: 6, notes: 'Origin: Farmer' },
+        { name: 'Healer\'s Kit', qty: 1, weight: 3, notes: 'Origin: Farmer (10 uses)' },
+        { name: 'Iron Pot', qty: 1, weight: 10, notes: 'Origin: Farmer' },
+        { name: 'Shovel', qty: 1, weight: 5, notes: 'Origin: Farmer' },
+        { name: 'Traveler\'s Clothes', qty: 1, weight: 4, notes: 'Origin: Farmer' }
+      ]
+    },
+    Guard: {
+      feat: 'Alert',
+      skills: ['athletics', 'perception'],
+      abilities: ['str', 'int', 'wis'],
+      tool: 'Gaming Set',
+      description: 'Your feet ache when you remember the countless hours you spent at your post in the tower. You were trained to keep one eye looking outside the wall, watching for marauders sweeping from the nearby forest, and your other eye looking inside the wall, searching for cutpurses and troublemakers.',
+      gold: 12,
+      equipment: [
+        { name: 'Spear', qty: 1, weight: 3, notes: 'Origin: Guard · 1d6 Piercing · Sap · Thrown (20/60), Versatile (1d8)' },
+        { name: 'Light Crossbow', qty: 1, weight: 5, notes: 'Origin: Guard · 1d8 Piercing · Slow · Ammo (80/320), Loading, Two-Handed' },
+        { name: 'Crossbow Bolts', qty: 20, weight: 0.075, notes: 'Origin: Guard' },
+        { name: 'Gaming Set', qty: 1, weight: 0.5, notes: 'Origin: Guard' },
+        { name: 'Hooded Lantern', qty: 1, weight: 2, notes: 'Origin: Guard' },
+        { name: 'Manacles', qty: 1, weight: 6, notes: 'Origin: Guard' },
+        { name: 'Quiver', qty: 1, weight: 1, notes: 'Origin: Guard' },
+        { name: 'Traveler\'s Clothes', qty: 1, weight: 4, notes: 'Origin: Guard' }
+      ]
+    },
+    Guide: {
+      feat: 'Magic Initiate (Druid)',
+      skills: ['stealth', 'survival'],
+      abilities: ['dex', 'con', 'wis'],
+      tool: 'Cartographer\'s Tools',
+      description: 'You came of age outdoors, far from settled lands. Your home was anywhere you chose to spread your bedroll. Exploring the wilds taught you how to fend for yourself, track creatures, and guide travelers safely across untamed terrain.',
+      gold: 3,
+      equipment: [
+        { name: 'Shortbow', qty: 1, weight: 2, notes: 'Origin: Guide · 1d6 Piercing · Vex · Ammo (80/320), Two-Handed' },
+        { name: 'Arrows', qty: 20, weight: 0.05, notes: 'Origin: Guide' },
+        { name: 'Cartographer\'s Tools', qty: 1, weight: 6, notes: 'Origin: Guide' },
+        { name: 'Bedroll', qty: 1, weight: 7, notes: 'Origin: Guide' },
+        { name: 'Quiver', qty: 1, weight: 1, notes: 'Origin: Guide' },
+        { name: 'Tent', qty: 1, weight: 20, notes: 'Origin: Guide' },
+        { name: 'Traveler\'s Clothes', qty: 1, weight: 4, notes: 'Origin: Guide' }
+      ]
+    },
+    Hermit: {
+      feat: 'Healer',
+      skills: ['medicine', 'religion'],
+      abilities: ['con', 'wis', 'cha'],
+      tool: 'Herbalism Kit',
+      description: 'You spent your early years secluded in a hut or monastery located well beyond the outskirts of the nearest settlement. In those days, your only companions were the creatures of the forest and those who would occasionally visit to bring news of the outside world and supplies.',
+      gold: 16,
+      equipment: [
+        { name: 'Quarterstaff', qty: 1, weight: 4, notes: 'Origin: Hermit · 1d6 Bludgeoning · Topple · Versatile (1d8)' },
+        { name: 'Herbalism Kit', qty: 1, weight: 3, notes: 'Origin: Hermit' },
+        { name: 'Bedroll', qty: 1, weight: 7, notes: 'Origin: Hermit' },
+        { name: 'Book (Philosophy)', qty: 1, weight: 5, notes: 'Origin: Hermit' },
+        { name: 'Lamp', qty: 1, weight: 1, notes: 'Origin: Hermit' },
+        { name: 'Oil (flask)', qty: 3, weight: 1, notes: 'Origin: Hermit' },
+        { name: 'Traveler\'s Clothes', qty: 1, weight: 4, notes: 'Origin: Hermit' }
+      ]
+    },
+    Merchant: {
+      feat: 'Lucky',
+      skills: ['animalHandling', 'persuasion'],
+      abilities: ['con', 'int', 'cha'],
+      tool: 'Navigator\'s Tools',
+      description: 'You were apprenticed to a trader, caravan master, or shopkeeper, learning the fundamentals of commerce. You traveled broadly, earning your living by buying and selling the raw materials artisans need to practice their craft or finished works from such crafters.',
+      gold: 22,
+      equipment: [
+        { name: 'Navigator\'s Tools', qty: 1, weight: 2, notes: 'Origin: Merchant' },
+        { name: 'Pouch', qty: 2, weight: 1, notes: 'Origin: Merchant' },
+        { name: 'Traveler\'s Clothes', qty: 1, weight: 4, notes: 'Origin: Merchant' }
+      ]
+    },
+    Noble: {
+      feat: 'Skilled',
+      skills: ['history', 'persuasion'],
+      abilities: ['str', 'int', 'cha'],
+      tool: 'Gaming Set',
+      description: 'You were raised in a castle, surrounded by wealth, power, and privilege. Your family of minor aristocrats ensured that you received a first-class education, some of which you appreciated and some of which you resented. Your time in the castle taught you much about leadership.',
+      gold: 29,
+      equipment: [
+        { name: 'Gaming Set', qty: 1, weight: 0.5, notes: 'Origin: Noble' },
+        { name: 'Fine Clothes', qty: 1, weight: 6, notes: 'Origin: Noble' },
+        { name: 'Perfume', qty: 1, weight: 0, notes: 'Origin: Noble' }
+      ]
+    },
+    Sage: {
+      feat: 'Magic Initiate (Wizard)',
+      skills: ['arcana', 'history'],
+      abilities: ['con', 'int', 'wis'],
+      tool: 'Calligrapher\'s Supplies',
+      description: 'You spent your formative years traveling between manors and monasteries, performing various odd jobs and services in exchange for access to their libraries. You whiled away many a long evening studying books and scrolls, learning the lore of the multiverse and even the rudiments of magic.',
+      gold: 8,
+      equipment: [
+        { name: 'Quarterstaff', qty: 1, weight: 4, notes: 'Origin: Sage · 1d6 Bludgeoning · Topple · Versatile (1d8)' },
+        { name: 'Calligrapher\'s Supplies', qty: 1, weight: 5, notes: 'Origin: Sage' },
+        { name: 'Book (History)', qty: 1, weight: 5, notes: 'Origin: Sage' },
+        { name: 'Parchment (sheets)', qty: 8, weight: 0, notes: 'Origin: Sage' },
+        { name: 'Robe', qty: 1, weight: 4, notes: 'Origin: Sage' }
+      ]
+    },
+    Sailor: {
+      feat: 'Tavern Brawler',
+      skills: ['acrobatics', 'perception'],
+      abilities: ['str', 'dex', 'wis'],
+      tool: 'Navigator\'s Tools',
+      description: 'You lived as a seafarer, wind at your back and decks swaying beneath your feet. You\'ve perched on barstools in more ports of call than you can remember, faced mighty storms, and swapped stories with folk who live beneath the waves.',
+      gold: 20,
+      equipment: [
+        { name: 'Dagger', qty: 1, weight: 1, notes: 'Origin: Sailor · 1d4 Piercing · Nick · Finesse, Light, Thrown (20/60)' },
+        { name: 'Navigator\'s Tools', qty: 1, weight: 2, notes: 'Origin: Sailor' },
+        { name: 'Rope (50 ft)', qty: 1, weight: 5, notes: 'Origin: Sailor' },
+        { name: 'Traveler\'s Clothes', qty: 1, weight: 4, notes: 'Origin: Sailor' }
+      ]
+    },
+    Scribe: {
+      feat: 'Skilled',
+      skills: ['investigation', 'perception'],
+      abilities: ['dex', 'int', 'wis'],
+      tool: 'Calligrapher\'s Supplies',
+      description: 'You spent formative years in a scriptorium, a monastery dedicated to the preservation of knowledge, or a government agency, where you learned to write with a clear hand and produce finely written texts. You developed an eye for detail and a knack for catching errors.',
+      gold: 23,
+      equipment: [
+        { name: 'Calligrapher\'s Supplies', qty: 1, weight: 5, notes: 'Origin: Scribe' },
+        { name: 'Fine Clothes', qty: 1, weight: 6, notes: 'Origin: Scribe' },
+        { name: 'Lamp', qty: 1, weight: 1, notes: 'Origin: Scribe' },
+        { name: 'Oil (flask)', qty: 3, weight: 1, notes: 'Origin: Scribe' },
+        { name: 'Parchment (sheets)', qty: 12, weight: 0, notes: 'Origin: Scribe' }
+      ]
+    },
+    Soldier: {
+      feat: 'Savage Attacker',
+      skills: ['athletics', 'intimidation'],
+      abilities: ['str', 'dex', 'con'],
+      tool: 'Gaming Set',
+      description: 'You began training for war as soon as you reached adulthood and carry precious few memories of life before you took up arms. Battle is in your blood. Sometimes you catch yourself reflexively performing the basic fighting exercises you learned first.',
+      gold: 14,
+      equipment: [
+        { name: 'Spear', qty: 1, weight: 3, notes: 'Origin: Soldier · 1d6 Piercing · Sap · Thrown (20/60), Versatile (1d8)' },
+        { name: 'Shortbow', qty: 1, weight: 2, notes: 'Origin: Soldier · 1d6 Piercing · Vex · Ammo (80/320), Two-Handed' },
+        { name: 'Arrows', qty: 20, weight: 0.05, notes: 'Origin: Soldier' },
+        { name: 'Gaming Set', qty: 1, weight: 0.5, notes: 'Origin: Soldier' },
+        { name: 'Healer\'s Kit', qty: 1, weight: 3, notes: 'Origin: Soldier (10 uses)' },
+        { name: 'Quiver', qty: 1, weight: 1, notes: 'Origin: Soldier' },
+        { name: 'Traveler\'s Clothes', qty: 1, weight: 4, notes: 'Origin: Soldier' }
+      ]
+    },
+    Wayfarer: {
+      feat: 'Lucky',
+      skills: ['insight', 'stealth'],
+      abilities: ['dex', 'wis', 'cha'],
+      tool: 'Thieves\' Tools',
+      description: 'You grew up on the streets surrounded by similarly ill-fated castoffs, a few of them friends and a few of them rivals. You slept where you could and did odd jobs for food, learning to stay quick on your feet and read people before trouble finds you.',
+      gold: 16,
+      equipment: [
+        { name: 'Dagger', qty: 2, weight: 1, notes: 'Origin: Wayfarer · 1d4 Piercing · Nick · Finesse, Light, Thrown (20/60)' },
+        { name: 'Thieves\' Tools', qty: 1, weight: 1, notes: 'Origin: Wayfarer' },
+        { name: 'Gaming Set', qty: 1, weight: 0.5, notes: 'Origin: Wayfarer' },
+        { name: 'Bedroll', qty: 1, weight: 7, notes: 'Origin: Wayfarer' },
+        { name: 'Pouch', qty: 2, weight: 1, notes: 'Origin: Wayfarer' },
+        { name: 'Traveler\'s Clothes', qty: 1, weight: 4, notes: 'Origin: Wayfarer' }
+      ]
+    }
   };
 
   const ORIGIN_FEATS = [
@@ -1245,6 +1471,11 @@ window.DND2024 = (function () {
         appliedClass: '',
         appliedSpecies: '',
         appliedBackground: '',
+        appliedBgAbilities: null,
+        appliedBgGold: 0,
+        appliedBgEquipMode: 'A',
+        appliedBgHpBonus: 0,
+        appliedBgInitBonus: 0,
         appliedStatLineClass: ''
       },
       identity: {
