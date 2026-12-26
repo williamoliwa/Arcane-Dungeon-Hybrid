@@ -1151,9 +1151,10 @@
 
   <!-- ATTACK / WEAPON NOTES MODAL (Hidden on Print) -->
   <div id="attack-notes-modal" class="modal-overlay no-print" hidden role="dialog" aria-modal="true" aria-labelledby="atk-notes-title">
-    <div class="modal-box">
+    <div class="modal-box modal-box-wide">
       <h3 id="atk-notes-title" class="modal-title">Weapon / Spell Notes</h3>
       <div id="atk-notes-summary" class="d-hint" style="margin-bottom:8px;"></div>
+      <div id="atk-notes-rules" class="atk-notes-rules" hidden></div>
       <div class="d-group" id="atk-notes-magic-wrap">
         <label class="d-label" for="atk-notes-magic">Magic / Misc Hit &amp; Damage Bonus</label>
         <input type="number" id="atk-notes-magic" class="d-input" value="0" min="-5" max="10" style="width:90px;">

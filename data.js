@@ -283,6 +283,33 @@ window.DND2024 = (function () {
     Vex: 'On hit, gain Advantage on your next attack roll against that target before the end of your next turn.'
   };
 
+  const WEAPON_PROPERTIES = {
+    Ammunition: 'Requires ammunition to make a ranged attack; ranges are normal/long in feet (Disadvantage beyond normal range). Drawing ammo is part of the attack.',
+    Finesse: 'Use your choice of Strength or Dexterity modifier for both the attack and damage rolls.',
+    Heavy: 'Disadvantage on attack rolls if STR is under 13 (Melee) or DEX is under 13 (Ranged).',
+    Light: 'When you take the Attack action with a Light weapon, you can make one extra attack as a Bonus Action with a different Light weapon (no ability mod to damage unless negative).',
+    Loading: 'Can fire only one piece of ammunition per action, Bonus Action, or Reaction regardless of the number of attacks you can normally make.',
+    Reach: 'Adds 5 feet to your reach when you attack with it and when determining your reach for Opportunity Attacks.',
+    Thrown: 'Can be thrown for a ranged attack using the same ability modifier as a melee attack; ranges are normal/long in feet (Disadvantage beyond normal range).',
+    'Two-Handed': 'Requires two hands when you attack with it.',
+    Versatile: 'Can be used with one or two hands; use the larger damage die in parentheses when making a melee attack with two hands.'
+  };
+
+  function getWeaponPropertyDescriptions(propertiesText) {
+    const text = String(propertiesText || '').trim();
+    if (!text || text === '—') return [];
+    const matched = [];
+    const seen = new Set();
+    Object.keys(WEAPON_PROPERTIES).forEach(propName => {
+      const re = new RegExp(`\\b${propName.replace('-', '[-\\s]')}\\b`, 'i');
+      if (re.test(text) && !seen.has(propName)) {
+        seen.add(propName);
+        matched.push({ name: propName, description: WEAPON_PROPERTIES[propName] });
+      }
+    });
+    return matched;
+  }
+
   const WEAPONS = [
     // Simple Melee
     { name: 'Club', category: 'simple', ranged: false, finesse: false, light: true, ability: 'str', damage: '1d4', damageType: 'Bludgeoning', mastery: 'Slow', weight: 2, properties: 'Light', notes: 'Light' },
@@ -1462,6 +1489,8 @@ window.DND2024 = (function () {
     BACKGROUNDS,
     ORIGIN_FEATS,
     WEAPON_MASTERIES,
+    WEAPON_PROPERTIES,
+    getWeaponPropertyDescriptions,
     WEAPONS,
     COMBAT_SPELLS,
     SHIELD_WEIGHT,

@@ -2153,6 +2153,53 @@ option.armor-opt-unprof {
   padding: 18px;
 }
 
+.modal-box-wide {
+  width: min(460px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.atk-notes-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+  background: var(--paper-band);
+  border: 1px solid var(--ink-rule);
+  font-size: 11.5px;
+  line-height: 1.38;
+}
+
+.atk-notes-rules[hidden] {
+  display: none;
+}
+
+.atk-notes-rule-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.atk-notes-rule-heading {
+  font-family: var(--font-serif);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--ink-muted);
+  border-bottom: 1px dotted var(--ink-rule);
+  padding-bottom: 2px;
+}
+
+.atk-notes-rule-item {
+  color: var(--ink);
+}
+
+.atk-notes-rule-item strong {
+  color: var(--ink);
+}
+
 .modal-title {
   margin: 0 0 8px;
   font-family: var(--font-serif);

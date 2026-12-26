@@ -2004,9 +2004,44 @@
         const summaryParts = [];
         if (hitStr) summaryParts.push(`Atk: ${hitStr}`);
         if (dmgStr) summaryParts.push(`Damage: ${dmgStr}`);
-        if (atk.mastery) summaryParts.push(`Mastery: ${atk.mastery}`);
-        if (atk.properties && atk.properties !== '—') summaryParts.push(atk.properties);
         document.getElementById('atk-notes-summary').textContent = summaryParts.join(' · ');
+
+        // Populate Mastery & Weapon Property descriptions right below the summary
+        const rulesEl = document.getElementById('atk-notes-rules');
+        if (rulesEl) {
+          const blocks = [];
+          if (atk.mastery) {
+            const mDesc = D.WEAPON_MASTERIES[atk.mastery] || '';
+            blocks.push(`
+              <div class="atk-notes-rule-group">
+                <div class="atk-notes-rule-heading">Weapon Mastery</div>
+                <div class="atk-notes-rule-item"><strong>${escapeAttr(atk.mastery)}:</strong> ${escapeAttr(mDesc)}</div>
+              </div>
+            `);
+          }
+          const propsRaw = String(atk.properties || '').trim();
+          if (propsRaw && propsRaw !== '—') {
+            const propDescs = D.getWeaponPropertyDescriptions(propsRaw);
+            const propItemsHtml = propDescs.length
+              ? propDescs.map(p =>
+                  `<div class="atk-notes-rule-item"><strong>${escapeAttr(p.name)}:</strong> ${escapeAttr(p.description)}</div>`
+                ).join('')
+              : `<div class="atk-notes-rule-item">${escapeAttr(propsRaw)}</div>`;
+            blocks.push(`
+              <div class="atk-notes-rule-group">
+                <div class="atk-notes-rule-heading">Properties — ${escapeAttr(propsRaw)}</div>
+                ${propItemsHtml}
+              </div>
+            `);
+          }
+          if (blocks.length > 0) {
+            rulesEl.innerHTML = blocks.join('');
+            rulesEl.hidden = false;
+          } else {
+            rulesEl.innerHTML = '';
+            rulesEl.hidden = true;
+          }
+        }
         const magicWrap = document.getElementById('atk-notes-magic-wrap');
         if (magicWrap) magicWrap.hidden = atk.kind === 'spell' && atk.attackType !== 'spell_attack';
         document.getElementById('atk-notes-magic').value = String(Number(atk.magicBonus) || 0);
