@@ -1103,12 +1103,53 @@ option.armor-opt-unprof {
   background: #f5efe0;
 }
 
-.col-atk-name { width: 26%; }
+.col-atk-name { width: 25%; }
 .col-atk-hit { width: 12%; text-align: center; }
-.col-atk-dmg { width: 24%; }
-.col-atk-mastery { width: 16%; }
-.col-atk-notes { width: 18%; }
-.col-atk-del { width: 16px; }
+.col-atk-dmg { width: 23%; }
+.col-atk-mastery { width: 13%; }
+.col-atk-props { width: 19%; }
+.col-atk-actions { width: 34px; text-align: right; }
+
+.atk-name-select {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.atk-custom-wrap {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.atk-actions-cell {
+  white-space: nowrap;
+  text-align: right;
+  padding-right: 2px !important;
+}
+
+.atk-notes-btn {
+  border: 1px solid var(--ink-rule);
+  background: var(--paper-band);
+  color: var(--ink-muted);
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 2px 3.5px;
+  border-radius: 2px;
+  margin-right: 1px;
+  vertical-align: middle;
+}
+
+.atk-notes-btn:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.atk-notes-btn.has-notes {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
 
 .atk-hit-cell {
   text-align: center;
@@ -1623,6 +1664,40 @@ option.armor-opt-unprof {
 .inv-notes-input:focus {
   border-color: var(--ink);
   background: #fff;
+}
+
+.inventory-tfoot td {
+  background: var(--paper-band);
+  border-top: 1.25px solid var(--ink);
+  border-bottom: none;
+  padding: 3.5px 4px;
+  font-size: 9px;
+}
+
+.inv-total-label {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 8.5px;
+}
+
+.inv-total-qty,
+.inv-total-wt {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.inv-total-cap {
+  font-size: 8.5px;
+  color: var(--ink-muted);
+  text-align: right;
+  padding-right: 4px !important;
+}
+
+.inv-total-cap.is-over-capacity {
+  color: var(--accent-red);
+  font-weight: 700;
 }
 
 /* Page 2 Right Column: Bio, Notes & Sketch */
@@ -2902,6 +2977,33 @@ option.armor-opt-unprof {
     padding: 10px 4px;
   }
 
+  .m-inv-total-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    background: var(--paper-band);
+    border-top: 1.25px solid var(--ink);
+    font-size: 12.5px;
+  }
+
+  .m-atk-notes-btn {
+    min-height: 36px;
+    border: 1px solid var(--ink);
+    background: var(--paper-band);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 2px;
+  }
+
+  .m-atk-notes-btn.has-notes {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
   .mobile-bottom-nav {
     position: fixed;
     left: 0;
@@ -2979,6 +3081,7 @@ option.armor-opt-unprof {
   .ac-controls-row,
   .ac-formula-line,
   .col-atk-del,
+  .col-atk-actions,
   .col-sp-del,
   .col-inv-del {
     display: none !important;

@@ -14,6 +14,8 @@
   let toastTimer = null;
   let saveTimer = null;
   let lastArmorSelectSig = '';
+  let lastAttackCatalogSig = '';
+  let activeAttackNotesIdx = -1;
 
   // --- Utility Helpers ---
 
@@ -241,6 +243,65 @@
     return Math.round(total * 100) / 100;
   }
 
+  function calcTotalItemQty() {
+    return (state.inventory.items || []).reduce((sum, item) => {
+      const q = Number(item.qty) || 0;
+      return sum + (q > 0 ? q : 0);
+    }, 0);
+  }
+
+  function calcCarryCapacity() {
+    return (Number(state.abilities.str) || 10) * 15;
+  }
+
+  function getAttackCatalogSig() {
+    const wp = D.getWeaponProficiencies(state);
+    return `${state.identity.class}|${state.identity.subclass}|${state.identity.level}|${wp.simple}|${wp.martial}|${wp.martialFinesse}|${wp.martialLight}|${wp.raw}|${(state.features && state.features.originFeats) || ''}`;
+  }
+
+  function buildAttackCatalogOptionsHtml(selectedVal) {
+    const profWeapons = [];
+    const otherWeapons = [];
+    D.WEAPONS.forEach(w => {
+      if (D.isProficientWithWeapon(state, w)) profWeapons.push(w);
+      else otherWeapons.push(w);
+    });
+
+    const spells = D.getAvailableCombatSpells(state).slice().sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
+    const clsName = state.identity.class || 'All Classes';
+    const lvl = state.identity.level || 1;
+
+    const parts = [`<option value=""${selectedVal === '' ? ' selected' : ''}>— Weapon / Spell —</option>`];
+
+    if (profWeapons.length > 0) {
+      const wOpts = profWeapons.map(w => {
+        const val = `weapon:${w.name}`;
+        return `<option value="${escapeAttr(val)}"${selectedVal === val ? ' selected' : ''}>${escapeAttr(w.name)}</option>`;
+      }).join('');
+      parts.push(`<optgroup label="Weapons (${escapeAttr(clsName)})">${wOpts}</optgroup>`);
+    }
+
+    if (spells.length > 0) {
+      const sOpts = spells.map(sp => {
+        const val = `spell:${sp.name}`;
+        const lvlTag = sp.level === 0 ? 'C' : `Lv ${sp.level}`;
+        return `<option value="${escapeAttr(val)}"${selectedVal === val ? ' selected' : ''}>${escapeAttr(sp.name)} (${lvlTag})</option>`;
+      }).join('');
+      parts.push(`<optgroup label="Spells (${escapeAttr(clsName)} · Lv ${lvl})">${sOpts}</optgroup>`);
+    }
+
+    if (otherWeapons.length > 0) {
+      const oOpts = otherWeapons.map(w => {
+        const val = `weapon:${w.name}`;
+        return `<option value="${escapeAttr(val)}" class="armor-opt-unprof" style="color:#888;font-style:italic;"${selectedVal === val ? ' selected' : ''}>${escapeAttr(w.name)} — NP</option>`;
+      }).join('');
+      parts.push(`<optgroup label="Other Weapons (Not Proficient)">${oOpts}</optgroup>`);
+    }
+
+    parts.push(`<option value="__custom__"${selectedVal === '__custom__' ? ' selected' : ''}>Custom…</option>`);
+    return parts.join('');
+  }
+
   function getAbilityNetDelta() {
     if (!state.meta.abilityBonus) {
       state.meta.abilityBonus = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
@@ -268,6 +329,8 @@
     classParts.push(`Level ${state.identity.level}`);
     const classLevelDisp = classParts.join(' · ');
 
+    const totalWt = calcTotalWeight();
+    const carryCap = calcCarryCapacity();
     const calcMap = {
       proficiencyBonus: D.formatMod(pb),
       passivePerception: String(passivePerc),
@@ -282,7 +345,9 @@
       hpMax: String(state.combat.hp.max ?? 0),
       spellSaveDC: spellDC,
       spellAttackBonus: spellAtk,
-      totalWeight: String(calcTotalWeight()),
+      totalWeight: String(totalWt),
+      totalItemQty: String(calcTotalItemQty()),
+      carryCapacity: totalWt > carryCap ? `Over Cap (${carryCap} lb)` : `Cap: ${carryCap} lb`,
       nameDisplay: nameDisp,
       classLevelDisplay: classLevelDisp,
       levelDisplay: String(state.identity.level),
@@ -293,6 +358,9 @@
       const key = el.getAttribute('data-calc');
       if (Object.prototype.hasOwnProperty.call(calcMap, key)) {
         el.textContent = calcMap[key];
+      }
+      if (key === 'carryCapacity') {
+        el.classList.toggle('is-over-capacity', totalWt > carryCap);
       }
     });
 
@@ -373,9 +441,10 @@
       });
     });
 
-    // Update calculated attack hit bonuses in-place without destroying focus
+    // Update calculated attack hit bonuses & stat-scaled damage in-place without destroying focus
     state.attacks.forEach((atk, i) => {
       const hitStr = D.calcAttackHitBonus(state, atk);
+      const dmgStr = D.calcAttackDamageDisplay(state, atk);
       document.querySelectorAll(`[data-atk-hit-display="${i}"]`).forEach(el => {
         if (el.tagName === 'INPUT') {
           if (document.activeElement !== el) el.value = hitStr;
@@ -383,6 +452,32 @@
           el.textContent = hitStr;
         }
       });
+      document.querySelectorAll(`[data-atk-dmg-display="${i}"]`).forEach(el => {
+        if (el.tagName === 'INPUT') {
+          if (document.activeElement !== el) el.value = dmgStr;
+        } else {
+          el.textContent = dmgStr;
+        }
+      });
+    });
+
+    // Refresh attack dropdown options if class/level/proficiencies changed
+    const curAtkSig = getAttackCatalogSig();
+    if (curAtkSig !== lastAttackCatalogSig) {
+      lastAttackCatalogSig = curAtkSig;
+      if (state.attacks.length > 0) renderAttacks();
+    }
+
+    // Keep synced Carried Gear weapon stats up to date if ability scores/level changed
+    D.syncEquippedWeaponsToInventory(state);
+    state.inventory.items.forEach((it, idx) => {
+      if (it && it.autoSource === 'equippedWeapon') {
+        document.querySelectorAll(`[data-item-idx="${idx}"] [data-item-field="notes"]`).forEach(el => {
+          if (document.activeElement !== el && el.value !== it.notes) {
+            el.value = it.notes;
+          }
+        });
+      }
     });
 
     // Update Armor dropdown proficiency grey-outs, warnings, Speed penalty & Stealth badge
@@ -487,27 +582,56 @@
     const tbody = document.getElementById('p1-attacks-body');
     const minRows = 8;
     const rowsHtml = [];
+    lastAttackCatalogSig = getAttackCatalogSig();
 
     state.attacks.forEach((atk, i) => {
       const hitVal = D.calcAttackHitBonus(state, atk);
+      const dmgDisp = D.calcAttackDamageDisplay(state, atk);
       const masteryOptions = MASTERY_LIST.map(m =>
         `<option value="${m}" ${atk.mastery === m ? 'selected' : ''}>${m || '—'}</option>`
       ).join('');
-      const dmgCombined = atk.damageType ? `${atk.damage} ${atk.damageType}`.trim() : atk.damage;
+      const isCustom = atk.kind === 'custom';
+      const selectedCatalogVal = atk.kind === 'weapon' && atk.weaponName
+        ? `weapon:${atk.weaponName}`
+        : atk.kind === 'spell' && atk.spellName
+          ? `spell:${atk.spellName}`
+          : '';
+      const hasNotes = !!(atk.notes && atk.notes.trim()) || !!(Number(atk.magicBonus));
+      const notesBtnTitle = hasNotes
+        ? `Notes${atk.magicBonus ? ` (${D.formatMod(atk.magicBonus)} bonus)` : ''}: ${atk.notes || '(click to edit)'}`
+        : 'Add weapon / spell notes';
+
+      const nameCellHtml = isCustom
+        ? `<div class="atk-custom-wrap">
+             <input type="text" class="tbl-input" data-atk-field="name" value="${escapeAttr(atk.name)}" placeholder="Custom weapon/spell">
+             <button type="button" class="p1-back-select-btn no-print" data-atk-back-select="${i}" title="Back to class weapons & spells list">▾</button>
+           </div>`
+        : `<select class="tbl-select atk-name-select${atk.kind === 'weapon' && atk.proficient === false ? ' is-unproficient' : ''}" data-atk-select="${i}" aria-label="Weapon or Spell">
+             ${buildAttackCatalogOptionsHtml(selectedCatalogVal)}
+           </select>`;
+
+      const hitTooltip = atk.attackType === 'save'
+        ? `Spell Save DC (${(atk.ability || '').toUpperCase()}). Type to override or clear for auto.`
+        : atk.attackType === 'auto'
+          ? 'Automatic hit / effect. Type to override or clear for auto.'
+          : `Auto from ${(atk.ability || 'str').toUpperCase()}${atk.proficient === false ? ' (Not Proficient)' : ' + PB'}. Type to override or clear for auto.`;
+
       rowsHtml.push(`
         <tr data-atk-idx="${i}">
-          <td><input type="text" class="tbl-input" data-atk-field="name" value="${escapeAttr(atk.name)}" placeholder="Weapon / Spell"></td>
+          <td>${nameCellHtml}</td>
           <td class="atk-hit-cell">
-            <input type="text" class="tbl-input atk-hit-input" data-atk-field="hitOverride" data-atk-hit-display="${i}" value="${escapeAttr(hitVal)}" title="Auto from ${atk.ability.toUpperCase()} + PB. Type to override or clear for auto.">
+            <input type="text" class="tbl-input atk-hit-input" data-atk-field="hitOverride" data-atk-hit-display="${i}" value="${escapeAttr(hitVal)}" title="${escapeAttr(hitTooltip)}">
           </td>
-          <td><input type="text" class="tbl-input" data-atk-field="damageCombined" value="${escapeAttr(dmgCombined)}" placeholder="1d8 Slashing"></td>
+          <td><input type="text" class="tbl-input" data-atk-field="damageCombined" data-atk-dmg-display="${i}" value="${escapeAttr(dmgDisp)}" placeholder="1d8 Slashing" title="Auto-calculated with weapon stat; type to override or clear for auto."></td>
           <td>
             <select class="tbl-select" data-atk-field="mastery" title="${escapeAttr(D.WEAPON_MASTERIES[atk.mastery] || '2024 Weapon Mastery')}">
               ${masteryOptions}
             </select>
           </td>
-          <td><input type="text" class="tbl-input" data-atk-field="notes" value="${escapeAttr(atk.notes)}" placeholder="Properties"></td>
-          <td class="no-print"><button type="button" class="row-del-btn" data-del-attack="${i}" aria-label="Delete Attack">&times;</button></td>
+          <td><input type="text" class="tbl-input" data-atk-field="properties" value="${escapeAttr(atk.properties || '')}" placeholder="Properties"></td>
+          <td class="atk-actions-cell no-print">
+            <button type="button" class="atk-notes-btn${hasNotes ? ' has-notes' : ''}" data-open-atk-notes="${i}" title="${escapeAttr(notesBtnTitle)}" aria-label="Edit Notes">N</button><button type="button" class="row-del-btn" data-del-attack="${i}" aria-label="Delete Attack">&times;</button>
+          </td>
         </tr>
       `);
     });
@@ -524,34 +648,48 @@
     // Mobile Cards
     const mList = document.getElementById('m-attacks-list');
     if (state.attacks.length === 0) {
-      mList.innerHTML = '<div class="m-empty-msg">No attacks yet. Tap + Add or use Edit / Level Up to pick a 2024 weapon.</div>';
+      mList.innerHTML = '<div class="m-empty-msg">No attacks yet. Tap + Add to choose a class weapon or spell.</div>';
     } else {
       mList.innerHTML = state.attacks.map((atk, i) => {
         const hitVal = D.calcAttackHitBonus(state, atk);
+        const dmgDisp = D.calcAttackDamageDisplay(state, atk);
         const abilOpts = ['str', 'dex', 'con', 'int', 'wis', 'cha', 'none'].map(ab =>
           `<option value="${ab}" ${(atk.ability || 'str') === ab ? 'selected' : ''}>${ab.toUpperCase()}</option>`
         ).join('');
         const masteryOpts = MASTERY_LIST.map(m =>
           `<option value="${m}" ${atk.mastery === m ? 'selected' : ''}>${m || 'No Mastery'}</option>`
         ).join('');
+        const isCustom = atk.kind === 'custom';
+        const selectedCatalogVal = atk.kind === 'weapon' && atk.weaponName
+          ? `weapon:${atk.weaponName}`
+          : atk.kind === 'spell' && atk.spellName
+            ? `spell:${atk.spellName}`
+            : '';
+        const hasNotes = !!(atk.notes && atk.notes.trim()) || !!(Number(atk.magicBonus));
         const masteryDesc = atk.mastery && D.WEAPON_MASTERIES[atk.mastery]
           ? `<div class="m-mastery-hint"><strong>${atk.mastery}:</strong> ${D.WEAPON_MASTERIES[atk.mastery]}</div>`
+          : '';
+        const notesPreview = atk.notes && atk.notes.trim()
+          ? `<div class="m-mastery-hint"><strong>Notes:</strong> ${escapeAttr(atk.notes)}</div>`
           : '';
         return `
           <div class="m-row-card" data-atk-idx="${i}">
             <div class="m-row-top">
-              <input type="text" data-atk-field="name" value="${escapeAttr(atk.name)}" placeholder="Weapon Name">
+              ${isCustom
+                ? `<input type="text" data-atk-field="name" value="${escapeAttr(atk.name)}" placeholder="Custom Weapon / Spell">`
+                : `<select style="flex:1;min-height:36px;border:1px solid var(--ink-rule);background:var(--paper);padding:4px 6px;font-size:14px;font-weight:700;" data-atk-select="${i}" aria-label="Weapon or Spell">${buildAttackCatalogOptionsHtml(selectedCatalogVal)}</select>`}
               <span class="m-badge-hit" data-atk-hit-display="${i}">${escapeAttr(hitVal)}</span>
               <button type="button" class="row-del-btn" data-del-attack="${i}" aria-label="Delete">&times;</button>
             </div>
             <div class="m-row-grid">
               <select data-atk-field="ability" aria-label="Attack Ability">${abilOpts}</select>
               <select data-atk-field="mastery" aria-label="Weapon Mastery">${masteryOpts}</select>
-              <input type="text" data-atk-field="damage" value="${escapeAttr(atk.damage)}" placeholder="Damage (e.g. 1d8)">
-              <input type="text" data-atk-field="damageType" value="${escapeAttr(atk.damageType)}" placeholder="Type (e.g. Slashing)">
+              <input type="text" data-atk-field="damageCombined" data-atk-dmg-display="${i}" value="${escapeAttr(dmgDisp)}" placeholder="Damage & Type">
+              <button type="button" class="m-atk-notes-btn${hasNotes ? ' has-notes' : ''}" data-open-atk-notes="${i}">${hasNotes ? 'Edit Notes ●' : '+ Notes'}</button>
             </div>
-            <input type="text" class="d-input" data-atk-field="notes" value="${escapeAttr(atk.notes)}" placeholder="Notes / Properties">
+            <input type="text" class="d-input" data-atk-field="properties" value="${escapeAttr(atk.properties || '')}" placeholder="Properties">
             ${masteryDesc}
+            ${notesPreview}
           </div>
         `;
       }).join('');
@@ -677,16 +815,18 @@
 
   function renderInventory() {
     const tbody = document.getElementById('p2-inventory-body');
-    const minRows = 15;
+    const minRows = 16;
     const rows = [];
 
     state.inventory.items.forEach((item, i) => {
-      const isEquipped = item.autoSource === 'equippedArmor' || item.autoSource === 'equippedShield';
+      const isEquipped = item.autoSource === 'equippedArmor' || item.autoSource === 'equippedShield' || item.autoSource === 'equippedWeapon';
       const notesPlaceholder = item.autoSource === 'equippedArmor'
         ? 'Armor notes...'
         : item.autoSource === 'equippedShield'
           ? 'Shield notes...'
-          : 'Add notes...';
+          : item.autoSource === 'equippedWeapon'
+            ? 'Weapon stats & notes...'
+            : 'Add notes...';
       rows.push(`
         <tr data-item-idx="${i}"${isEquipped ? ' class="is-equipped-gear"' : ''}>
           <td><input type="text" class="tbl-input${isEquipped ? ' inv-equipped-name' : ''}" data-item-field="name" value="${escapeAttr(item.name)}" placeholder="Item name"></td>
@@ -713,12 +853,14 @@
       mList.innerHTML = '<div class="m-empty-msg">No items listed. Tap + Add Item above.</div>';
     } else {
       mList.innerHTML = state.inventory.items.map((item, i) => {
-        const isEquipped = item.autoSource === 'equippedArmor' || item.autoSource === 'equippedShield';
+        const isEquipped = item.autoSource === 'equippedArmor' || item.autoSource === 'equippedShield' || item.autoSource === 'equippedWeapon';
         const notesPlaceholder = item.autoSource === 'equippedArmor'
           ? 'Armor notes (e.g. +1, Mithral, fitted)...'
           : item.autoSource === 'equippedShield'
             ? 'Shield notes (e.g. +1, emblem)...'
-            : 'Notes';
+            : item.autoSource === 'equippedWeapon'
+              ? 'Weapon stats & notes...'
+              : 'Notes';
         return `
         <div class="m-row-card${isEquipped ? ' is-equipped-gear' : ''}" data-item-idx="${i}">
           <div class="m-row-top">
@@ -1472,19 +1614,25 @@
 
         if (field === 'damageCombined') {
           const raw = target.value.trim();
-          const firstSpace = raw.indexOf(' ');
-          if (firstSpace > 0) {
-            atk.damage = raw.slice(0, firstSpace);
-            atk.damageType = raw.slice(firstSpace + 1).trim();
+          if (atk.kind === 'weapon' || atk.kind === 'spell') {
+            atk.damageOverride = raw;
           } else {
-            atk.damage = raw;
-            atk.damageType = '';
+            atk.damageOverride = '';
+            const firstSpace = raw.indexOf(' ');
+            if (firstSpace > 0) {
+              atk.damage = raw.slice(0, firstSpace);
+              atk.damageType = raw.slice(firstSpace + 1).trim();
+            } else {
+              atk.damage = raw;
+              atk.damageType = '';
+            }
           }
         } else if (field === 'hitOverride') {
           atk.hitOverride = target.value.trim();
         } else {
           atk[field] = target.value;
         }
+        D.syncEquippedWeaponsToInventory(state);
         persistState();
         updateDerivedUI();
         return;
@@ -1572,6 +1720,68 @@
         return;
       }
 
+      // Weapon / Spell catalog dropdown selection on Attack row
+      if (target.hasAttribute('data-atk-select')) {
+        const idx = Number(target.getAttribute('data-atk-select'));
+        const oldAtk = state.attacks[idx];
+        if (!oldAtk) return;
+        const val = target.value;
+        if (val === '__custom__') {
+          oldAtk.kind = 'custom';
+          oldAtk.weaponName = '';
+          oldAtk.spellName = '';
+          D.syncEquippedWeaponsToInventory(state);
+          persistState();
+          renderAttacks();
+          renderInventory();
+          updateDerivedUI();
+          const inp = document.querySelector(`[data-atk-idx="${idx}"] input[data-atk-field="name"]`);
+          if (inp) inp.focus();
+          return;
+        }
+        if (val.startsWith('weapon:')) {
+          const wName = val.slice('weapon:'.length);
+          const wDef = D.WEAPONS.find(w => w.name === wName);
+          if (wDef) {
+            state.attacks[idx] = D.buildAttackFromWeapon(state, wDef, oldAtk.id);
+          }
+        } else if (val.startsWith('spell:')) {
+          const sName = val.slice('spell:'.length);
+          const sDef = D.COMBAT_SPELLS.find(s => s.name === sName);
+          if (sDef) {
+            state.attacks[idx] = D.buildAttackFromSpell(state, sDef, oldAtk.id);
+          }
+        } else {
+          state.attacks[idx] = {
+            id: oldAtk.id,
+            kind: '',
+            weaponName: '',
+            spellName: '',
+            name: '',
+            ability: 'str',
+            proficient: true,
+            magicBonus: 0,
+            attackType: 'weapon',
+            saveAbility: '',
+            spellLevel: null,
+            hitOverride: '',
+            hitBonus: '+0',
+            damage: '',
+            damageType: '',
+            damageOverride: '',
+            mastery: '',
+            properties: '',
+            notes: ''
+          };
+        }
+        D.syncEquippedWeaponsToInventory(state);
+        persistState();
+        renderAttacks();
+        renderInventory();
+        updateDerivedUI();
+        return;
+      }
+
       // Attack select changes (mastery / ability)
       const atkRow = target.closest && target.closest('[data-atk-idx]');
       if (atkRow && target.hasAttribute('data-atk-field')) {
@@ -1581,8 +1791,10 @@
         if (!atk) return;
         atk[field] = target.value;
         if (field === 'ability') atk.hitOverride = '';
+        D.syncEquippedWeaponsToInventory(state);
         persistState();
         renderAttacks();
+        renderInventory();
         updateDerivedUI();
         return;
       }
@@ -1733,17 +1945,74 @@
         return;
       }
 
-      // Add Attack (or click blank attack row)
+      // Add Attack (or click blank attack row) — opens dropdown of class weapons & spells
       if (target.closest('[data-action="add-attack"]') || target.closest('[data-blank-attack]')) {
         state.attacks.push({
-          name: '', ability: 'str', proficient: true, magicBonus: 0,
-          hitOverride: '', hitBonus: '+0', damage: '', damageType: '', mastery: '', notes: ''
+          id: 'atk_' + Date.now().toString(36) + '_' + state.attacks.length,
+          kind: '',
+          weaponName: '',
+          spellName: '',
+          name: '',
+          ability: 'str',
+          proficient: true,
+          magicBonus: 0,
+          attackType: 'weapon',
+          saveAbility: '',
+          spellLevel: null,
+          hitOverride: '',
+          hitBonus: '+0',
+          damage: '',
+          damageType: '',
+          damageOverride: '',
+          mastery: '',
+          properties: '',
+          notes: ''
         });
         persistState();
         renderAttacks();
         updateDerivedUI();
-        const newInput = document.querySelector(`#p1-attacks-body tr[data-atk-idx="${state.attacks.length - 1}"] input`);
-        if (newInput && window.innerWidth >= 768) newInput.focus();
+        const newSelect = document.querySelector(`#p1-attacks-body tr[data-atk-idx="${state.attacks.length - 1}"] select[data-atk-select]`);
+        if (newSelect && window.innerWidth >= 768) newSelect.focus();
+        return;
+      }
+
+      // Switch custom attack input back to Weapons & Spells dropdown
+      const atkBackBtn = target.closest('[data-atk-back-select]');
+      if (atkBackBtn) {
+        const idx = Number(atkBackBtn.getAttribute('data-atk-back-select'));
+        if (state.attacks[idx]) {
+          state.attacks[idx].kind = '';
+          persistState();
+          renderAttacks();
+          const sel = document.querySelector(`#p1-attacks-body tr[data-atk-idx="${idx}"] select[data-atk-select]`);
+          if (sel) sel.focus();
+        }
+        return;
+      }
+
+      // Open Weapon / Spell Notes Modal
+      const openNotesBtn = target.closest('[data-open-atk-notes]');
+      if (openNotesBtn) {
+        const idx = Number(openNotesBtn.getAttribute('data-open-atk-notes'));
+        const atk = state.attacks[idx];
+        if (!atk) return;
+        activeAttackNotesIdx = idx;
+        const modal = document.getElementById('attack-notes-modal');
+        document.getElementById('atk-notes-title').textContent = `${atk.name || 'Weapon / Spell'} — Notes`;
+        const hitStr = D.calcAttackHitBonus(state, atk);
+        const dmgStr = D.calcAttackDamageDisplay(state, atk);
+        const summaryParts = [];
+        if (hitStr) summaryParts.push(`Atk: ${hitStr}`);
+        if (dmgStr) summaryParts.push(`Damage: ${dmgStr}`);
+        if (atk.mastery) summaryParts.push(`Mastery: ${atk.mastery}`);
+        if (atk.properties && atk.properties !== '—') summaryParts.push(atk.properties);
+        document.getElementById('atk-notes-summary').textContent = summaryParts.join(' · ');
+        const magicWrap = document.getElementById('atk-notes-magic-wrap');
+        if (magicWrap) magicWrap.hidden = atk.kind === 'spell' && atk.attackType !== 'spell_attack';
+        document.getElementById('atk-notes-magic').value = String(Number(atk.magicBonus) || 0);
+        document.getElementById('atk-notes-textarea').value = atk.notes || '';
+        modal.hidden = false;
+        document.getElementById('atk-notes-textarea').focus();
         return;
       }
 
@@ -1751,8 +2020,10 @@
       const delAtk = target.closest('[data-del-attack]');
       if (delAtk) {
         state.attacks.splice(Number(delAtk.getAttribute('data-del-attack')), 1);
+        D.syncEquippedWeaponsToInventory(state);
         persistState();
         renderAttacks();
+        renderInventory();
         updateDerivedUI();
         return;
       }
@@ -1809,9 +2080,13 @@
           state.combat.equippedArmor = 'none';
         } else if (removed && removed.autoSource === 'equippedShield') {
           state.combat.shieldEquipped = false;
+        } else if (removed && removed.autoSource === 'equippedWeapon' && removed.autoAttackId) {
+          const atkIdx = state.attacks.findIndex(a => a.id === removed.autoAttackId);
+          if (atkIdx >= 0) state.attacks.splice(atkIdx, 1);
         }
         persistState();
         syncBoundInputs();
+        renderAttacks();
         renderInventory();
         updateDerivedUI();
         return;
@@ -1985,9 +2260,10 @@
       }
     });
 
-    // Re-sync derived display on blur (e.g. clearing hitOverride restores auto hit bonus)
+    // Re-sync derived display on blur (e.g. clearing hitOverride or damageOverride restores auto)
     document.addEventListener('blur', function (e) {
-      if (e.target && e.target.getAttribute && e.target.getAttribute('data-atk-field') === 'hitOverride') {
+      const f = e.target && e.target.getAttribute && e.target.getAttribute('data-atk-field');
+      if (f === 'hitOverride' || f === 'damageCombined') {
         updateDerivedUI();
       }
     }, true);
@@ -2003,7 +2279,31 @@
       } else if (e.key === 'Escape') {
         closeDrawer();
         document.getElementById('confirm-modal').hidden = true;
+        document.getElementById('attack-notes-modal').hidden = true;
       }
+    });
+
+    // Attack Notes Modal Save / Cancel
+    const atkNotesModal = document.getElementById('attack-notes-modal');
+    document.getElementById('btn-cancel-atk-notes').addEventListener('click', () => {
+      atkNotesModal.hidden = true;
+      activeAttackNotesIdx = -1;
+    });
+    document.getElementById('btn-save-atk-notes').addEventListener('click', () => {
+      const atk = state.attacks[activeAttackNotesIdx];
+      if (atk) {
+        atk.notes = document.getElementById('atk-notes-textarea').value.trim();
+        const mVal = parseInt(document.getElementById('atk-notes-magic').value, 10);
+        atk.magicBonus = Number.isFinite(mVal) ? mVal : 0;
+        D.syncEquippedWeaponsToInventory(state);
+        persistState();
+        renderAttacks();
+        renderInventory();
+        updateDerivedUI();
+        showToast(`Saved notes for ${atk.name || 'attack'}`);
+      }
+      atkNotesModal.hidden = true;
+      activeAttackNotesIdx = -1;
     });
 
     // Top Utility Bar Buttons
@@ -2240,22 +2540,13 @@
       const idx = Number(document.getElementById('d-weapon-preset').value);
       const w = D.WEAPONS[idx];
       if (!w) return;
-      state.attacks.push({
-        name: w.name,
-        ability: w.ability,
-        proficient: true,
-        magicBonus: 0,
-        hitOverride: '',
-        hitBonus: '+0',
-        damage: w.damage,
-        damageType: w.damageType,
-        mastery: w.mastery,
-        notes: w.notes
-      });
+      state.attacks.push(D.buildAttackFromWeapon(state, w));
+      D.syncEquippedWeaponsToInventory(state);
       persistState();
       renderAttacks();
+      renderInventory();
       updateDerivedUI();
-      showToast(`Added ${w.name}${w.mastery ? ' (' + w.mastery + ')' : ''}`);
+      showToast(`Added ${w.name}${w.mastery ? ' (' + w.mastery + ')' : ''} (${w.weight} lb to Carried Gear)`);
     });
 
     // Origin Feat preset preview & Append

@@ -272,12 +272,12 @@
             <table class="rule-table attacks-table">
               <thead>
                 <tr>
-                  <th class="col-atk-name">Name</th>
+                  <th class="col-atk-name">Weapon / Spell</th>
                   <th class="col-atk-hit">Atk</th>
                   <th class="col-atk-dmg">Damage &amp; Type</th>
                   <th class="col-atk-mastery">Mastery</th>
-                  <th class="col-atk-notes">Notes</th>
-                  <th class="col-atk-del no-print"></th>
+                  <th class="col-atk-props">Properties</th>
+                  <th class="col-atk-actions no-print" title="Notes &amp; Delete"></th>
                 </tr>
               </thead>
               <tbody id="p1-attacks-body"></tbody>
@@ -480,6 +480,15 @@
               </tr>
             </thead>
             <tbody id="p2-inventory-body"></tbody>
+            <tfoot class="inventory-tfoot">
+              <tr>
+                <td class="inv-total-label">Total Carried Weight</td>
+                <td class="text-center inv-total-qty" data-calc="totalItemQty">0</td>
+                <td class="text-center inv-total-wt"><strong data-calc="totalWeight">0</strong> lb</td>
+                <td class="inv-total-cap" data-calc="carryCapacity">Cap: 150 lb</td>
+                <td class="no-print"></td>
+              </tr>
+            </tfoot>
           </table>
         </div>
 
@@ -805,10 +814,14 @@
 
       <div class="m-card">
         <div class="m-card-header">
-          <span>Inventory (<strong data-calc="totalWeight">0</strong> lb)</span>
+          <span>Carried Gear (<strong data-calc="totalWeight">0</strong> lb)</span>
           <button type="button" class="inline-add-btn" data-action="add-item">+ Add Item</button>
         </div>
         <div id="m-inventory-list" class="m-inventory-list"></div>
+        <div class="m-inv-total-bar">
+          <span>Total Weight (<span data-calc="totalItemQty">0</span> items): <strong data-calc="totalWeight">0</strong> lb</span>
+          <span class="inv-total-cap" data-calc="carryCapacity">Cap: 150 lb</span>
+        </div>
       </div>
 
       <div class="m-card">
@@ -1135,6 +1148,26 @@
       <button type="button" class="d-btn-primary" id="btn-drawer-done">Done</button>
     </div>
   </aside>
+
+  <!-- ATTACK / WEAPON NOTES MODAL (Hidden on Print) -->
+  <div id="attack-notes-modal" class="modal-overlay no-print" hidden role="dialog" aria-modal="true" aria-labelledby="atk-notes-title">
+    <div class="modal-box">
+      <h3 id="atk-notes-title" class="modal-title">Weapon / Spell Notes</h3>
+      <div id="atk-notes-summary" class="d-hint" style="margin-bottom:8px;"></div>
+      <div class="d-group" id="atk-notes-magic-wrap">
+        <label class="d-label" for="atk-notes-magic">Magic / Misc Hit &amp; Damage Bonus</label>
+        <input type="number" id="atk-notes-magic" class="d-input" value="0" min="-5" max="10" style="width:90px;">
+      </div>
+      <div class="d-group">
+        <label class="d-label" for="atk-notes-textarea">Notes</label>
+        <textarea id="atk-notes-textarea" class="d-textarea" rows="4" placeholder="Add weapon/spell notes (e.g., Silvered, +1d6 Fire, Hex, Sneak Attack, special effect...)"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btn-cancel-atk-notes" class="d-btn-secondary">Cancel</button>
+        <button type="button" id="btn-save-atk-notes" class="d-btn-primary">Save Notes</button>
+      </div>
+    </div>
+  </div>
 
   <!-- RESET CONFIRMATION MODAL (Hidden on Print) -->
   <div id="confirm-modal" class="modal-overlay no-print" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title">
