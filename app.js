@@ -692,6 +692,16 @@
     document.getElementById('d-background-preset').innerHTML = '<option value="">— None / Clear —</option>' + bgOptsDrawer;
     document.getElementById('d-alignment-preset').innerHTML = '<option value="">— None / Clear —</option>' + alignOpts;
 
+    // Desktop Page 1 Native Selects (always re-openable on Windows/macOS + Custom...)
+    const p1Class = document.getElementById('p1-class-select');
+    if (p1Class) p1Class.innerHTML = '<option value="">—</option>' + classOpts + '<option value="__custom__">Custom…</option>';
+    const p1Species = document.getElementById('p1-species-select');
+    if (p1Species) p1Species.innerHTML = '<option value="">—</option>' + speciesOpts + '<option value="__custom__">Custom…</option>';
+    const p1Bg = document.getElementById('p1-background-select');
+    if (p1Bg) p1Bg.innerHTML = '<option value="">—</option>' + bgOptsMobile + '<option value="__custom__">Custom…</option>';
+    const p1Align = document.getElementById('p1-alignment-select');
+    if (p1Align) p1Align.innerHTML = '<option value="">—</option>' + alignOpts + '<option value="__custom__">Custom…</option>';
+
     // Mobile Native Selects (always re-openable with all options + Custom...)
     const mClass = document.getElementById('m-class-select');
     if (mClass) mClass.innerHTML = '<option value="">— Select Class —</option>' + classOpts + '<option value="__custom__">Custom…</option>';
@@ -741,6 +751,7 @@
 
   function populateSubclassDropdown() {
     const subSel = document.getElementById('d-subclass-preset');
+    const p1SubSel = document.getElementById('p1-subclass-select');
     const mSubSel = document.getElementById('m-subclass-select');
     const dlSub = document.getElementById('datalist-subclasses');
     const cls = D.CLASSES[state.identity.class];
@@ -748,12 +759,36 @@
     if (cls && cls.subclasses) {
       const subOpts = cls.subclasses.map(sc => `<option value="${sc}">${sc}</option>`).join('');
       if (subSel) subSel.innerHTML = '<option value="">— Select Subclass —</option>' + subOpts;
+      if (p1SubSel) p1SubSel.innerHTML = '<option value="">—</option>' + subOpts + '<option value="__custom__">Custom…</option>';
       if (mSubSel) mSubSel.innerHTML = '<option value="">— Select Subclass —</option>' + subOpts + '<option value="__custom__">Custom…</option>';
       if (dlSub) dlSub.innerHTML = cls.subclasses.map(sc => `<option value="${sc}">`).join('');
     } else {
       if (subSel) subSel.innerHTML = '<option value="">— Custom Subclass —</option>';
+      if (p1SubSel) p1SubSel.innerHTML = '<option value="">—</option><option value="__custom__">Custom…</option>';
       if (mSubSel) mSubSel.innerHTML = '<option value="">— Select Class First —</option><option value="__custom__">Custom…</option>';
       if (dlSub) dlSub.innerHTML = '';
+    }
+  }
+
+  function syncDesktopSelectWithCustom(prefix, value, validList) {
+    const sel = document.getElementById(`${prefix}-select`);
+    const wrap = document.getElementById(`${prefix}-custom-wrap`);
+    const inp = document.getElementById(`${prefix}-custom`);
+    if (!sel || !wrap || !inp) return;
+    if (!value) {
+      if (document.activeElement !== inp) {
+        sel.value = '';
+        sel.hidden = false;
+        wrap.hidden = true;
+      }
+    } else if (validList.includes(value)) {
+      sel.value = value;
+      sel.hidden = false;
+      wrap.hidden = true;
+    } else {
+      sel.value = '__custom__';
+      sel.hidden = true;
+      wrap.hidden = false;
     }
   }
 
@@ -797,6 +832,13 @@
 
     const alignSel = document.getElementById('d-alignment-preset');
     if (alignSel) alignSel.value = D.ALIGNMENTS.includes(state.identity.alignment) ? state.identity.alignment : '';
+
+    // Sync Desktop Page 1 Selects + Custom Inputs
+    syncDesktopSelectWithCustom('p1-class', state.identity.class, classNames);
+    syncDesktopSelectWithCustom('p1-subclass', state.identity.subclass, validSubs);
+    syncDesktopSelectWithCustom('p1-species', state.identity.species, speciesNames);
+    syncDesktopSelectWithCustom('p1-background', state.identity.background, bgNames);
+    syncDesktopSelectWithCustom('p1-alignment', state.identity.alignment, D.ALIGNMENTS);
 
     // Sync Mobile Selects + Custom Inputs
     syncMobileSelectWithCustom('m-class-select', 'm-class-custom', state.identity.class, classNames);
@@ -1492,6 +1534,21 @@
         return;
       }
 
+      // Desktop Page 1: switch back from Custom text input to Preset <select>
+      const backSelBtn = target.closest('[data-back-select]');
+      if (backSelBtn) {
+        const prefix = backSelBtn.getAttribute('data-back-select');
+        const sel = document.getElementById(`${prefix}-select`);
+        const wrap = document.getElementById(`${prefix}-custom-wrap`);
+        if (sel && wrap) {
+          wrap.hidden = true;
+          sel.hidden = false;
+          sel.value = '__custom__';
+          sel.focus();
+        }
+        return;
+      }
+
       // Open Drawer directly to a specific tab
       const openDrawerTab = target.closest('[data-open-drawer-tab]');
       if (openDrawerTab) {
@@ -1685,6 +1742,49 @@
         onPresetValue(this.value);
       });
     }
+
+    function bindDesktopSelectWithCustom(prefix, onPresetValue) {
+      const sel = document.getElementById(`${prefix}-select`);
+      const wrap = document.getElementById(`${prefix}-custom-wrap`);
+      const inp = document.getElementById(`${prefix}-custom`);
+      if (!sel || !wrap || !inp) return;
+      sel.addEventListener('change', function () {
+        if (this.value === '__custom__') {
+          sel.hidden = true;
+          wrap.hidden = false;
+          inp.focus();
+          return;
+        }
+        sel.hidden = false;
+        wrap.hidden = true;
+        onPresetValue(this.value);
+      });
+    }
+
+    bindDesktopSelectWithCustom('p1-class', (val) => {
+      applyClassSelection(val, true);
+      showToast(val ? `Class set to ${val} (defaults applied)` : 'Class & subclass cleared');
+    });
+    bindDesktopSelectWithCustom('p1-subclass', (val) => {
+      state.identity.subclass = val;
+      persistState();
+      syncBoundInputs();
+      updateDerivedUI();
+    });
+    bindDesktopSelectWithCustom('p1-species', (val) => {
+      applySpeciesSelection(val, true);
+      showToast(val ? `Species set to ${val} (${state.combat.speed} ft)` : 'Species cleared');
+    });
+    bindDesktopSelectWithCustom('p1-background', (val) => {
+      applyBackgroundSelection(val, true);
+      showToast(val ? `Origin set to ${val}` : 'Background / Origin cleared');
+    });
+    bindDesktopSelectWithCustom('p1-alignment', (val) => {
+      state.identity.alignment = val;
+      persistState();
+      syncBoundInputs();
+      updateDerivedUI();
+    });
 
     bindSelectWithCustom('m-class-select', 'm-class-custom', (val) => {
       applyClassSelection(val, true);

@@ -50,11 +50,19 @@
         </div>
         <div class="p1-meta-grid">
           <div class="meta-cell">
-            <input type="text" class="sheet-input meta-input" data-bind="identity.class" list="datalist-classes" placeholder="—" aria-label="Class">
+            <select id="p1-class-select" class="sheet-select meta-input p1-preset-select" aria-label="Class"></select>
+            <div class="p1-custom-wrap" id="p1-class-custom-wrap" hidden>
+              <input type="text" id="p1-class-custom" class="sheet-input meta-input" data-bind="identity.class" placeholder="Custom class" aria-label="Custom Class">
+              <button type="button" class="p1-back-select-btn no-print" data-back-select="p1-class" title="Switch back to 2024 preset list">▾</button>
+            </div>
             <div class="field-caption">Class</div>
           </div>
           <div class="meta-cell">
-            <input type="text" class="sheet-input meta-input" data-bind="identity.subclass" list="datalist-subclasses" placeholder="—" aria-label="Subclass">
+            <select id="p1-subclass-select" class="sheet-select meta-input p1-preset-select" aria-label="Subclass"></select>
+            <div class="p1-custom-wrap" id="p1-subclass-custom-wrap" hidden>
+              <input type="text" id="p1-subclass-custom" class="sheet-input meta-input" data-bind="identity.subclass" placeholder="Custom subclass" aria-label="Custom Subclass">
+              <button type="button" class="p1-back-select-btn no-print" data-back-select="p1-subclass" title="Switch back to 2024 preset list">▾</button>
+            </div>
             <div class="field-caption">Subclass</div>
           </div>
           <div class="meta-cell meta-cell-narrow">
@@ -62,15 +70,27 @@
             <div class="field-caption">Level</div>
           </div>
           <div class="meta-cell">
-            <input type="text" class="sheet-input meta-input" data-bind="identity.species" list="datalist-species" placeholder="—" aria-label="Species">
+            <select id="p1-species-select" class="sheet-select meta-input p1-preset-select" aria-label="Species"></select>
+            <div class="p1-custom-wrap" id="p1-species-custom-wrap" hidden>
+              <input type="text" id="p1-species-custom" class="sheet-input meta-input" data-bind="identity.species" placeholder="Custom species" aria-label="Custom Species">
+              <button type="button" class="p1-back-select-btn no-print" data-back-select="p1-species" title="Switch back to 2024 preset list">▾</button>
+            </div>
             <div class="field-caption">Species</div>
           </div>
           <div class="meta-cell">
-            <input type="text" class="sheet-input meta-input" data-bind="identity.background" list="datalist-backgrounds" placeholder="—" aria-label="Background / Origin">
+            <select id="p1-background-select" class="sheet-select meta-input p1-preset-select" aria-label="Background / Origin"></select>
+            <div class="p1-custom-wrap" id="p1-background-custom-wrap" hidden>
+              <input type="text" id="p1-background-custom" class="sheet-input meta-input" data-bind="identity.background" placeholder="Custom background" aria-label="Custom Background">
+              <button type="button" class="p1-back-select-btn no-print" data-back-select="p1-background" title="Switch back to 2024 preset list">▾</button>
+            </div>
             <div class="field-caption">Background (Origin)</div>
           </div>
           <div class="meta-cell">
-            <input type="text" class="sheet-input meta-input" data-bind="identity.alignment" list="datalist-alignments" placeholder="—" aria-label="Alignment">
+            <select id="p1-alignment-select" class="sheet-select meta-input p1-preset-select" aria-label="Alignment"></select>
+            <div class="p1-custom-wrap" id="p1-alignment-custom-wrap" hidden>
+              <input type="text" id="p1-alignment-custom" class="sheet-input meta-input" data-bind="identity.alignment" placeholder="Custom alignment" aria-label="Custom Alignment">
+              <button type="button" class="p1-back-select-btn no-print" data-back-select="p1-alignment" title="Switch back to preset list">▾</button>
+            </div>
             <div class="field-caption">Alignment</div>
           </div>
           <div class="meta-cell meta-cell-xp">

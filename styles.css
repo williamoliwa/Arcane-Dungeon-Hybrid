@@ -284,6 +284,36 @@ input[type="number"] {
   padding: 1px 2px;
 }
 
+.p1-preset-select {
+  cursor: pointer;
+  padding-right: 0;
+}
+
+.p1-custom-wrap {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.p1-custom-wrap[hidden] {
+  display: none;
+}
+
+.p1-back-select-btn {
+  border: 1px solid var(--ink-rule);
+  background: var(--paper-band);
+  color: var(--ink-muted);
+  font-size: 9px;
+  line-height: 1;
+  padding: 2px 3px;
+  flex-shrink: 0;
+}
+
+.p1-back-select-btn:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
 .xp-inline-wrap {
   display: flex;
   align-items: center;
