@@ -1,0 +1,1641 @@
+/**
+ * D&D 5.5e (2024 Player's Handbook) Character Sheet & Builder — Application Logic
+ * Single JSON source of truth, localStorage persistence, live auto-calculations.
+ */
+
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'dnd2024_character_sheet_v1';
+  const D = window.DND2024;
+  const MASTERY_LIST = ['', ...Object.keys(D.WEAPON_MASTERIES)];
+
+  let state = loadFromStorage();
+  let toastTimer = null;
+  let saveTimer = null;
+
+  // --- Utility Helpers ---
+
+  function getByPath(obj, path) {
+    return path.split('.').reduce((acc, part) => (acc != null ? acc[part] : undefined), obj);
+  }
+
+  function setByPath(obj, path, value) {
+    const parts = path.split('.');
+    let cur = obj;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (cur[parts[i]] == null || typeof cur[parts[i]] !== 'object') {
+        cur[parts[i]] = {};
+      }
+      cur = cur[parts[i]];
+    }
+    cur[parts[parts.length - 1]] = value;
+  }
+
+  function escapeAttr(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function loadFromStorage() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        return D.normalizeImportedCharacter(JSON.parse(raw));
+      }
+    } catch (err) {
+      console.warn('Could not load saved character:', err);
+    }
+    return D.recomputeDerived(D.createDefaultCharacter());
+  }
+
+  function persistState() {
+    D.recomputeDerived(state);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const statusEl = document.getElementById('save-status');
+      if (statusEl) {
+        statusEl.textContent = 'Saving…';
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          statusEl.textContent = 'Saved locally';
+        }, 350);
+      }
+    } catch (err) {
+      console.warn('localStorage save failed (likely image too large):', err);
+      showToast('Warning: Browser storage quota exceeded. Export JSON to save.');
+    }
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.hidden = true;
+    }, 2800);
+  }
+
+  // --- Sync Bound Inputs & Calculated Outputs (Never Loses Active Focus) ---
+
+  function syncBoundInputs(skipEl) {
+    const els = document.querySelectorAll('[data-bind]');
+    els.forEach(el => {
+      if (el === skipEl) return;
+      const path = el.getAttribute('data-bind');
+      const val = getByPath(state, path);
+      if (el.type === 'checkbox') {
+        el.checked = !!val;
+      } else {
+        const strVal = val === null || val === undefined ? '' : String(val);
+        if (el.value !== strVal) {
+          el.value = strVal;
+        }
+      }
+    });
+  }
+
+  function getArmorShortSource() {
+    const ov = state.combat.acOverride;
+    if (ov !== '' && ov !== null && ov !== undefined && !Number.isNaN(Number(ov))) {
+      return 'Override';
+    }
+    const armor = D.ARMOR_TYPES.find(a => a.id === state.combat.armorType) || D.ARMOR_TYPES[0];
+    let label = armor.name.split('(')[0].trim();
+    if (label.startsWith('Unarmored Defense')) label = 'Unarmored Def';
+    if (state.combat.shield && armor.category !== 'unarmored_wis') {
+      label += ' + Shd';
+    }
+    return label;
+  }
+
+  function calcTotalWeight() {
+    const total = (state.inventory.items || []).reduce((sum, item) => {
+      const q = Number(item.qty) || 0;
+      const w = Number(item.weight) || 0;
+      return sum + q * w;
+    }, 0);
+    return Math.round(total * 100) / 100;
+  }
+
+  function updateDerivedUI() {
+    D.recomputeDerived(state);
+    const pb = state.combat.proficiencyBonus;
+    const autoAC = D.calcAutoAC(state);
+    const passivePerc = 10 + D.calcSkillTotal(state, 'perception');
+    const spellDC = state.spells.saveDC != null ? String(state.spells.saveDC) : '—';
+    const spellAtk = state.spells.attackBonus != null ? D.formatMod(state.spells.attackBonus) : '—';
+    const nameDisp = (state.identity.name || '').trim() || 'Unnamed Character';
+    const classParts = [];
+    if (state.identity.species) classParts.push(state.identity.species);
+    if (state.identity.class) {
+      classParts.push(state.identity.subclass ? `${state.identity.class} (${state.identity.subclass})` : state.identity.class);
+    }
+    classParts.push(`Level ${state.identity.level}`);
+    const classLevelDisp = classParts.join(' · ');
+
+    const calcMap = {
+      proficiencyBonus: D.formatMod(pb),
+      passivePerception: String(passivePerc),
+      ac: String(state.combat.ac),
+      autoAC: String(autoAC),
+      acSource: getArmorShortSource(),
+      initiative: D.formatMod(state.combat.initiative),
+      speed: String(state.combat.speed ?? 30),
+      hpCurrent: String(state.combat.hp.current ?? 0),
+      hpMax: String(state.combat.hp.max ?? 0),
+      spellSaveDC: spellDC,
+      spellAttackBonus: spellAtk,
+      totalWeight: String(calcTotalWeight()),
+      nameDisplay: nameDisp,
+      classLevelDisplay: classLevelDisp,
+      levelDisplay: String(state.identity.level)
+    };
+
+    document.querySelectorAll('[data-calc]').forEach(el => {
+      const key = el.getAttribute('data-calc');
+      if (Object.prototype.hasOwnProperty.call(calcMap, key)) {
+        el.textContent = calcMap[key];
+      }
+    });
+
+    // XP / Milestone caption
+    const xpCap = document.getElementById('p1-xp-caption');
+    if (xpCap) {
+      xpCap.textContent = state.identity.milestoneToggle ? 'Milestone' : 'Experience Points';
+    }
+
+    // Heroic Inspiration buttons
+    document.querySelectorAll('[data-action="toggle-inspiration"]').forEach(btn => {
+      btn.setAttribute('aria-pressed', state.combat.heroicInspiration ? 'true' : 'false');
+    });
+
+    // Death Saves pips
+    document.querySelectorAll('[data-ds-type]').forEach(group => {
+      const type = group.getAttribute('data-ds-type');
+      const count = Number(state.combat.deathSaves[type]) || 0;
+      group.querySelectorAll('.ds-pip').forEach(pip => {
+        const idx = Number(pip.getAttribute('data-ds-index'));
+        pip.classList.toggle('is-filled', idx <= count);
+      });
+    });
+
+    // Update Ability Modifiers, Saves & Skills values in-place
+    D.ABILITIES.forEach(a => {
+      const modStr = D.formatMod(D.calcModifier(state.abilities[a.key]));
+      document.querySelectorAll(`[data-abil-mod="${a.key}"]`).forEach(el => {
+        el.textContent = modStr;
+      });
+      const saveStr = D.formatMod(D.calcSaveTotal(state, a.key));
+      const isProf = !!state.proficiencies.savingThrows[a.key];
+      document.querySelectorAll(`[data-save-row="${a.key}"]`).forEach(row => {
+        const valEl = row.querySelector('.prof-bonus-val');
+        const pipEl = row.querySelector('.prof-pip');
+        if (valEl) valEl.textContent = saveStr;
+        if (pipEl) pipEl.classList.toggle('is-proficient', isProf);
+      });
+    });
+
+    D.SKILLS.forEach(s => {
+      const totalStr = D.formatMod(D.calcSkillTotal(state, s.key));
+      const st = state.proficiencies.skills[s.key] || 'none';
+      document.querySelectorAll(`[data-skill-row="${s.key}"]`).forEach(row => {
+        const valEl = row.querySelector('.prof-bonus-val');
+        const pipEl = row.querySelector('.prof-pip');
+        if (valEl) valEl.textContent = totalStr;
+        if (pipEl) {
+          pipEl.classList.toggle('is-proficient', st === 'proficient');
+          pipEl.classList.toggle('is-expertise', st === 'expertise');
+        }
+      });
+    });
+
+    // Update calculated attack hit bonuses in-place without destroying focus
+    state.attacks.forEach((atk, i) => {
+      const hitStr = D.calcAttackHitBonus(state, atk);
+      document.querySelectorAll(`[data-atk-hit-display="${i}"]`).forEach(el => {
+        if (el.tagName === 'INPUT') {
+          if (document.activeElement !== el) el.value = hitStr;
+        } else {
+          el.textContent = hitStr;
+        }
+      });
+    });
+
+    // Update Portrait & Sketch images
+    updateMediaDisplays();
+    // Sync drawer preset selectors if matching
+    syncDrawerPresetSelectors();
+  }
+
+  function updateMediaDisplays() {
+    const portraitSrc = state.identity.portraitBase64 || '';
+    const p1Img = document.getElementById('p1-portrait-img');
+    const p1Rem = document.getElementById('p1-portrait-remove');
+    const mImg = document.getElementById('m-portrait-img');
+    const mRem = document.getElementById('m-portrait-remove');
+
+    [p1Img, mImg].forEach(img => {
+      if (!img) return;
+      if (portraitSrc) {
+        img.src = portraitSrc;
+        img.hidden = false;
+      } else {
+        img.removeAttribute('src');
+        img.hidden = true;
+      }
+    });
+    [p1Rem, mRem].forEach(btn => {
+      if (btn) btn.hidden = !portraitSrc;
+    });
+
+    const sketchSrc = state.identity.sketchBase64 || '';
+    const sImg = document.getElementById('p2-sketch-img');
+    const sRem = document.getElementById('p2-sketch-remove');
+    if (sImg) {
+      if (sketchSrc) {
+        sImg.src = sketchSrc;
+        sImg.hidden = false;
+      } else {
+        sImg.removeAttribute('src');
+        sImg.hidden = true;
+      }
+    }
+    if (sRem) sRem.hidden = !sketchSrc;
+  }
+
+  // --- Initial Static Skeleton Builders (Abilities, Saves, Skills) ---
+
+  function buildAbilitySaveSkillContainers() {
+    // Abilities (Desktop & Mobile)
+    const abilHtml = D.ABILITIES.map(a => `
+      <div class="ability-card">
+        <div class="ability-abbr">${a.abbr}</div>
+        <div class="ability-mod" data-abil-mod="${a.key}">+0</div>
+        <div class="ability-score-wrap">
+          <input type="number" class="ability-score-input" data-bind="abilities.${a.key}" min="1" max="30" aria-label="${a.label} Score">
+        </div>
+      </div>
+    `).join('');
+
+    document.getElementById('p1-abilities-grid').innerHTML = abilHtml;
+    document.getElementById('m-abilities-grid').innerHTML = abilHtml;
+
+    // Saving Throws
+    const savesHtml = D.ABILITIES.map(a => `
+      <div class="save-row" data-save-row="${a.key}" role="button" tabindex="0" aria-label="Toggle ${a.label} Saving Throw Proficiency">
+        <span class="prof-pip"></span>
+        <span class="prof-bonus-val">+0</span>
+        <span class="prof-name">${a.abbr}</span>
+      </div>
+    `).join('');
+
+    document.getElementById('p1-saves-grid').innerHTML = savesHtml;
+    document.getElementById('m-saves-grid').innerHTML = savesHtml;
+
+    // Skills (All 18)
+    const skillsHtml = D.SKILLS.map(s => `
+      <div class="skill-row" data-skill-row="${s.key}" role="button" tabindex="0" aria-label="Cycle ${s.label} Proficiency">
+        <span class="prof-pip"></span>
+        <span class="prof-bonus-val">+0</span>
+        <span class="prof-name">${s.label}</span>
+        <span class="skill-abil">${s.ability}</span>
+      </div>
+    `).join('');
+
+    document.getElementById('p1-skills-list').innerHTML = skillsHtml;
+    document.getElementById('m-skills-list').innerHTML = skillsHtml;
+  }
+
+  // --- Dynamic List Renderers (Attacks, Spell Slots, Spells, Inventory) ---
+
+  function renderAttacks() {
+    // Desktop Table (min 10 visible rows so printed sheet has clean lined blank rows)
+    const tbody = document.getElementById('p1-attacks-body');
+    const minRows = 10;
+    const rowsHtml = [];
+
+    state.attacks.forEach((atk, i) => {
+      const hitVal = D.calcAttackHitBonus(state, atk);
+      const masteryOptions = MASTERY_LIST.map(m =>
+        `<option value="${m}" ${atk.mastery === m ? 'selected' : ''}>${m || '—'}</option>`
+      ).join('');
+      const dmgCombined = atk.damageType ? `${atk.damage} ${atk.damageType}`.trim() : atk.damage;
+      rowsHtml.push(`
+        <tr data-atk-idx="${i}">
+          <td><input type="text" class="tbl-input" data-atk-field="name" value="${escapeAttr(atk.name)}" placeholder="Weapon / Spell"></td>
+          <td class="atk-hit-cell">
+            <input type="text" class="tbl-input atk-hit-input" data-atk-field="hitOverride" data-atk-hit-display="${i}" value="${escapeAttr(hitVal)}" title="Auto from ${atk.ability.toUpperCase()} + PB. Type to override or clear for auto.">
+          </td>
+          <td><input type="text" class="tbl-input" data-atk-field="damageCombined" value="${escapeAttr(dmgCombined)}" placeholder="1d8 Slashing"></td>
+          <td>
+            <select class="tbl-select" data-atk-field="mastery" title="${escapeAttr(D.WEAPON_MASTERIES[atk.mastery] || '2024 Weapon Mastery')}">
+              ${masteryOptions}
+            </select>
+          </td>
+          <td><input type="text" class="tbl-input" data-atk-field="notes" value="${escapeAttr(atk.notes)}" placeholder="Properties"></td>
+          <td class="no-print"><button type="button" class="row-del-btn" data-del-attack="${i}" aria-label="Delete Attack">&times;</button></td>
+        </tr>
+      `);
+    });
+
+    for (let r = state.attacks.length; r < minRows; r++) {
+      rowsHtml.push(`
+        <tr class="blank-print-row" data-blank-attack="true">
+          <td></td><td></td><td></td><td></td><td></td><td class="no-print"></td>
+        </tr>
+      `);
+    }
+    tbody.innerHTML = rowsHtml.join('');
+
+    // Mobile Cards
+    const mList = document.getElementById('m-attacks-list');
+    if (state.attacks.length === 0) {
+      mList.innerHTML = '<div class="m-empty-msg">No attacks yet. Tap + Add or use Edit / Level Up to pick a 2024 weapon.</div>';
+    } else {
+      mList.innerHTML = state.attacks.map((atk, i) => {
+        const hitVal = D.calcAttackHitBonus(state, atk);
+        const abilOpts = ['str', 'dex', 'con', 'int', 'wis', 'cha', 'none'].map(ab =>
+          `<option value="${ab}" ${(atk.ability || 'str') === ab ? 'selected' : ''}>${ab.toUpperCase()}</option>`
+        ).join('');
+        const masteryOpts = MASTERY_LIST.map(m =>
+          `<option value="${m}" ${atk.mastery === m ? 'selected' : ''}>${m || 'No Mastery'}</option>`
+        ).join('');
+        const masteryDesc = atk.mastery && D.WEAPON_MASTERIES[atk.mastery]
+          ? `<div class="m-mastery-hint"><strong>${atk.mastery}:</strong> ${D.WEAPON_MASTERIES[atk.mastery]}</div>`
+          : '';
+        return `
+          <div class="m-row-card" data-atk-idx="${i}">
+            <div class="m-row-top">
+              <input type="text" data-atk-field="name" value="${escapeAttr(atk.name)}" placeholder="Weapon Name">
+              <span class="m-badge-hit" data-atk-hit-display="${i}">${escapeAttr(hitVal)}</span>
+              <button type="button" class="row-del-btn" data-del-attack="${i}" aria-label="Delete">&times;</button>
+            </div>
+            <div class="m-row-grid">
+              <select data-atk-field="ability" aria-label="Attack Ability">${abilOpts}</select>
+              <select data-atk-field="mastery" aria-label="Weapon Mastery">${masteryOpts}</select>
+              <input type="text" data-atk-field="damage" value="${escapeAttr(atk.damage)}" placeholder="Damage (e.g. 1d8)">
+              <input type="text" data-atk-field="damageType" value="${escapeAttr(atk.damageType)}" placeholder="Type (e.g. Slashing)">
+            </div>
+            <input type="text" class="d-input" data-atk-field="notes" value="${escapeAttr(atk.notes)}" placeholder="Notes / Properties">
+            ${masteryDesc}
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  function renderSpellSlots() {
+    // Desktop 9-column strip
+    const dStrip = document.getElementById('p2-spell-slots');
+    const mStrip = document.getElementById('m-spell-slots');
+    const dHtml = [];
+    const mHtml = [];
+
+    for (let lvl = 1; lvl <= 9; lvl++) {
+      const k = String(lvl);
+      const slot = state.spells.slots[k] || { max: 0, used: 0 };
+      const max = Math.max(0, Math.min(9, Number(slot.max) || 0));
+      const used = Math.max(0, Math.min(max, Number(slot.used) || 0));
+
+      let bubbles = '';
+      if (max === 0) {
+        bubbles = '<span class="slot-empty-dash">—</span>';
+      } else {
+        for (let b = 1; b <= max; b++) {
+          bubbles += `<button type="button" class="slot-bubble ${b <= used ? 'is-used' : ''}" data-slot-lvl="${k}" data-slot-idx="${b}" aria-label="Level ${lvl} Slot ${b}"></button>`;
+        }
+      }
+
+      dHtml.push(`
+        <div class="slot-col">
+          <div class="slot-lvl-hdr">Lv ${lvl}</div>
+          <div class="slot-max-row">
+            <input type="number" class="slot-max-input" data-slot-max="${k}" min="0" max="9" value="${max}" aria-label="Level ${lvl} Max Slots">
+          </div>
+          <div class="slot-bubbles">${bubbles}</div>
+        </div>
+      `);
+
+      mHtml.push(`
+        <div class="m-slot-row">
+          <span class="m-slot-lvl">Lv ${lvl}</span>
+          <div class="m-slot-bubbles">${bubbles}</div>
+          <label class="m-slot-max-wrap">Max
+            <input type="number" data-slot-max="${k}" min="0" max="9" value="${max}">
+          </label>
+        </div>
+      `);
+    }
+
+    dStrip.innerHTML = dHtml.join('');
+    mStrip.innerHTML = mHtml.join('');
+  }
+
+  function renderSpells() {
+    const leftBody = document.getElementById('p2-spells-left');
+    const rightBody = document.getElementById('p2-spells-right');
+    const rowsPerCol = 13;
+
+    const makeRow = (sp, idx) => {
+      const lvlOpts = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'].map(l =>
+        `<option value="${l}" ${String(sp.level) === l ? 'selected' : ''}>${l === '0' ? 'C' : l}</option>`
+      ).join('');
+      return `
+        <tr data-spell-idx="${idx}">
+          <td class="text-center">
+            <button type="button" class="spell-prep-btn ${sp.prepared ? 'is-prepared' : ''}" data-toggle-spell-prep="${idx}" aria-label="Toggle Prepared"></button>
+          </td>
+          <td class="text-center">
+            <select class="tbl-select text-center" data-spell-field="level">${lvlOpts}</select>
+          </td>
+          <td><input type="text" class="tbl-input" data-spell-field="name" value="${escapeAttr(sp.name)}" placeholder="Spell name"></td>
+          <td><input type="text" class="tbl-input" data-spell-field="notes" value="${escapeAttr(sp.notes)}" placeholder="C / R / Range"></td>
+          <td class="no-print"><button type="button" class="row-del-btn" data-del-spell="${idx}" aria-label="Delete Spell">&times;</button></td>
+        </tr>
+      `;
+    };
+
+    const blankRow = `
+      <tr class="blank-print-row" data-blank-spell="true">
+        <td class="text-center"><span class="spell-prep-btn" style="pointer-events:none;opacity:0.45"></span></td>
+        <td></td><td></td><td></td><td class="no-print"></td>
+      </tr>
+    `;
+
+    const leftRows = [];
+    const rightRows = [];
+    state.spells.list.forEach((sp, i) => {
+      if (i < rowsPerCol) leftRows.push(makeRow(sp, i));
+      else rightRows.push(makeRow(sp, i));
+    });
+
+    while (leftRows.length < rowsPerCol) leftRows.push(blankRow);
+    while (rightRows.length < rowsPerCol) rightRows.push(blankRow);
+
+    leftBody.innerHTML = leftRows.join('');
+    rightBody.innerHTML = rightRows.join('');
+
+    // Mobile Spells List
+    const mList = document.getElementById('m-spells-list');
+    if (state.spells.list.length === 0) {
+      mList.innerHTML = '<div class="m-empty-msg">No spells added yet. Tap + Add Spell above.</div>';
+    } else {
+      mList.innerHTML = state.spells.list.map((sp, i) => {
+        const lvlOpts = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'].map(l =>
+          `<option value="${l}" ${String(sp.level) === l ? 'selected' : ''}>${l === '0' ? 'Cantrip' : 'Level ' + l}</option>`
+        ).join('');
+        return `
+          <div class="m-row-card" data-spell-idx="${i}">
+            <div class="m-row-top">
+              <button type="button" class="spell-prep-btn ${sp.prepared ? 'is-prepared' : ''}" style="width:20px;height:20px;" data-toggle-spell-prep="${i}" aria-label="Prepared"></button>
+              <input type="text" data-spell-field="name" value="${escapeAttr(sp.name)}" placeholder="Spell Name">
+              <button type="button" class="row-del-btn" data-del-spell="${i}" aria-label="Delete">&times;</button>
+            </div>
+            <div class="m-row-grid">
+              <select data-spell-field="level">${lvlOpts}</select>
+              <input type="text" data-spell-field="notes" value="${escapeAttr(sp.notes)}" placeholder="C / R / Range / Effect">
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  function renderInventory() {
+    const tbody = document.getElementById('p2-inventory-body');
+    const minRows = 15;
+    const rows = [];
+
+    state.inventory.items.forEach((item, i) => {
+      rows.push(`
+        <tr data-item-idx="${i}">
+          <td><input type="text" class="tbl-input" data-item-field="name" value="${escapeAttr(item.name)}" placeholder="Item name"></td>
+          <td><input type="number" class="tbl-input text-center" data-item-field="qty" min="0" value="${escapeAttr(item.qty)}"></td>
+          <td><input type="number" class="tbl-input text-center" data-item-field="weight" min="0" step="0.1" value="${escapeAttr(item.weight)}"></td>
+          <td><input type="text" class="tbl-input" data-item-field="notes" value="${escapeAttr(item.notes)}" placeholder="Notes"></td>
+          <td class="no-print"><button type="button" class="row-del-btn" data-del-item="${i}" aria-label="Delete Item">&times;</button></td>
+        </tr>
+      `);
+    });
+
+    for (let r = state.inventory.items.length; r < minRows; r++) {
+      rows.push(`
+        <tr class="blank-print-row" data-blank-item="true">
+          <td></td><td></td><td></td><td></td><td class="no-print"></td>
+        </tr>
+      `);
+    }
+    tbody.innerHTML = rows.join('');
+
+    // Mobile Inventory
+    const mList = document.getElementById('m-inventory-list');
+    if (state.inventory.items.length === 0) {
+      mList.innerHTML = '<div class="m-empty-msg">No items listed. Tap + Add Item above.</div>';
+    } else {
+      mList.innerHTML = state.inventory.items.map((item, i) => `
+        <div class="m-row-card" data-item-idx="${i}">
+          <div class="m-row-top">
+            <input type="text" data-item-field="name" value="${escapeAttr(item.name)}" placeholder="Item Name">
+            <button type="button" class="row-del-btn" data-del-item="${i}" aria-label="Delete">&times;</button>
+          </div>
+          <div class="m-row-grid">
+            <input type="number" data-item-field="qty" min="0" value="${escapeAttr(item.qty)}" placeholder="Qty">
+            <input type="number" data-item-field="weight" min="0" step="0.1" value="${escapeAttr(item.weight)}" placeholder="Weight (lb)">
+          </div>
+          <input type="text" class="d-input" data-item-field="notes" value="${escapeAttr(item.notes)}" placeholder="Notes">
+        </div>
+      `).join('');
+    }
+  }
+
+  // --- Drawer Ability Score Methods (Standard Array / Point Buy / Manual) ---
+
+  function calcPointBuySpent() {
+    return D.ABILITIES.reduce((sum, a) => {
+      const base = Math.max(8, Math.min(15, Number(state.meta.abilityBase[a.key]) || 8));
+      return sum + (D.POINT_BUY_COSTS[base] ?? 0);
+    }, 0);
+  }
+
+  function applyBasePlusBonusToAbilities() {
+    D.ABILITIES.forEach(a => {
+      const base = Number(state.meta.abilityBase[a.key]) || 10;
+      const bonus = Number(state.meta.abilityBonus[a.key]) || 0;
+      state.abilities[a.key] = Math.max(1, Math.min(30, base + bonus));
+    });
+  }
+
+  function renderAbilityDrawer() {
+    const method = state.meta.abilityMethod || 'manual';
+    document.querySelectorAll('[data-ability-method]').forEach(btn => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-ability-method') === method);
+    });
+
+    const statusEl = document.getElementById('ability-method-status');
+    const editorEl = document.getElementById('d-abilities-editor');
+    const asiBox = document.getElementById('d-asi-helper');
+
+    if (method === 'standard') {
+      asiBox.hidden = false;
+      const usedCounts = {};
+      D.ABILITIES.forEach(a => {
+        const v = Number(state.meta.abilityBase[a.key]);
+        if (D.STANDARD_ARRAY.includes(v)) usedCounts[v] = (usedCounts[v] || 0) + 1;
+      });
+      const dupes = Object.keys(usedCounts).filter(k => usedCounts[k] > 1);
+      const remaining = D.STANDARD_ARRAY.filter(v => !usedCounts[v]);
+
+      statusEl.innerHTML = dupes.length
+        ? `<strong>Duplicate value(s):</strong> ${dupes.join(', ')}. Each Standard Array value (15, 14, 13, 12, 10, 8) should be used once.`
+        : remaining.length
+          ? `<strong>Unassigned:</strong> ${remaining.join(', ')}`
+          : `<strong>Standard Array complete!</strong> (15, 14, 13, 12, 10, 8 assigned)`;
+
+      editorEl.innerHTML = D.ABILITIES.map(a => {
+        const base = Number(state.meta.abilityBase[a.key]) || 10;
+        const bonus = Number(state.meta.abilityBonus[a.key]) || 0;
+        const total = state.abilities[a.key];
+        const mod = D.formatMod(D.calcModifier(total));
+        const opts = D.STANDARD_ARRAY.map(v => `<option value="${v}" ${base === v ? 'selected' : ''}>${v}</option>`).join('');
+        return `
+          <div class="d-abil-row">
+            <span class="d-abil-name">${a.abbr}</span>
+            <select class="d-select" data-sa-select="${a.key}">${opts}</select>
+            <span class="d-abil-total">${bonus ? `+${bonus} = ` : ''}<strong>${total}</strong></span>
+            <span class="d-abil-mod">${mod}</span>
+          </div>
+        `;
+      }).join('');
+    } else if (method === 'pointbuy') {
+      asiBox.hidden = false;
+      const spent = calcPointBuySpent();
+      const rem = D.POINT_BUY_BUDGET - spent;
+      statusEl.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <span><strong>Point Buy:</strong> ${rem} / ${D.POINT_BUY_BUDGET} pts remaining ${rem < 0 ? '(Over budget!)' : ''}</span>
+        <button type="button" class="d-btn-sm" id="btn-reset-pointbuy" style="padding:2px 7px;font-size:11px;">Reset to 8s</button>
+      </div>`;
+
+      editorEl.innerHTML = D.ABILITIES.map(a => {
+        const base = Math.max(8, Math.min(15, Number(state.meta.abilityBase[a.key]) || 8));
+        const bonus = Number(state.meta.abilityBonus[a.key]) || 0;
+        const total = state.abilities[a.key];
+        const mod = D.formatMod(D.calcModifier(total));
+        return `
+          <div class="d-abil-row">
+            <span class="d-abil-name">${a.abbr}</span>
+            <div class="d-pb-stepper">
+              <button type="button" data-pb-step="${a.key}" data-pb-delta="-1" ${base <= 8 ? 'disabled' : ''}>−</button>
+              <span>${base}</span>
+              <button type="button" data-pb-step="${a.key}" data-pb-delta="1" ${base >= 15 ? 'disabled' : ''}>+</button>
+            </div>
+            <span class="d-abil-total">${bonus ? `+${bonus} = ` : ''}<strong>${total}</strong></span>
+            <span class="d-abil-mod">${mod}</span>
+          </div>
+        `;
+      }).join('');
+    } else {
+      asiBox.hidden = true;
+      statusEl.innerHTML = '<strong>Manual Entry:</strong> Enter rolled or custom ability scores directly (1–30).';
+      editorEl.innerHTML = D.ABILITIES.map(a => {
+        const total = state.abilities[a.key];
+        const mod = D.formatMod(D.calcModifier(total));
+        return `
+          <div class="d-abil-row">
+            <span class="d-abil-name">${a.abbr}</span>
+            <input type="number" class="d-input text-center" data-manual-abil="${a.key}" min="1" max="30" value="${total}">
+            <span class="d-abil-total">Score</span>
+            <span class="d-abil-mod">${mod}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 2024 Background ASI Controls
+    const asiGrid = document.getElementById('d-asi-controls');
+    asiGrid.innerHTML = D.ABILITIES.map(a => {
+      const b = Number(state.meta.abilityBonus[a.key]) || 0;
+      return `
+        <div class="d-asi-item">
+          <span>${a.abbr}</span>
+          <select data-asi-select="${a.key}">
+            <option value="0" ${b === 0 ? 'selected' : ''}>+0</option>
+            <option value="1" ${b === 1 ? 'selected' : ''}>+1</option>
+            <option value="2" ${b === 2 ? 'selected' : ''}>+2</option>
+          </select>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // --- Drawer Preset Dropdowns Setup ---
+
+  function populateDrawerPresets() {
+    // Classes
+    const classSel = document.getElementById('d-class-preset');
+    classSel.innerHTML = '<option value="">— Select 2024 Class —</option>' +
+      Object.keys(D.CLASSES).map(c => `<option value="${c}">${c}</option>`).join('');
+
+    // Species
+    const spSel = document.getElementById('d-species-preset');
+    spSel.innerHTML = '<option value="">— Select 2024 Species —</option>' +
+      Object.keys(D.SPECIES).map(s => `<option value="${s}">${s}</option>`).join('');
+
+    // Backgrounds
+    const bgSel = document.getElementById('d-background-preset');
+    bgSel.innerHTML = '<option value="">— Select 2024 Background —</option>' +
+      Object.keys(D.BACKGROUNDS).map(b => `<option value="${b}">${b} (${D.BACKGROUNDS[b].feat})</option>`).join('');
+
+    // Alignments
+    const alignSel = document.getElementById('d-alignment-preset');
+    alignSel.innerHTML = '<option value="">— Select —</option>' +
+      D.ALIGNMENTS.map(al => `<option value="${al}">${al}</option>`).join('');
+
+    // Armor
+    const armorSel = document.getElementById('d-armor-select');
+    armorSel.innerHTML = D.ARMOR_TYPES.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+
+    // Weapons
+    const weapSel = document.getElementById('d-weapon-preset');
+    weapSel.innerHTML = D.WEAPONS.map((w, idx) =>
+      `<option value="${idx}">${w.name} (${w.damage} ${w.damageType}${w.mastery ? ', ' + w.mastery : ''})</option>`
+    ).join('');
+    updateWeaponPreview();
+
+    // Mastery Reference
+    const mRef = document.getElementById('d-mastery-ref');
+    mRef.innerHTML = Object.entries(D.WEAPON_MASTERIES).map(([name, desc]) =>
+      `<div><strong>${name}:</strong> ${desc}</div>`
+    ).join('');
+
+    // Origin Feats
+    const featSel = document.getElementById('d-origin-feat-preset');
+    featSel.innerHTML = D.ORIGIN_FEATS.map((f, idx) =>
+      `<option value="${idx}">${f.name}</option>`
+    ).join('');
+    updateFeatPreview();
+  }
+
+  function populateSubclassDropdown() {
+    const subSel = document.getElementById('d-subclass-preset');
+    const cls = D.CLASSES[state.identity.class];
+    if (cls && cls.subclasses) {
+      subSel.innerHTML = '<option value="">— Select Subclass —</option>' +
+        cls.subclasses.map(sc => `<option value="${sc}">${sc}</option>`).join('');
+    } else {
+      subSel.innerHTML = '<option value="">— Custom Subclass —</option>';
+    }
+    if (state.identity.subclass) {
+      subSel.value = cls && cls.subclasses.includes(state.identity.subclass) ? state.identity.subclass : '';
+    }
+  }
+
+  function syncDrawerPresetSelectors() {
+    const classSel = document.getElementById('d-class-preset');
+    if (classSel) classSel.value = D.CLASSES[state.identity.class] ? state.identity.class : '';
+    populateSubclassDropdown();
+
+    const spSel = document.getElementById('d-species-preset');
+    if (spSel) spSel.value = D.SPECIES[state.identity.species] ? state.identity.species : '';
+
+    const bgSel = document.getElementById('d-background-preset');
+    if (bgSel) bgSel.value = D.BACKGROUNDS[state.identity.background] ? state.identity.background : '';
+
+    const alignSel = document.getElementById('d-alignment-preset');
+    if (alignSel) alignSel.value = D.ALIGNMENTS.includes(state.identity.alignment) ? state.identity.alignment : '';
+  }
+
+  function updateWeaponPreview() {
+    const sel = document.getElementById('d-weapon-preset');
+    const prev = document.getElementById('d-weapon-preview');
+    const w = D.WEAPONS[Number(sel.value)];
+    if (!w || !prev) return;
+    const masteryText = w.mastery ? `Mastery — ${w.mastery}: ${D.WEAPON_MASTERIES[w.mastery]}` : 'No Weapon Mastery';
+    prev.textContent = `${w.damage} ${w.damageType}${w.notes ? ' · ' + w.notes : ''} · ${masteryText}`;
+  }
+
+  function updateFeatPreview() {
+    const sel = document.getElementById('d-origin-feat-preset');
+    const prev = document.getElementById('d-feat-preview');
+    const f = D.ORIGIN_FEATS[Number(sel.value)];
+    if (!f || !prev) return;
+    prev.textContent = f.summary;
+  }
+
+  // --- Full Render ---
+
+  function renderAll(skipEl) {
+    syncBoundInputs(skipEl);
+    renderAttacks();
+    renderSpellSlots();
+    renderSpells();
+    renderInventory();
+    renderAbilityDrawer();
+    updateDerivedUI();
+  }
+
+  // --- Image Upload Helper (Client-side Resize to Keep JSON Clean & Compact) ---
+
+  function handleImageUpload(file, targetField) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (evt) {
+      const img = new Image();
+      img.onload = function () {
+        const maxDim = 680;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          const ratio = Math.min(maxDim / w, maxDim / h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.84);
+        state.identity[targetField] = dataUrl;
+        persistState();
+        updateMediaDisplays();
+        showToast(targetField === 'portraitBase64' ? 'Portrait updated' : 'Sketch image uploaded');
+      };
+      img.src = evt.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // --- JSON Export / Import ---
+
+  function exportJSON() {
+    D.recomputeDerived(state);
+    // Produce clean JSON with exact top-level fields
+    const exportObj = {
+      meta: state.meta,
+      identity: state.identity,
+      abilities: state.abilities,
+      combat: state.combat,
+      proficiencies: state.proficiencies,
+      attacks: state.attacks,
+      features: state.features,
+      spells: state.spells,
+      inventory: state.inventory
+    };
+    const jsonStr = JSON.stringify(exportObj, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const rawName = (state.identity.name || 'character-sheet').trim().toLowerCase();
+    const safeName = rawName.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'character-sheet';
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${safeName}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast(`Exported ${safeName}.json`);
+  }
+
+  function importJSONFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (evt) {
+      try {
+        const parsed = JSON.parse(evt.target.result);
+        state = D.normalizeImportedCharacter(parsed);
+        persistState();
+        renderAll();
+        showToast(`Loaded "${state.identity.name || file.name}"`);
+      } catch (err) {
+        console.error(err);
+        showToast('Invalid JSON character file.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // --- Drawer & Modal Open/Close ---
+
+  function openDrawer(tabName) {
+    const drawer = document.getElementById('builder-drawer');
+    const backdrop = document.getElementById('drawer-backdrop');
+    drawer.classList.add('is-open');
+    drawer.setAttribute('aria-hidden', 'false');
+    backdrop.hidden = false;
+    if (tabName) switchDrawerTab(tabName);
+    renderAbilityDrawer();
+    syncDrawerPresetSelectors();
+  }
+
+  function closeDrawer() {
+    const drawer = document.getElementById('builder-drawer');
+    const backdrop = document.getElementById('drawer-backdrop');
+    drawer.classList.remove('is-open');
+    drawer.setAttribute('aria-hidden', 'true');
+    backdrop.hidden = true;
+  }
+
+  function switchDrawerTab(tabName) {
+    document.querySelectorAll('[data-drawer-tab]').forEach(btn => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-drawer-tab') === tabName);
+    });
+    document.querySelectorAll('[data-drawer-panel]').forEach(panel => {
+      panel.classList.toggle('is-active', panel.getAttribute('data-drawer-panel') === tabName);
+    });
+  }
+
+  function switchMobileTab(tabName) {
+    document.querySelectorAll('[data-mobile-tab]').forEach(btn => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-mobile-tab') === tabName);
+    });
+    document.querySelectorAll('[data-mobile-panel]').forEach(panel => {
+      panel.classList.toggle('is-active', panel.getAttribute('data-mobile-panel') === tabName);
+    });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function setLevel(newLevel) {
+    const clamped = Math.max(1, Math.min(20, parseInt(newLevel, 10) || 1));
+    state.identity.level = clamped;
+    // Update hitDice count if formatted like "1d10"
+    const hdMatch = String(state.combat.hitDice || '').match(/^\d+(d\d+)$/i);
+    if (hdMatch) {
+      state.combat.hitDice = `${clamped}${hdMatch[1].toLowerCase()}`;
+    }
+    persistState();
+    syncBoundInputs();
+    updateDerivedUI();
+  }
+
+  // --- Event Listeners ---
+
+  function bindEvents() {
+    // 1. Generic [data-bind] input & change listener
+    document.addEventListener('input', function (e) {
+      const target = e.target;
+      const path = target.getAttribute && target.getAttribute('data-bind');
+      if (path) {
+        if (target.type === 'checkbox') return;
+        let val = target.value;
+        if (target.type === 'number') {
+          if (path === 'identity.level') {
+            if (val === '') return;
+            setLevel(val);
+            return;
+          }
+          val = val === '' ? 0 : Number(val);
+          if (path.startsWith('abilities.')) {
+            val = Math.max(1, Math.min(30, Math.round(val) || 10));
+            state.meta.abilityMethod = 'manual';
+            state.meta.abilityBase[path.split('.')[1]] = val;
+          }
+        }
+        setByPath(state, path, val);
+        persistState();
+        syncBoundInputs(target);
+        updateDerivedUI();
+        if (path.startsWith('abilities.')) renderAbilityDrawer();
+        return;
+      }
+
+      // Dynamic Attacks Table / Mobile edits
+      const atkRow = target.closest && target.closest('[data-atk-idx]');
+      if (atkRow && target.hasAttribute('data-atk-field')) {
+        const idx = Number(atkRow.getAttribute('data-atk-idx'));
+        const field = target.getAttribute('data-atk-field');
+        const atk = state.attacks[idx];
+        if (!atk) return;
+
+        if (field === 'damageCombined') {
+          const raw = target.value.trim();
+          const firstSpace = raw.indexOf(' ');
+          if (firstSpace > 0) {
+            atk.damage = raw.slice(0, firstSpace);
+            atk.damageType = raw.slice(firstSpace + 1).trim();
+          } else {
+            atk.damage = raw;
+            atk.damageType = '';
+          }
+        } else if (field === 'hitOverride') {
+          atk.hitOverride = target.value.trim();
+        } else {
+          atk[field] = target.value;
+        }
+        persistState();
+        updateDerivedUI();
+        return;
+      }
+
+      // Dynamic Spells edits
+      const spRow = target.closest && target.closest('[data-spell-idx]');
+      if (spRow && target.hasAttribute('data-spell-field')) {
+        const idx = Number(spRow.getAttribute('data-spell-idx'));
+        const field = target.getAttribute('data-spell-field');
+        const sp = state.spells.list[idx];
+        if (!sp) return;
+        sp[field] = field === 'level' ? Number(target.value) : target.value;
+        persistState();
+        return;
+      }
+
+      // Dynamic Inventory edits
+      const invRow = target.closest && target.closest('[data-item-idx]');
+      if (invRow && target.hasAttribute('data-item-field')) {
+        const idx = Number(invRow.getAttribute('data-item-idx'));
+        const field = target.getAttribute('data-item-field');
+        const item = state.inventory.items[idx];
+        if (!item) return;
+        item[field] = (field === 'qty' || field === 'weight') ? (Number(target.value) || 0) : target.value;
+        persistState();
+        updateDerivedUI();
+        return;
+      }
+
+      // Manual ability input inside drawer
+      if (target.hasAttribute && target.hasAttribute('data-manual-abil')) {
+        const key = target.getAttribute('data-manual-abil');
+        const val = Math.max(1, Math.min(30, parseInt(target.value, 10) || 10));
+        state.abilities[key] = val;
+        state.meta.abilityBase[key] = val;
+        persistState();
+        syncBoundInputs();
+        updateDerivedUI();
+        // Update mod badge in this row
+        const modEl = target.closest('.d-abil-row').querySelector('.d-abil-mod');
+        if (modEl) modEl.textContent = D.formatMod(D.calcModifier(val));
+        return;
+      }
+
+      // Spell Slot Max count input
+      if (target.hasAttribute && target.hasAttribute('data-slot-max')) {
+        const lvl = target.getAttribute('data-slot-max');
+        const max = Math.max(0, Math.min(9, parseInt(target.value, 10) || 0));
+        state.spells.slots[lvl].max = max;
+        if (state.spells.slots[lvl].used > max) state.spells.slots[lvl].used = max;
+        persistState();
+        renderSpellSlots();
+      }
+    });
+
+    // 2. Change events for checkboxes & selects
+    document.addEventListener('change', function (e) {
+      const target = e.target;
+      const path = target.getAttribute && target.getAttribute('data-bind');
+      if (path) {
+        if (target.type === 'checkbox') {
+          setByPath(state, path, target.checked);
+        } else {
+          setByPath(state, path, target.value);
+        }
+        persistState();
+        syncBoundInputs(target);
+        updateDerivedUI();
+        return;
+      }
+
+      // Attack select changes (mastery / ability)
+      const atkRow = target.closest && target.closest('[data-atk-idx]');
+      if (atkRow && target.hasAttribute('data-atk-field')) {
+        const idx = Number(atkRow.getAttribute('data-atk-idx'));
+        const field = target.getAttribute('data-atk-field');
+        const atk = state.attacks[idx];
+        if (!atk) return;
+        atk[field] = target.value;
+        if (field === 'ability') atk.hitOverride = '';
+        persistState();
+        renderAttacks();
+        updateDerivedUI();
+        return;
+      }
+
+      // Spell level select
+      const spRow = target.closest && target.closest('[data-spell-idx]');
+      if (spRow && target.getAttribute('data-spell-field') === 'level') {
+        const idx = Number(spRow.getAttribute('data-spell-idx'));
+        if (state.spells.list[idx]) {
+          state.spells.list[idx].level = Number(target.value);
+          persistState();
+          renderSpells();
+        }
+        return;
+      }
+
+      // Standard Array select
+      if (target.hasAttribute('data-sa-select')) {
+        const key = target.getAttribute('data-sa-select');
+        state.meta.abilityBase[key] = Number(target.value);
+        applyBasePlusBonusToAbilities();
+        persistState();
+        syncBoundInputs();
+        renderAbilityDrawer();
+        updateDerivedUI();
+        return;
+      }
+
+      // 2024 Background ASI select
+      if (target.hasAttribute('data-asi-select')) {
+        const key = target.getAttribute('data-asi-select');
+        state.meta.abilityBonus[key] = Number(target.value) || 0;
+        applyBasePlusBonusToAbilities();
+        persistState();
+        syncBoundInputs();
+        renderAbilityDrawer();
+        updateDerivedUI();
+        return;
+      }
+    });
+
+    // 3. Delegated Click Handlers
+    document.addEventListener('click', function (e) {
+      const target = e.target;
+
+      // Save toggle
+      const saveRow = target.closest('[data-save-row]');
+      if (saveRow) {
+        const key = saveRow.getAttribute('data-save-row');
+        state.proficiencies.savingThrows[key] = !state.proficiencies.savingThrows[key];
+        persistState();
+        updateDerivedUI();
+        return;
+      }
+
+      // Skill cycle: none -> proficient -> expertise -> none
+      const skillRow = target.closest('[data-skill-row]');
+      if (skillRow) {
+        const key = skillRow.getAttribute('data-skill-row');
+        const cur = state.proficiencies.skills[key] || 'none';
+        state.proficiencies.skills[key] = cur === 'none' ? 'proficient' : cur === 'proficient' ? 'expertise' : 'none';
+        persistState();
+        updateDerivedUI();
+        return;
+      }
+
+      // Heroic Inspiration toggle
+      if (target.closest('[data-action="toggle-inspiration"]')) {
+        state.combat.heroicInspiration = !state.combat.heroicInspiration;
+        persistState();
+        updateDerivedUI();
+        return;
+      }
+
+      // Death Saves pip click
+      const dsPip = target.closest('.ds-pip');
+      if (dsPip) {
+        const group = dsPip.closest('[data-ds-type]');
+        const type = group.getAttribute('data-ds-type');
+        const idx = Number(dsPip.getAttribute('data-ds-index'));
+        const cur = Number(state.combat.deathSaves[type]) || 0;
+        state.combat.deathSaves[type] = cur === idx ? idx - 1 : idx;
+        persistState();
+        updateDerivedUI();
+        return;
+      }
+
+      // Mobile HP Step Buttons
+      const hpStep = target.closest('[data-hp-delta]');
+      if (hpStep) {
+        const delta = Number(hpStep.getAttribute('data-hp-delta'));
+        const cur = Number(state.combat.hp.current) || 0;
+        state.combat.hp.current = Math.max(0, cur + delta);
+        persistState();
+        syncBoundInputs();
+        updateDerivedUI();
+        return;
+      }
+
+      // Spell slot bubble click
+      const slotBubble = target.closest('.slot-bubble');
+      if (slotBubble) {
+        const lvl = slotBubble.getAttribute('data-slot-lvl');
+        const idx = Number(slotBubble.getAttribute('data-slot-idx'));
+        const cur = Number(state.spells.slots[lvl].used) || 0;
+        state.spells.slots[lvl].used = cur === idx ? idx - 1 : idx;
+        persistState();
+        renderSpellSlots();
+        return;
+      }
+
+      // Add Attack (or click blank attack row)
+      if (target.closest('[data-action="add-attack"]') || target.closest('[data-blank-attack]')) {
+        state.attacks.push({
+          name: '', ability: 'str', proficient: true, magicBonus: 0,
+          hitOverride: '', hitBonus: '+0', damage: '', damageType: '', mastery: '', notes: ''
+        });
+        persistState();
+        renderAttacks();
+        updateDerivedUI();
+        const newInput = document.querySelector(`#p1-attacks-body tr[data-atk-idx="${state.attacks.length - 1}"] input`);
+        if (newInput && window.innerWidth >= 768) newInput.focus();
+        return;
+      }
+
+      // Delete Attack
+      const delAtk = target.closest('[data-del-attack]');
+      if (delAtk) {
+        state.attacks.splice(Number(delAtk.getAttribute('data-del-attack')), 1);
+        persistState();
+        renderAttacks();
+        updateDerivedUI();
+        return;
+      }
+
+      // Add Spell (or click blank spell row)
+      if (target.closest('[data-action="add-spell"]') || target.closest('[data-blank-spell]')) {
+        state.spells.list.push({ name: '', level: 0, prepared: true, notes: '' });
+        persistState();
+        renderSpells();
+        const newInput = document.querySelector(`[data-spell-idx="${state.spells.list.length - 1}"] input[data-spell-field="name"]`);
+        if (newInput && window.innerWidth >= 768) newInput.focus();
+        return;
+      }
+
+      // Toggle Spell Prepared
+      const prepBtn = target.closest('[data-toggle-spell-prep]');
+      if (prepBtn) {
+        const idx = Number(prepBtn.getAttribute('data-toggle-spell-prep'));
+        if (state.spells.list[idx]) {
+          state.spells.list[idx].prepared = !state.spells.list[idx].prepared;
+          persistState();
+          renderSpells();
+        }
+        return;
+      }
+
+      // Delete Spell
+      const delSp = target.closest('[data-del-spell]');
+      if (delSp) {
+        state.spells.list.splice(Number(delSp.getAttribute('data-del-spell')), 1);
+        persistState();
+        renderSpells();
+        return;
+      }
+
+      // Add Inventory Item (or click blank item row)
+      if (target.closest('[data-action="add-item"]') || target.closest('[data-blank-item]')) {
+        state.inventory.items.push({ name: '', qty: 1, weight: 0, notes: '' });
+        persistState();
+        renderInventory();
+        updateDerivedUI();
+        const newInput = document.querySelector(`#p2-inventory-body tr[data-item-idx="${state.inventory.items.length - 1}"] input`);
+        if (newInput && window.innerWidth >= 768) newInput.focus();
+        return;
+      }
+
+      // Delete Inventory Item
+      const delIt = target.closest('[data-del-item]');
+      if (delIt) {
+        state.inventory.items.splice(Number(delIt.getAttribute('data-del-item')), 1);
+        persistState();
+        renderInventory();
+        updateDerivedUI();
+        return;
+      }
+
+      // Portrait / Sketch Upload & Remove
+      if (target.closest('[data-action="upload-portrait"]')) {
+        document.getElementById('portrait-file-input').click();
+        return;
+      }
+      if (target.closest('[data-action="remove-portrait"]')) {
+        state.identity.portraitBase64 = '';
+        persistState();
+        updateMediaDisplays();
+        showToast('Portrait cleared (blank for drawing)');
+        return;
+      }
+      if (target.closest('[data-action="upload-sketch"]')) {
+        document.getElementById('sketch-file-input').click();
+        return;
+      }
+      if (target.closest('[data-action="remove-sketch"]')) {
+        state.identity.sketchBase64 = '';
+        persistState();
+        updateMediaDisplays();
+        showToast('Sketch cleared');
+        return;
+      }
+
+      // Mobile Tab Bar
+      const mTab = target.closest('[data-mobile-tab]');
+      if (mTab) {
+        switchMobileTab(mTab.getAttribute('data-mobile-tab'));
+        return;
+      }
+
+      // Drawer Tabs
+      const dTab = target.closest('[data-drawer-tab]');
+      if (dTab) {
+        switchDrawerTab(dTab.getAttribute('data-drawer-tab'));
+        return;
+      }
+
+      // Ability Generation Method Switch
+      const abilMethodBtn = target.closest('[data-ability-method]');
+      if (abilMethodBtn) {
+        const method = abilMethodBtn.getAttribute('data-ability-method');
+        state.meta.abilityMethod = method;
+        if (method === 'standard') {
+          D.ABILITIES.forEach((a, idx) => {
+            state.meta.abilityBase[a.key] = D.STANDARD_ARRAY[idx];
+          });
+          applyBasePlusBonusToAbilities();
+        } else if (method === 'pointbuy') {
+          D.ABILITIES.forEach(a => {
+            const cur = Number(state.meta.abilityBase[a.key]) || 8;
+            state.meta.abilityBase[a.key] = Math.max(8, Math.min(15, cur));
+          });
+          applyBasePlusBonusToAbilities();
+        }
+        persistState();
+        syncBoundInputs();
+        renderAbilityDrawer();
+        updateDerivedUI();
+        return;
+      }
+
+      // Point Buy +/- Stepper
+      const pbStep = target.closest('[data-pb-step]');
+      if (pbStep) {
+        const key = pbStep.getAttribute('data-pb-step');
+        const delta = Number(pbStep.getAttribute('data-pb-delta'));
+        const cur = Math.max(8, Math.min(15, Number(state.meta.abilityBase[key]) || 8));
+        const next = Math.max(8, Math.min(15, cur + delta));
+        const costDiff = (D.POINT_BUY_COSTS[next] ?? 0) - (D.POINT_BUY_COSTS[cur] ?? 0);
+        if (delta > 0 && calcPointBuySpent() + costDiff > D.POINT_BUY_BUDGET) {
+          showToast('Not enough Point Buy points remaining.');
+          return;
+        }
+        state.meta.abilityBase[key] = next;
+        applyBasePlusBonusToAbilities();
+        persistState();
+        syncBoundInputs();
+        renderAbilityDrawer();
+        updateDerivedUI();
+        return;
+      }
+
+      // Reset Point Buy to all 8s (27 pts)
+      if (target.id === 'btn-reset-pointbuy') {
+        D.ABILITIES.forEach(a => { state.meta.abilityBase[a.key] = 8; });
+        applyBasePlusBonusToAbilities();
+        persistState();
+        syncBoundInputs();
+        renderAbilityDrawer();
+        updateDerivedUI();
+        return;
+      }
+
+      // Auto-fill 2024 Spell Slots
+      const fillSlotsBtn = target.closest('[data-fill-slots]');
+      if (fillSlotsBtn) {
+        const mode = fillSlotsBtn.getAttribute('data-fill-slots');
+        const lvl = state.identity.level;
+        for (let i = 1; i <= 9; i++) {
+          state.spells.slots[String(i)] = { max: 0, used: 0 };
+        }
+        if (mode === 'full') {
+          const arr = D.FULL_CASTER_SLOTS[lvl] || [];
+          arr.forEach((cnt, idx) => { state.spells.slots[String(idx + 1)].max = cnt; });
+          showToast(`Applied Level ${lvl} Full Caster slots`);
+        } else if (mode === 'half') {
+          const arr = D.HALF_CASTER_SLOTS[lvl] || [];
+          arr.forEach((cnt, idx) => { state.spells.slots[String(idx + 1)].max = cnt; });
+          showToast(`Applied Level ${lvl} 2024 Half Caster slots`);
+        } else if (mode === 'pact') {
+          const pact = D.PACT_MAGIC_SLOTS[lvl];
+          if (pact) state.spells.slots[String(pact.level)].max = pact.count;
+          showToast(`Applied Level ${lvl} Warlock Pact Magic slots`);
+        } else {
+          showToast('Spell slots cleared');
+        }
+        persistState();
+        renderSpellSlots();
+        return;
+      }
+
+      // Drawer Footer Save/Load actions
+      if (target.closest('[data-action="save-json"]')) {
+        exportJSON();
+        return;
+      }
+      if (target.closest('[data-action="load-json"]')) {
+        document.getElementById('json-file-input').click();
+        return;
+      }
+    });
+
+    // Re-sync derived display on blur (e.g. clearing hitOverride restores auto hit bonus)
+    document.addEventListener('blur', function (e) {
+      if (e.target && e.target.getAttribute && e.target.getAttribute('data-atk-field') === 'hitOverride') {
+        updateDerivedUI();
+      }
+    }, true);
+
+    // Keyboard support for saves/skills rows
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        const el = e.target;
+        if (el.hasAttribute('data-save-row') || el.hasAttribute('data-skill-row')) {
+          e.preventDefault();
+          el.click();
+        }
+      } else if (e.key === 'Escape') {
+        closeDrawer();
+        document.getElementById('confirm-modal').hidden = true;
+      }
+    });
+
+    // Top Utility Bar Buttons
+    document.getElementById('btn-open-drawer').addEventListener('click', () => openDrawer());
+    document.getElementById('btn-close-drawer').addEventListener('click', closeDrawer);
+    document.getElementById('btn-drawer-done').addEventListener('click', closeDrawer);
+    document.getElementById('drawer-backdrop').addEventListener('click', closeDrawer);
+
+    document.getElementById('btn-save-json').addEventListener('click', exportJSON);
+    document.getElementById('btn-load-json').addEventListener('click', () => {
+      document.getElementById('json-file-input').click();
+    });
+    document.getElementById('btn-print').addEventListener('click', () => {
+      closeDrawer();
+      window.print();
+    });
+
+    // Reset Modal
+    const modal = document.getElementById('confirm-modal');
+    document.getElementById('btn-reset').addEventListener('click', () => { modal.hidden = false; });
+    document.getElementById('btn-cancel-reset').addEventListener('click', () => { modal.hidden = true; });
+    document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+      state = D.recomputeDerived(D.createDefaultCharacter());
+      persistState();
+      renderAll();
+      modal.hidden = true;
+      showToast('Sheet reset to blank Level 1 template');
+    });
+
+    // File Inputs
+    document.getElementById('json-file-input').addEventListener('change', function () {
+      if (this.files && this.files[0]) importJSONFile(this.files[0]);
+      this.value = '';
+    });
+    document.getElementById('portrait-file-input').addEventListener('change', function () {
+      if (this.files && this.files[0]) handleImageUpload(this.files[0], 'portraitBase64');
+      this.value = '';
+    });
+    document.getElementById('sketch-file-input').addEventListener('change', function () {
+      if (this.files && this.files[0]) handleImageUpload(this.files[0], 'sketchBase64');
+      this.value = '';
+    });
+
+    // Drawer Level Stepper
+    document.getElementById('btn-level-down').addEventListener('click', () => setLevel(state.identity.level - 1));
+    document.getElementById('btn-level-up').addEventListener('click', () => {
+      setLevel(state.identity.level + 1);
+      showToast(`Leveled up to Level ${state.identity.level} (PB ${D.formatMod(state.combat.proficiencyBonus)})`);
+    });
+
+    // Drawer Preset Pickers
+    document.getElementById('d-class-preset').addEventListener('change', function () {
+      if (!this.value) return;
+      state.identity.class = this.value;
+      state.identity.subclass = '';
+      persistState();
+      syncBoundInputs();
+      updateDerivedUI();
+    });
+
+    document.getElementById('btn-apply-class').addEventListener('click', () => {
+      const cls = D.CLASSES[state.identity.class];
+      if (!cls) {
+        showToast('Select a 2024 Class first.');
+        return;
+      }
+      // Reset & apply class saving throws
+      D.ABILITIES.forEach(a => {
+        state.proficiencies.savingThrows[a.key] = cls.saves.includes(a.key);
+      });
+      state.combat.hitDice = `${state.identity.level}${cls.hitDie}`;
+      state.proficiencies.armor = cls.armorProf;
+      state.proficiencies.weapons = cls.weaponProf;
+      if (cls.spellAbility) state.spells.spellcastingAbility = cls.spellAbility;
+
+      // Suggested Level 1 Max HP if still at default 10
+      const dieMax = parseInt(cls.hitDie.slice(1), 10) || 8;
+      const conMod = D.calcModifier(state.abilities.con);
+      if (state.identity.level === 1 && state.combat.hp.max === 10) {
+        const hp1 = Math.max(1, dieMax + conMod);
+        state.combat.hp.max = hp1;
+        state.combat.hp.current = hp1;
+      }
+
+      if (!state.features.classFeatures.includes(cls.level1Features)) {
+        state.features.classFeatures = state.features.classFeatures
+          ? `${state.features.classFeatures}\n${cls.level1Features}`
+          : cls.level1Features;
+      }
+
+      persistState();
+      renderAll();
+      showToast(`Applied ${state.identity.class} 2024 defaults`);
+    });
+
+    document.getElementById('d-subclass-preset').addEventListener('change', function () {
+      if (!this.value) return;
+      state.identity.subclass = this.value;
+      persistState();
+      syncBoundInputs();
+      updateDerivedUI();
+    });
+
+    document.getElementById('d-species-preset').addEventListener('change', function () {
+      if (!this.value) return;
+      state.identity.species = this.value;
+      persistState();
+      syncBoundInputs();
+      updateDerivedUI();
+    });
+
+    document.getElementById('btn-apply-species').addEventListener('click', () => {
+      const sp = D.SPECIES[state.identity.species];
+      if (!sp) {
+        showToast('Select a 2024 Species first.');
+        return;
+      }
+      state.combat.speed = sp.speed;
+      if (!state.features.speciesTraits.includes(sp.traits)) {
+        state.features.speciesTraits = state.features.speciesTraits
+          ? `${state.features.speciesTraits}\n${sp.traits}`
+          : sp.traits;
+      }
+      persistState();
+      renderAll();
+      showToast(`Applied ${state.identity.species} speed (${sp.speed} ft) & traits`);
+    });
+
+    document.getElementById('d-background-preset').addEventListener('change', function () {
+      if (!this.value) return;
+      state.identity.background = this.value;
+      persistState();
+      syncBoundInputs();
+      updateDerivedUI();
+    });
+
+    document.getElementById('btn-apply-background').addEventListener('click', () => {
+      const bg = D.BACKGROUNDS[state.identity.background];
+      if (!bg) {
+        showToast('Select a 2024 Background first.');
+        return;
+      }
+      bg.skills.forEach(sk => {
+        if (state.proficiencies.skills[sk] === 'none') {
+          state.proficiencies.skills[sk] = 'proficient';
+        }
+      });
+      if (bg.tool && !state.proficiencies.tools.includes(bg.tool)) {
+        state.proficiencies.tools = state.proficiencies.tools
+          ? `${state.proficiencies.tools}, ${bg.tool}`
+          : bg.tool;
+      }
+      const featDef = D.ORIGIN_FEATS.find(f => f.name === bg.feat);
+      const featLine = featDef ? `${featDef.name}: ${featDef.summary}` : bg.feat;
+      if (!state.features.originFeats.includes(bg.feat)) {
+        state.features.originFeats = state.features.originFeats
+          ? `${state.features.originFeats}\n${featLine}`
+          : featLine;
+      }
+      persistState();
+      renderAll();
+      showToast(`Applied ${state.identity.background} (${bg.feat}, 2 skills, tool)`);
+    });
+
+    document.getElementById('d-alignment-preset').addEventListener('change', function () {
+      state.identity.alignment = this.value;
+      persistState();
+      syncBoundInputs();
+    });
+
+    // Reset ASI
+    document.getElementById('btn-reset-asi').addEventListener('click', () => {
+      state.meta.abilityBonus = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
+      applyBasePlusBonusToAbilities();
+      persistState();
+      syncBoundInputs();
+      renderAbilityDrawer();
+      updateDerivedUI();
+    });
+
+    // Weapon preset preview & Add
+    document.getElementById('d-weapon-preset').addEventListener('change', updateWeaponPreview);
+    document.getElementById('btn-add-preset-weapon').addEventListener('click', () => {
+      const idx = Number(document.getElementById('d-weapon-preset').value);
+      const w = D.WEAPONS[idx];
+      if (!w) return;
+      state.attacks.push({
+        name: w.name,
+        ability: w.ability,
+        proficient: true,
+        magicBonus: 0,
+        hitOverride: '',
+        hitBonus: '+0',
+        damage: w.damage,
+        damageType: w.damageType,
+        mastery: w.mastery,
+        notes: w.notes
+      });
+      persistState();
+      renderAttacks();
+      updateDerivedUI();
+      showToast(`Added ${w.name}${w.mastery ? ' (' + w.mastery + ')' : ''}`);
+    });
+
+    // Origin Feat preset preview & Append
+    document.getElementById('d-origin-feat-preset').addEventListener('change', updateFeatPreview);
+    document.getElementById('btn-add-origin-feat').addEventListener('click', () => {
+      const idx = Number(document.getElementById('d-origin-feat-preset').value);
+      const f = D.ORIGIN_FEATS[idx];
+      if (!f) return;
+      const line = `${f.name}: ${f.summary}`;
+      state.features.originFeats = state.features.originFeats
+        ? `${state.features.originFeats}\n${line}`
+        : line;
+      persistState();
+      syncBoundInputs();
+      showToast(`Added Origin Feat: ${f.name}`);
+    });
+
+    // Drawer Quick-Add Spell
+    document.getElementById('btn-drawer-add-spell').addEventListener('click', () => {
+      const nameEl = document.getElementById('d-new-spell-name');
+      const lvlEl = document.getElementById('d-new-spell-level');
+      const notesEl = document.getElementById('d-new-spell-notes');
+      const name = nameEl.value.trim();
+      if (!name) {
+        showToast('Enter a spell name.');
+        nameEl.focus();
+        return;
+      }
+      state.spells.list.push({
+        name,
+        level: Number(lvlEl.value) || 0,
+        prepared: true,
+        notes: notesEl.value.trim()
+      });
+      nameEl.value = '';
+      notesEl.value = '';
+      persistState();
+      renderSpells();
+      showToast(`Added spell: ${name}`);
+    });
+  }
+
+  // --- Boot ---
+  buildAbilitySaveSkillContainers();
+  populateDrawerPresets();
+  bindEvents();
+  renderAll();
+})();

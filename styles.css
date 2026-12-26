@@ -1,0 +1,2479 @@
+/* ==========================================================================
+   D&D 5.5e (2024 Player's Handbook) Character Sheet & Builder
+   Visual Aesthetic: Official Printed Rulebook / Boxed Edition
+   ========================================================================== */
+
+:root {
+  --paper: #fbf8f1;
+  --paper-band: #f1eadb;
+  --paper-desk: #e5decb;
+  --ink: #1f1f1f;
+  --ink-muted: #585147;
+  --ink-rule: #bdb4a4;
+  --ink-hairline: #d4cbb9;
+  --accent-red: #7a2018; /* restrained rulebook crimson for danger/emphasis only */
+
+  --font-serif: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, 'Times New Roman', serif;
+  --font-sans: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--paper-desk);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.3;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  color: var(--ink);
+}
+
+button {
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   TOP UTILITY BAR (Hidden on Print)
+   ========================================================================== */
+
+.utility-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 18px;
+  background: var(--paper);
+  border-bottom: 1.5px solid var(--ink);
+}
+
+.utility-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.utility-title {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.utility-subtitle {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.save-status {
+  font-size: 11px;
+  color: var(--ink-muted);
+  border-left: 1px solid var(--ink-rule);
+  padding-left: 8px;
+}
+
+.utility-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.util-btn {
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  border-radius: 2px;
+  transition: background 0.12s ease;
+}
+
+.util-btn:hover {
+  background: var(--paper-band);
+}
+
+.util-btn-primary {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.util-btn-primary:hover {
+  background: #36332e;
+}
+
+.util-btn-danger {
+  color: var(--accent-red);
+  border-color: var(--accent-red);
+}
+
+.util-btn-danger:hover {
+  background: #f6e7e5;
+}
+
+/* ==========================================================================
+   DESKTOP SHEET CONTAINER & TWO US LETTER PAGES (8.5in x 11in)
+   ========================================================================== */
+
+.sheet-workspace {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 12px 36px;
+}
+
+.sheet-page {
+  width: 8.5in;
+  height: 11in;
+  padding: 0.25in;
+  background: var(--paper);
+  border: 1px solid #a89f8f;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Crisp Official Rulebook Frame */
+.rule-box {
+  border: 1.25px solid var(--ink);
+  background: var(--paper);
+  position: relative;
+}
+
+.section-box {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2.5px 6px;
+  background: var(--paper-band);
+  border-bottom: 1px solid var(--ink);
+  font-family: var(--font-serif);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.legend-mini {
+  font-family: var(--font-sans);
+  font-size: 7.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--ink-muted);
+}
+
+.field-caption {
+  font-size: 7.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-top: 1px;
+}
+
+.sheet-input,
+.sheet-select {
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid var(--ink-rule);
+  background: transparent;
+  padding: 1px 2px;
+  font-size: 11px;
+  color: var(--ink);
+  outline: none;
+}
+
+.sheet-input:focus,
+.sheet-select:focus,
+.sheet-textarea:focus {
+  background: #f5efe0;
+  border-color: var(--ink);
+}
+
+.text-center {
+  text-align: center;
+}
+
+/* Remove default number spinners for clean printed appearance */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+/* ==========================================================================
+   PAGE 1: HEADER BANNER
+   ========================================================================== */
+
+.p1-header {
+  display: grid;
+  grid-template-columns: 33% 1fr;
+  gap: 10px;
+  padding: 7px 9px 6px;
+  border-width: 1.5px;
+  flex-shrink: 0;
+}
+
+.p1-name-block {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-right: 1px solid var(--ink-rule);
+  padding-right: 10px;
+}
+
+.name-input {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border-bottom: 1.25px solid var(--ink);
+  padding: 2px 0;
+}
+
+.p1-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 48px 1fr;
+  gap: 4px 8px;
+  align-items: end;
+}
+
+.meta-cell {
+  min-width: 0;
+}
+
+.meta-cell-xp {
+  grid-column: span 2;
+}
+
+.meta-input {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 2px;
+}
+
+.xp-inline-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.milestone-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 8px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.milestone-mini input {
+  width: 10px;
+  height: 10px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+/* ==========================================================================
+   PAGE 1: 3-COLUMN BODY
+   ========================================================================== */
+
+.p1-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 29.5% 39% 31.5%;
+  gap: 7px;
+}
+
+.p1-col-left,
+.p1-col-center,
+.p1-col-right {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+
+/* --- LEFT COLUMN: PB, ABILITIES, SAVES, SKILLS --- */
+
+.pb-strip {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.pb-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+}
+
+.pb-value {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 700;
+  min-width: 24px;
+  text-align: center;
+  border-right: 1px solid var(--ink-rule);
+  padding-right: 5px;
+}
+
+.pb-label {
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1.15;
+}
+
+/* Ability Scores 2x3 */
+.abilities-section {
+  flex-shrink: 0;
+}
+
+.abilities-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+  padding: 5px;
+}
+
+.ability-card {
+  border: 1px solid var(--ink);
+  padding: 3px 4px 4px;
+  text-align: center;
+  background: var(--paper);
+}
+
+.ability-abbr {
+  font-family: var(--font-serif);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--ink-hairline);
+  padding-bottom: 1px;
+}
+
+.ability-mod {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.15;
+  margin: 2px 0;
+}
+
+.ability-score-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.ability-score-input {
+  width: 34px;
+  text-align: center;
+  border: 1px solid var(--ink-rule);
+  border-radius: 999px;
+  background: var(--paper-band);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 0 2px;
+  outline: none;
+}
+
+.ability-score-input:focus {
+  border-color: var(--ink);
+  background: #fff;
+}
+
+/* Saving Throws */
+.saves-section {
+  flex-shrink: 0;
+}
+
+.saves-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2px 6px;
+  padding: 4px 6px;
+}
+
+.save-row,
+.skill-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1.5px 2px;
+  border-bottom: 1px dotted var(--ink-hairline);
+  font-size: 9.5px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.save-row:last-child,
+.skill-row:last-child {
+  border-bottom: none;
+}
+
+.save-row:hover,
+.skill-row:hover {
+  background: var(--paper-band);
+}
+
+/* Circular Proficiency Pips */
+.prof-pip {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.25px solid var(--ink);
+  display: inline-block;
+  flex-shrink: 0;
+  position: relative;
+  background: transparent;
+}
+
+.prof-pip.is-proficient {
+  background: var(--ink);
+}
+
+.prof-pip.is-expertise {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2px var(--paper), inset 0 0 0 5px var(--ink);
+  border-width: 1.5px;
+}
+
+.prof-bonus-val {
+  min-width: 20px;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.prof-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.skill-abil {
+  font-size: 7.5px;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Skills Box fills remaining left column height */
+.skills-section {
+  flex: 1;
+  min-height: 0;
+}
+
+.skills-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 3px 6px;
+}
+
+/* --- CENTER COLUMN: VITALS, HP, HD/DS, WEAPONS, TRAINING --- */
+
+.combat-vitals-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1fr 0.95fr;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.vital-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 4px 4px;
+  min-height: 70px;
+  text-align: center;
+}
+
+.ac-box {
+  border-width: 1.5px;
+}
+
+.vital-top-label {
+  font-family: var(--font-serif);
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+.ac-main-value,
+.vital-main-value {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.ac-sub-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+}
+
+.ac-auto-hint {
+  font-size: 7px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 50px;
+}
+
+.ac-override-inline {
+  width: 26px;
+  font-size: 8px;
+  text-align: center;
+  border: 1px solid var(--ink-rule);
+  background: var(--paper-band);
+  padding: 0 1px;
+}
+
+.vital-sub-inline {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 7.5px;
+  color: var(--ink-muted);
+}
+
+.mini-num-input {
+  width: 24px;
+  font-size: 8.5px;
+  text-align: center;
+  border: 1px solid var(--ink-rule);
+  background: var(--paper-band);
+  padding: 0;
+}
+
+.speed-input-wrap {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+
+.vital-input {
+  width: 38px;
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--ink-rule);
+}
+
+.unit-ft {
+  font-size: 9px;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+/* Heroic Inspiration Diamond Emblem */
+.inspiration-toggle {
+  width: 30px;
+  height: 30px;
+  margin: auto 0 2px;
+  background: transparent;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.inspiration-diamond {
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--ink);
+  transform: rotate(45deg);
+  display: inline-block;
+  background: transparent;
+  position: relative;
+}
+
+.inspiration-toggle[aria-pressed="true"] .inspiration-diamond,
+.m-insp-btn[aria-pressed="true"] .inspiration-diamond {
+  background: var(--ink);
+  box-shadow: inset 0 0 0 2.5px var(--paper);
+}
+
+/* Hit Points */
+.hp-box {
+  flex-shrink: 0;
+}
+
+.hp-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 6px;
+  padding: 5px 8px 6px;
+  align-items: end;
+}
+
+.hp-cell {
+  text-align: center;
+}
+
+.hp-current {
+  border-right: 1px solid var(--ink-rule);
+  padding-right: 6px;
+}
+
+.hp-big-input {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 700;
+  text-align: center;
+  border-bottom: 1.25px solid var(--ink);
+  padding: 0;
+}
+
+.hp-med-input {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  padding: 2px 0;
+}
+
+/* Hit Dice & Death Saves */
+.hd-ds-grid {
+  display: grid;
+  grid-template-columns: 0.92fr 1.08fr;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.hd-fields {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 6px;
+  padding: 6px 7px;
+}
+
+.hd-field {
+  text-align: center;
+}
+
+.hd-input {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.death-saves-rows {
+  padding: 6px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ds-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.ds-label {
+  font-size: 8.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.ds-pips {
+  display: flex;
+  gap: 5px;
+}
+
+.ds-pip {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.25px solid var(--ink);
+  background: transparent;
+  padding: 0;
+}
+
+.ds-pip.is-filled {
+  background: var(--ink);
+}
+
+/* Weapons & Weapon Mastery Table */
+.weapons-section {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.inline-add-btn {
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  padding: 1px 6px;
+  border-radius: 2px;
+}
+
+.inline-add-btn:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.rule-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 9.5px;
+}
+
+.rule-table th {
+  font-size: 7.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+  text-align: left;
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--ink);
+  background: #f6f2e8;
+}
+
+.rule-table td {
+  padding: 2px 3px;
+  border-bottom: 1px solid var(--ink-hairline);
+  vertical-align: middle;
+}
+
+.rule-table tbody tr {
+  height: 22px;
+}
+
+.tbl-input,
+.tbl-select {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-size: 9.5px;
+  padding: 1px 2px;
+  outline: none;
+}
+
+.tbl-input:focus,
+.tbl-select:focus {
+  background: #f5efe0;
+}
+
+.col-atk-name { width: 26%; }
+.col-atk-hit { width: 12%; text-align: center; }
+.col-atk-dmg { width: 24%; }
+.col-atk-mastery { width: 16%; }
+.col-atk-notes { width: 18%; }
+.col-atk-del { width: 16px; }
+
+.atk-hit-cell {
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.atk-hit-input {
+  text-align: center;
+  font-weight: 700;
+}
+
+.row-del-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 12px;
+  line-height: 1;
+  padding: 0 2px;
+}
+
+.row-del-btn:hover {
+  color: var(--accent-red);
+}
+
+.combat-notes-section {
+  height: 1.25in;
+  flex-shrink: 0;
+}
+
+/* Equipment Training & Languages */
+.training-section {
+  flex-shrink: 0;
+}
+
+.training-rows {
+  padding: 4px 7px 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.training-row {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.training-label {
+  font-size: 8px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+}
+
+.training-input {
+  font-size: 9.5px;
+}
+
+/* --- RIGHT COLUMN: BLANK PORTRAIT BOX + FEATURES STACK --- */
+
+.portrait-frame {
+  height: 2.65in;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  border-width: 1.5px;
+}
+
+.portrait-canvas {
+  flex: 1;
+  min-height: 0;
+  background: var(--paper);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Subtle inner hairline frame inside the blank portrait box for classic rulebook finish */
+.portrait-canvas::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 0.75px solid var(--ink-hairline);
+  pointer-events: none;
+}
+
+.portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.portrait-img[hidden] {
+  display: none;
+}
+
+.portrait-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2.5px 6px;
+  border-top: 1px solid var(--ink);
+  background: var(--paper-band);
+  flex-shrink: 0;
+}
+
+.portrait-label {
+  font-family: var(--font-serif);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.portrait-controls {
+  display: flex;
+  gap: 4px;
+}
+
+.portrait-btn {
+  font-size: 8px;
+  font-weight: 600;
+  background: var(--paper);
+  border: 1px solid var(--ink-rule);
+  padding: 1px 5px;
+  color: var(--ink-muted);
+}
+
+.portrait-btn:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.portrait-btn-remove {
+  color: var(--accent-red);
+}
+
+/* Features Stack */
+.features-stack {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.feature-pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--ink);
+}
+
+.feature-pane:last-child {
+  border-bottom: none;
+}
+
+.feature-pane-lg {
+  flex: 1.55;
+}
+
+.feature-pane-sm {
+  flex: 0.85;
+}
+
+.sheet-textarea {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: none;
+  background: transparent;
+  resize: none;
+  padding: 4px 6px;
+  font-size: 9.5px;
+  line-height: 1.38;
+  outline: none;
+  overflow: auto;
+}
+
+/* Page Footer */
+.page-footer-note {
+  display: flex;
+  justify-content: space-between;
+  font-size: 7.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  padding-top: 1px;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   PAGE 2: SPELLCASTING, EQUIPMENT & COINS, BIO & SKETCH
+   ========================================================================== */
+
+.p2-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 5px 9px;
+  border-width: 1.5px;
+  background: var(--paper-band);
+  flex-shrink: 0;
+}
+
+.p2-header-left {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.p2-char-name {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.p2-char-sub {
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+
+.p2-header-right {
+  font-family: var(--font-serif);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* Spellcasting Block */
+.p2-spells-section {
+  height: 4.7in;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.spell-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+  background: var(--paper-band);
+  border-bottom: 1px solid var(--ink);
+  flex-shrink: 0;
+}
+
+.spell-header-title {
+  font-family: var(--font-serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.spell-stats-strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.spell-stat-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.spell-stat-label {
+  font-size: 8px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+}
+
+.spell-stat-val {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 700;
+  min-width: 26px;
+  text-align: center;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  padding: 0 5px;
+}
+
+.spell-abil-select {
+  width: 52px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  padding: 1px 2px;
+}
+
+/* Spell Slots 1-9 Strip */
+.spell-slots-bar {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  border-bottom: 1px solid var(--ink);
+  flex-shrink: 0;
+}
+
+.slot-col {
+  border-right: 1px solid var(--ink-rule);
+  padding: 3px 3px 4px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.slot-col:last-child {
+  border-right: none;
+}
+
+.slot-lvl-hdr {
+  font-size: 7.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.slot-max-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 8px;
+  color: var(--ink-muted);
+}
+
+.slot-max-input {
+  width: 22px;
+  text-align: center;
+  border: 1px solid var(--ink-rule);
+  background: var(--paper-band);
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 0;
+}
+
+.slot-bubbles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2.5px;
+  min-height: 12px;
+  margin-top: 1px;
+}
+
+.slot-bubble {
+  width: 9px;
+  height: 9px;
+  border: 1.15px solid var(--ink);
+  background: transparent;
+  padding: 0;
+}
+
+.slot-bubble.is-used {
+  background: var(--ink);
+}
+
+.slot-empty-dash {
+  font-size: 9px;
+  color: var(--ink-rule);
+}
+
+/* Spells 2-Column List */
+.spells-list-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.spells-subbar,
+.inventory-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2.5px 6px;
+  border-bottom: 1px solid var(--ink-hairline);
+  background: #f8f4ea;
+  flex-shrink: 0;
+}
+
+.subbar-title {
+  font-size: 8px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.spells-two-col {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.spells-two-col .spells-table:first-child {
+  border-right: 1px solid var(--ink);
+}
+
+.col-sp-prep { width: 20px; text-align: center; }
+.col-sp-lvl { width: 28px; text-align: center; }
+.col-sp-name { width: 44%; }
+.col-sp-notes { width: auto; }
+.col-sp-del { width: 16px; }
+
+.spell-prep-btn {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.15px solid var(--ink);
+  background: transparent;
+  padding: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.spell-prep-btn.is-prepared {
+  background: var(--ink);
+}
+
+/* Page 2 Bottom Grid */
+.p2-bottom-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 48% 52%;
+  gap: 7px;
+}
+
+.p2-inventory-section {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.weight-summary {
+  font-family: var(--font-sans);
+  font-size: 8.5px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.coins-bar {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  border-bottom: 1px solid var(--ink);
+  flex-shrink: 0;
+}
+
+.coin-box {
+  border-right: 1px solid var(--ink-rule);
+  padding: 3px 4px;
+  text-align: center;
+}
+
+.coin-box:last-child {
+  border-right: none;
+}
+
+.coin-input {
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: 12px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--ink-hairline);
+}
+
+.coin-label {
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  margin-top: 1px;
+}
+
+.col-inv-name { width: 42%; }
+.col-inv-qty { width: 13%; text-align: center; }
+.col-inv-wt { width: 13%; text-align: center; }
+.col-inv-notes { width: auto; }
+.col-inv-del { width: 16px; }
+
+/* Page 2 Right Column: Bio, Notes & Sketch */
+.p2-bio-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+
+.bio-box {
+  flex: 1.05;
+  min-height: 0;
+}
+
+.bio-divider {
+  border-top: 1px dotted var(--ink-rule);
+}
+
+.notes-box {
+  flex: 0.65;
+  min-height: 0;
+}
+
+.sketch-frame {
+  flex: 1.45;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-width: 1.5px;
+}
+
+.sketch-canvas {
+  flex: 1;
+  min-height: 0;
+  background: var(--paper);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+
+.sketch-canvas::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 0.75px solid var(--ink-hairline);
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   SLIDE-OVER BUILDER DRAWER (Hidden on Print)
+   ========================================================================== */
+
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(31, 31, 31, 0.35);
+  z-index: 90;
+}
+
+.builder-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(440px, 100vw);
+  background: var(--paper);
+  border-left: 1.5px solid var(--ink);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.2s ease;
+}
+
+.builder-drawer.is-open {
+  transform: translateX(0);
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--paper-band);
+  border-bottom: 1.25px solid var(--ink);
+}
+
+.drawer-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.drawer-sub {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.drawer-close {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.drawer-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  border-bottom: 1px solid var(--ink);
+  background: var(--paper);
+}
+
+.d-tab {
+  border: none;
+  border-right: 1px solid var(--ink-rule);
+  background: transparent;
+  padding: 8px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.d-tab:last-child {
+  border-right: none;
+}
+
+.d-tab.is-active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px;
+}
+
+.d-panel {
+  display: none;
+}
+
+.d-panel.is-active {
+  display: block;
+}
+
+.d-group {
+  margin-bottom: 12px;
+}
+
+.d-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+.d-input,
+.d-select,
+.d-textarea {
+  width: 100%;
+  border: 1px solid var(--ink);
+  background: #fffdf8;
+  padding: 7px 8px;
+  font-size: 13px;
+  border-radius: 2px;
+}
+
+.d-textarea {
+  resize: vertical;
+  line-height: 1.4;
+}
+
+.d-dual {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.d-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.d-row-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.level-stepper {
+  display: grid;
+  grid-template-columns: 52px 1fr 110px;
+  gap: 6px;
+}
+
+.d-btn-primary,
+.d-btn-secondary,
+.d-btn-sm {
+  border: 1px solid var(--ink);
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 2px;
+}
+
+.d-btn-primary {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.d-btn-secondary,
+.d-btn-sm {
+  background: var(--paper-band);
+  color: var(--ink);
+}
+
+.d-btn-secondary:hover,
+.d-btn-sm:hover {
+  background: #e6dcc6;
+}
+
+.d-mt-xs {
+  margin-top: 5px;
+}
+
+.d-hint {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  line-height: 1.35;
+}
+
+.d-rule {
+  border: none;
+  border-top: 1px solid var(--ink-rule);
+  margin: 14px 0;
+}
+
+.d-xp-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.d-check-inline,
+.d-check-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.d-check-box {
+  padding-top: 18px;
+}
+
+/* Ability Method Toggle & Controls */
+.method-toggle {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--ink);
+}
+
+.method-btn {
+  border: none;
+  border-right: 1px solid var(--ink);
+  background: var(--paper);
+  padding: 7px 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.method-btn:last-child {
+  border-right: none;
+}
+
+.method-btn.is-active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.d-status-box {
+  padding: 7px 9px;
+  background: var(--paper-band);
+  border: 1px solid var(--ink-rule);
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+
+.d-abilities-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.d-abil-row {
+  display: grid;
+  grid-template-columns: 52px 1fr 56px 52px;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1px solid var(--ink-rule);
+  background: #fffdf8;
+}
+
+.d-abil-name {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.d-pb-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.d-pb-stepper button {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--ink);
+  background: var(--paper-band);
+  font-weight: 700;
+}
+
+.d-pb-stepper span {
+  min-width: 24px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.d-abil-total {
+  text-align: right;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.d-abil-mod {
+  text-align: center;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 14px;
+  background: var(--paper-band);
+  border: 1px solid var(--ink-rule);
+  padding: 2px 0;
+}
+
+.d-asi-box {
+  padding: 10px;
+  border: 1px solid var(--ink-rule);
+  background: var(--paper-band);
+}
+
+.d-asi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.d-asi-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--paper);
+  border: 1px solid var(--ink-rule);
+  padding: 4px 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.d-asi-item select {
+  border: 1px solid var(--ink-rule);
+  background: #fff;
+  font-size: 11.5px;
+  padding: 1px 2px;
+}
+
+.d-mastery-ref {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid var(--ink-rule);
+  padding: 7px 9px;
+  background: #fffdf8;
+  font-size: 11.5px;
+}
+
+.d-slot-presets {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.d-spell-add-grid {
+  display: grid;
+  grid-template-columns: 1fr 90px;
+  gap: 6px;
+}
+
+.d-span-2 {
+  grid-column: span 2;
+}
+
+.drawer-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--paper-band);
+  border-top: 1.25px solid var(--ink);
+}
+
+/* ==========================================================================
+   MODAL & TOAST
+   ========================================================================== */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(31, 31, 31, 0.45);
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-overlay[hidden] {
+  display: none;
+}
+
+.modal-box {
+  width: min(380px, 100%);
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  padding: 18px;
+}
+
+.modal-title {
+  margin: 0 0 8px;
+  font-family: var(--font-serif);
+  font-size: 17px;
+}
+
+.modal-text {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--paper);
+  padding: 8px 16px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border: 1px solid var(--paper);
+  z-index: 200;
+}
+
+/* ==========================================================================
+   PHONE VIEW (< 768px, SCREEN ONLY)
+   ========================================================================== */
+
+.mobile-sheet {
+  display: none;
+}
+
+/* Responsive desktop scaling for tablets (768px to 860px) so sheet never causes horizontal scroll */
+@media screen and (min-width: 768px) and (max-width: 860px) {
+  .sheet-page {
+    width: calc(100vw - 24px);
+    height: auto;
+    min-height: 10in;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  html, body {
+    background: var(--paper);
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .utility-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 8px 12px;
+  }
+
+  .utility-brand {
+    justify-content: space-between;
+  }
+
+  .utility-subtitle {
+    display: none;
+  }
+
+  .utility-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+
+  .utility-actions .util-btn-primary {
+    grid-column: span 2;
+  }
+
+  .util-btn {
+    padding: 8px 6px;
+    font-size: 12px;
+    text-align: center;
+  }
+
+  #desktop-sheet {
+    display: none;
+  }
+
+  .mobile-sheet {
+    display: block;
+    padding: 10px 12px 76px;
+    max-width: 100%;
+  }
+
+  .mobile-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border: 1.5px solid var(--ink);
+    background: var(--paper-band);
+    margin-bottom: 10px;
+  }
+
+  .mobile-char-name {
+    font-family: var(--font-serif);
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .mobile-char-sub {
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  .mobile-banner-pb {
+    text-align: center;
+    border: 1.25px solid var(--ink);
+    background: var(--paper);
+    padding: 4px 10px;
+  }
+
+  .mobile-pb-lbl {
+    display: block;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--ink-muted);
+  }
+
+  .mobile-pb-val {
+    font-family: var(--font-serif);
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .mobile-tab-panel {
+    display: none;
+  }
+
+  .mobile-tab-panel.is-active {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .m-card {
+    border: 1.25px solid var(--ink);
+    background: var(--paper);
+  }
+
+  .m-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    background: var(--paper-band);
+    border-bottom: 1px solid var(--ink);
+    font-family: var(--font-serif);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .m-legend {
+    font-family: var(--font-sans);
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--ink-muted);
+  }
+
+  .m-hp-controls {
+    display: grid;
+    grid-template-columns: 48px 48px 1fr 48px 48px;
+    gap: 6px;
+    padding: 10px;
+  }
+
+  .m-hp-step {
+    min-height: 44px;
+    border: 1px solid var(--ink);
+    background: var(--paper-band);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .m-hp-input {
+    min-height: 44px;
+    border: 1.5px solid var(--ink);
+    background: #fffdf8;
+    font-family: var(--font-serif);
+    font-size: 22px;
+    font-weight: 700;
+    text-align: center;
+    width: 100%;
+  }
+
+  .m-hp-subgrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 0 10px 10px;
+  }
+
+  .m-inline-field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border: 1px solid var(--ink-rule);
+    padding: 6px 8px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .m-inline-field input {
+    width: 68px;
+    text-align: center;
+    border: none;
+    border-bottom: 1px solid var(--ink);
+    background: transparent;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .m-vitals-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .m-vital-tile {
+    border: 1.25px solid var(--ink);
+    padding: 8px 4px;
+    text-align: center;
+    background: var(--paper);
+  }
+
+  .m-vital-lbl {
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+  }
+
+  .m-vital-val {
+    font-family: var(--font-serif);
+    font-size: 21px;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  .m-vital-val small {
+    font-size: 11px;
+    font-family: var(--font-sans);
+  }
+
+  .m-abilities-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .m-abilities-grid .ability-card {
+    padding: 6px 4px;
+  }
+
+  .m-abilities-grid .ability-mod {
+    font-size: 22px;
+  }
+
+  .m-abilities-grid .ability-score-input {
+    width: 48px;
+    font-size: 15px;
+    padding: 2px;
+  }
+
+  .m-saves-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2px 10px;
+    padding: 6px 10px;
+  }
+
+  .m-saves-grid .save-row,
+  .m-skills-list .skill-row {
+    min-height: 40px;
+    font-size: 14px;
+    padding: 6px 4px;
+  }
+
+  .m-saves-grid .prof-pip,
+  .m-skills-list .prof-pip {
+    width: 15px;
+    height: 15px;
+  }
+
+  .m-skills-list {
+    padding: 4px 10px;
+  }
+
+  .m-combat-toggles {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .m-insp-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 44px;
+    border: 1.25px solid var(--ink);
+    background: var(--paper-band);
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .m-hd-inline {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .m-hd-inline label {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .m-hd-inline input {
+    min-height: 40px;
+    border: 1px solid var(--ink);
+    background: #fffdf8;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .m-ds-wrap {
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .ds-pips-lg {
+    gap: 12px;
+  }
+
+  .ds-pips-lg .ds-pip {
+    width: 24px;
+    height: 24px;
+  }
+
+  .m-attacks-list,
+  .m-spells-list,
+  .m-inventory-list {
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .m-row-card {
+    border: 1px solid var(--ink-rule);
+    padding: 8px;
+    background: #fffdf8;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .m-row-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .m-row-top input[type="text"] {
+    flex: 1;
+    border: none;
+    border-bottom: 1px solid var(--ink);
+    background: transparent;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 4px 2px;
+  }
+
+  .m-badge-hit {
+    border: 1.25px solid var(--ink);
+    background: var(--paper-band);
+    font-family: var(--font-serif);
+    font-size: 15px;
+    font-weight: 700;
+    padding: 3px 8px;
+    min-width: 44px;
+    text-align: center;
+  }
+
+  .m-row-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .m-row-grid input,
+  .m-row-grid select {
+    min-height: 36px;
+    border: 1px solid var(--ink-rule);
+    background: var(--paper);
+    padding: 4px 6px;
+    font-size: 14px;
+    width: 100%;
+  }
+
+  .m-mastery-hint {
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    background: var(--paper-band);
+    padding: 4px 6px;
+    border-left: 2px solid var(--ink);
+  }
+
+  .m-armor-summary {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .m-spell-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 10px;
+    text-align: center;
+  }
+
+  .m-spell-stat {
+    border: 1px solid var(--ink-rule);
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .m-spell-stat strong {
+    font-family: var(--font-serif);
+    font-size: 20px;
+    color: var(--ink);
+  }
+
+  .m-spell-stat select {
+    border: 1px solid var(--ink);
+    background: var(--paper);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 3px 6px;
+  }
+
+  .m-spell-slots {
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .m-slot-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 6px;
+    border-bottom: 1px dotted var(--ink-hairline);
+  }
+
+  .m-slot-row:last-child {
+    border-bottom: none;
+  }
+
+  .m-slot-lvl {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: 13px;
+    min-width: 44px;
+  }
+
+  .m-slot-bubbles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    flex: 1;
+  }
+
+  .m-slot-bubbles .slot-bubble {
+    width: 22px;
+    height: 22px;
+  }
+
+  .m-slot-max-wrap {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  .m-slot-max-wrap input {
+    width: 38px;
+    min-height: 32px;
+    text-align: center;
+    border: 1px solid var(--ink-rule);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .m-portrait-frame {
+    height: 240px;
+    border: none;
+  }
+
+  .m-bio-fields {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .m-bio-fields label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-muted);
+  }
+
+  .m-bio-fields input,
+  .m-bio-fields textarea {
+    border: 1px solid var(--ink-rule);
+    background: #fffdf8;
+    padding: 8px;
+    font-size: 15px;
+    width: 100%;
+  }
+
+  .m-empty-msg {
+    font-size: 13px;
+    color: var(--ink-muted);
+    text-align: center;
+    padding: 10px 4px;
+  }
+
+  .mobile-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: var(--paper);
+    border-top: 1.5px solid var(--ink);
+  }
+
+  .m-nav-btn {
+    min-height: 54px;
+    border: none;
+    border-right: 1px solid var(--ink-rule);
+    background: var(--paper);
+    font-family: var(--font-serif);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .m-nav-btn:last-child {
+    border-right: none;
+  }
+
+  .m-nav-btn.is-active {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .toast {
+    bottom: 68px;
+  }
+}
+
+/* ==========================================================================
+   PRINT MEDIA: STRICT 2-PAGE US LETTER (8.5in x 11in) OUTPUT
+   ========================================================================== */
+
+@page {
+  size: letter portrait;
+  margin: 0.25in;
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html, body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 8in !important;
+    overflow: visible !important;
+  }
+
+  .no-print,
+  #mobile-sheet,
+  .utility-bar,
+  .builder-drawer,
+  .drawer-backdrop,
+  .modal-overlay,
+  .toast,
+  .inline-add-btn,
+  .row-del-btn,
+  .portrait-controls,
+  .ac-override-inline,
+  .vital-sub-inline,
+  .col-atk-del,
+  .col-sp-del,
+  .col-inv-del {
+    display: none !important;
+  }
+
+  #desktop-sheet {
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 0 !important;
+  }
+
+  .sheet-page {
+    width: 8in !important;
+    height: 10.45in !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    background: var(--paper) !important;
+    overflow: hidden !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  #sheet-page-1 {
+    break-after: page;
+    page-break-after: always;
+  }
+
+  #sheet-page-2 {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  /* Hide scrollbars on textareas when printing */
+  textarea {
+    overflow: hidden !important;
+  }
+
+  /* Hide placeholder text on blank print lines */
+  input::placeholder,
+  textarea::placeholder {
+    color: transparent !important;
+  }
+
+  /* Clean dropdown arrows when printing */
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: none !important;
+  }
+}

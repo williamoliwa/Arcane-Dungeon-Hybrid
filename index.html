@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>D&amp;D 2024 Character Sheet &amp; Builder</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Hidden File Inputs -->
+  <input type="file" id="json-file-input" accept=".json,application/json" hidden>
+  <input type="file" id="portrait-file-input" accept="image/*" hidden>
+  <input type="file" id="sketch-file-input" accept="image/*" hidden>
+
+  <!-- TOP UTILITY BAR (Hidden on Print) -->
+  <header class="utility-bar no-print" role="banner">
+    <div class="utility-brand">
+      <span class="utility-title">D&amp;D 2024</span>
+      <span class="utility-subtitle">Character Sheet</span>
+      <span id="save-status" class="save-status" aria-live="polite">Saved</span>
+    </div>
+    <nav class="utility-actions" aria-label="Sheet actions">
+      <button type="button" id="btn-open-drawer" class="util-btn util-btn-primary">Edit / Level Up</button>
+      <button type="button" id="btn-save-json" class="util-btn">Save JSON</button>
+      <button type="button" id="btn-load-json" class="util-btn">Load JSON</button>
+      <button type="button" id="btn-print" class="util-btn">Print / PDF</button>
+      <button type="button" id="btn-reset" class="util-btn util-btn-danger">New / Reset</button>
+    </nav>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- DESKTOP & PRINT VIEW (2 US LETTER PAGES: 8.5" x 11")                  -->
+  <!-- ===================================================================== -->
+  <main id="desktop-sheet" class="sheet-workspace">
+
+    <!-- ==================== PAGE 1 ==================== -->
+    <section id="sheet-page-1" class="sheet-page" aria-label="Character Sheet Page 1">
+      <!-- HEADER BANNER -->
+      <header class="p1-header rule-box">
+        <div class="p1-name-block">
+          <input type="text" class="sheet-input name-input" data-bind="identity.name" placeholder="Character Name" aria-label="Character Name">
+          <div class="field-caption">Character Name</div>
+        </div>
+        <div class="p1-meta-grid">
+          <div class="meta-cell">
+            <input type="text" class="sheet-input meta-input" data-bind="identity.class" placeholder="—" aria-label="Class">
+            <div class="field-caption">Class</div>
+          </div>
+          <div class="meta-cell">
+            <input type="text" class="sheet-input meta-input" data-bind="identity.subclass" placeholder="—" aria-label="Subclass">
+            <div class="field-caption">Subclass</div>
+          </div>
+          <div class="meta-cell meta-cell-narrow">
+            <input type="number" class="sheet-input meta-input text-center" data-bind="identity.level" min="1" max="20" aria-label="Level">
+            <div class="field-caption">Level</div>
+          </div>
+          <div class="meta-cell">
+            <input type="text" class="sheet-input meta-input" data-bind="identity.species" placeholder="—" aria-label="Species">
+            <div class="field-caption">Species</div>
+          </div>
+          <div class="meta-cell">
+            <input type="text" class="sheet-input meta-input" data-bind="identity.background" placeholder="—" aria-label="Background">
+            <div class="field-caption">Background</div>
+          </div>
+          <div class="meta-cell">
+            <input type="text" class="sheet-input meta-input" data-bind="identity.alignment" placeholder="—" aria-label="Alignment">
+            <div class="field-caption">Alignment</div>
+          </div>
+          <div class="meta-cell meta-cell-xp">
+            <div class="xp-inline-wrap">
+              <input type="number" class="sheet-input meta-input" data-bind="identity.xp" min="0" placeholder="0" aria-label="Experience Points">
+              <label class="milestone-mini" title="Milestone Progression">
+                <input type="checkbox" data-bind="identity.milestoneToggle">
+                <span>MS</span>
+              </label>
+            </div>
+            <div class="field-caption" id="p1-xp-caption">Experience Points</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- PAGE 1 THREE-COLUMN BODY -->
+      <div class="p1-body">
+        <!-- LEFT COLUMN: PB, ABILITY SCORES, SAVING THROWS, SKILLS -->
+        <div class="p1-col-left">
+          <div class="pb-strip">
+            <div class="pb-badge rule-box">
+              <span class="pb-value" data-calc="proficiencyBonus">+2</span>
+              <span class="pb-label">Proficiency Bonus</span>
+            </div>
+            <div class="pb-badge rule-box">
+              <span class="pb-value" data-calc="passivePerception">10</span>
+              <span class="pb-label">Passive Perception</span>
+            </div>
+          </div>
+
+          <div class="section-box rule-box abilities-section">
+            <div class="section-heading">Ability Scores</div>
+            <div id="p1-abilities-grid" class="abilities-grid"></div>
+          </div>
+
+          <div class="section-box rule-box saves-section">
+            <div class="section-heading">Saving Throws</div>
+            <div id="p1-saves-grid" class="saves-grid"></div>
+          </div>
+
+          <div class="section-box rule-box skills-section">
+            <div class="section-heading">
+              <span>Skills</span>
+              <span class="legend-mini">○ None &nbsp; ● Prof &nbsp; ◉ Exp</span>
+            </div>
+            <div id="p1-skills-list" class="skills-list"></div>
+          </div>
+        </div>
+
+        <!-- CENTER COLUMN: COMBAT, HP, HIT DICE/DEATH SAVES, WEAPONS & MASTERY, TRAINING -->
+        <div class="p1-col-center">
+          <!-- Combat Vitals Strip -->
+          <div class="combat-vitals-grid">
+            <div class="vital-box ac-box rule-box" title="Click override below or edit armor in drawer">
+              <div class="vital-top-label">Armor Class</div>
+              <div class="ac-main-value" data-calc="ac">10</div>
+              <div class="ac-sub-row">
+                <span class="ac-auto-hint" data-calc="acSource">Unarmored</span>
+                <input type="text" inputmode="numeric" class="ac-override-inline no-print" data-bind="combat.acOverride" placeholder="Ovr" title="Manual AC Override (leave blank for auto)" aria-label="Manual AC Override">
+              </div>
+            </div>
+
+            <div class="vital-box rule-box">
+              <div class="vital-top-label">Initiative</div>
+              <div class="vital-main-value" data-calc="initiative">+0</div>
+              <div class="vital-sub-inline no-print">
+                <span>Misc</span>
+                <input type="number" class="mini-num-input" data-bind="combat.initiativeBonus" aria-label="Initiative Bonus">
+              </div>
+            </div>
+
+            <div class="vital-box rule-box">
+              <div class="vital-top-label">Speed</div>
+              <div class="speed-input-wrap">
+                <input type="number" class="sheet-input vital-input" data-bind="combat.speed" min="0" step="5" aria-label="Speed in feet">
+                <span class="unit-ft">ft</span>
+              </div>
+            </div>
+
+            <div class="vital-box inspiration-box rule-box">
+              <div class="vital-top-label">Heroic<br>Inspiration</div>
+              <button type="button" class="inspiration-toggle" data-action="toggle-inspiration" aria-pressed="false" aria-label="Toggle Heroic Inspiration">
+                <span class="inspiration-diamond"></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Hit Points Box -->
+          <div class="section-box rule-box hp-box">
+            <div class="section-heading">Hit Points</div>
+            <div class="hp-grid">
+              <div class="hp-cell hp-current">
+                <input type="number" class="sheet-input hp-big-input" data-bind="combat.hp.current" aria-label="Current Hit Points">
+                <div class="field-caption">Current HP</div>
+              </div>
+              <div class="hp-cell">
+                <input type="number" class="sheet-input hp-med-input" data-bind="combat.hp.max" min="0" aria-label="Maximum Hit Points">
+                <div class="field-caption">Max HP</div>
+              </div>
+              <div class="hp-cell">
+                <input type="number" class="sheet-input hp-med-input" data-bind="combat.hp.temp" min="0" aria-label="Temporary Hit Points">
+                <div class="field-caption">Temp HP</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hit Dice & Death Saves -->
+          <div class="hd-ds-grid">
+            <div class="section-box rule-box">
+              <div class="section-heading">Hit Dice</div>
+              <div class="hd-fields">
+                <div class="hd-field">
+                  <input type="text" class="sheet-input text-center hd-input" data-bind="combat.hitDice" placeholder="1d8" aria-label="Total Hit Dice">
+                  <div class="field-caption">Total</div>
+                </div>
+                <div class="hd-field">
+                  <input type="number" class="sheet-input text-center hd-input" data-bind="combat.hitDiceSpent" min="0" aria-label="Spent Hit Dice">
+                  <div class="field-caption">Spent</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="section-box rule-box">
+              <div class="section-heading">Death Saves</div>
+              <div class="death-saves-rows">
+                <div class="ds-row">
+                  <span class="ds-label">Successes</span>
+                  <div class="ds-pips" data-ds-type="successes">
+                    <button type="button" class="ds-pip" data-ds-index="1" aria-label="Death Save Success 1"></button>
+                    <button type="button" class="ds-pip" data-ds-index="2" aria-label="Death Save Success 2"></button>
+                    <button type="button" class="ds-pip" data-ds-index="3" aria-label="Death Save Success 3"></button>
+                  </div>
+                </div>
+                <div class="ds-row">
+                  <span class="ds-label">Failures</span>
+                  <div class="ds-pips" data-ds-type="failures">
+                    <button type="button" class="ds-pip" data-ds-index="1" aria-label="Death Save Failure 1"></button>
+                    <button type="button" class="ds-pip" data-ds-index="2" aria-label="Death Save Failure 2"></button>
+                    <button type="button" class="ds-pip" data-ds-index="3" aria-label="Death Save Failure 3"></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Weapons & Weapon Mastery Table -->
+          <div class="section-box rule-box weapons-section">
+            <div class="section-heading">
+              <span>Weapons &amp; Weapon Mastery</span>
+              <button type="button" class="inline-add-btn no-print" data-action="add-attack">+ Add</button>
+            </div>
+            <table class="rule-table attacks-table">
+              <thead>
+                <tr>
+                  <th class="col-atk-name">Name</th>
+                  <th class="col-atk-hit">Atk</th>
+                  <th class="col-atk-dmg">Damage &amp; Type</th>
+                  <th class="col-atk-mastery">Mastery</th>
+                  <th class="col-atk-notes">Notes</th>
+                  <th class="col-atk-del no-print"></th>
+                </tr>
+              </thead>
+              <tbody id="p1-attacks-body"></tbody>
+            </table>
+          </div>
+
+          <!-- Combat Notes & Conditions -->
+          <div class="section-box rule-box combat-notes-section">
+            <div class="section-heading">Combat Notes &amp; Conditions</div>
+            <textarea class="sheet-textarea" data-bind="identity.notes" placeholder="Fighting style, resistances, conditions, tactical notes..." aria-label="Combat Notes and Conditions"></textarea>
+          </div>
+
+          <!-- Equipment Training & Proficiencies -->
+          <div class="section-box rule-box training-section">
+            <div class="section-heading">Equipment Training &amp; Languages</div>
+            <div class="training-rows">
+              <div class="training-row">
+                <label class="training-label" for="p1-prof-armor">Armor</label>
+                <input id="p1-prof-armor" type="text" class="sheet-input training-input" data-bind="proficiencies.armor" placeholder="None">
+              </div>
+              <div class="training-row">
+                <label class="training-label" for="p1-prof-weapons">Weapons</label>
+                <input id="p1-prof-weapons" type="text" class="sheet-input training-input" data-bind="proficiencies.weapons" placeholder="Simple">
+              </div>
+              <div class="training-row">
+                <label class="training-label" for="p1-prof-tools">Tools</label>
+                <input id="p1-prof-tools" type="text" class="sheet-input training-input" data-bind="proficiencies.tools" placeholder="—">
+              </div>
+              <div class="training-row">
+                <label class="training-label" for="p1-prof-languages">Languages</label>
+                <input id="p1-prof-languages" type="text" class="sheet-input training-input" data-bind="proficiencies.languages" placeholder="Common">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: BLANK PORTRAIT BOX + FEATURES, TRAITS & ORIGIN FEATS -->
+        <div class="p1-col-right">
+          <!-- Blank Bordered Portrait Box (Empty Inside for Hand Drawing) -->
+          <div class="portrait-frame rule-box" aria-label="Character Portrait">
+            <div class="portrait-canvas" id="p1-portrait-canvas">
+              <img id="p1-portrait-img" class="portrait-img" alt="Character Portrait" hidden>
+            </div>
+            <div class="portrait-footer">
+              <span class="portrait-label">PORTRAIT</span>
+              <div class="portrait-controls no-print">
+                <button type="button" class="portrait-btn" data-action="upload-portrait">Upload Image</button>
+                <button type="button" class="portrait-btn portrait-btn-remove" id="p1-portrait-remove" data-action="remove-portrait" hidden>Remove</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Features, Traits & Origin Feats -->
+          <div class="section-box rule-box features-stack">
+            <div class="feature-pane feature-pane-lg">
+              <div class="section-heading">Class Features</div>
+              <textarea class="sheet-textarea" data-bind="features.classFeatures" placeholder="" aria-label="Class Features"></textarea>
+            </div>
+            <div class="feature-pane">
+              <div class="section-heading">Species Traits</div>
+              <textarea class="sheet-textarea" data-bind="features.speciesTraits" placeholder="" aria-label="Species Traits"></textarea>
+            </div>
+            <div class="feature-pane">
+              <div class="section-heading">Origin &amp; General Feats</div>
+              <textarea class="sheet-textarea" data-bind="features.originFeats" placeholder="" aria-label="Origin Feats"></textarea>
+            </div>
+            <div class="feature-pane feature-pane-sm">
+              <div class="section-heading">General Feats / Invocations</div>
+              <textarea class="sheet-textarea" data-bind="features.generalFeats" placeholder="" aria-label="General Feats and Invocations"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="page-footer-note">
+        <span>D&amp;D 5.5e (2024 Ruleset)</span>
+        <span>Page 1 of 2</span>
+      </footer>
+    </section>
+
+    <!-- ==================== PAGE 2 ==================== -->
+    <section id="sheet-page-2" class="sheet-page" aria-label="Character Sheet Page 2">
+      <!-- Page 2 Compact Header -->
+      <header class="p2-header rule-box">
+        <div class="p2-header-left">
+          <span class="p2-char-name" data-calc="nameDisplay">Character Sheet</span>
+          <span class="p2-char-sub" data-calc="classLevelDisplay"></span>
+        </div>
+        <div class="p2-header-right">Spellcasting, Equipment &amp; Character Details</div>
+      </header>
+
+      <!-- TOP HALF: SPELLCASTING -->
+      <div class="section-box rule-box p2-spells-section">
+        <div class="spell-header-bar">
+          <div class="spell-header-title">Spellcasting</div>
+          <div class="spell-stats-strip">
+            <div class="spell-stat-pill">
+              <span class="spell-stat-label">Ability</span>
+              <select class="sheet-select spell-abil-select" data-bind="spells.spellcastingAbility" aria-label="Spellcasting Ability">
+                <option value="">—</option>
+                <option value="int">INT</option>
+                <option value="wis">WIS</option>
+                <option value="cha">CHA</option>
+              </select>
+            </div>
+            <div class="spell-stat-pill">
+              <span class="spell-stat-label">Spell Save DC</span>
+              <span class="spell-stat-val" data-calc="spellSaveDC">—</span>
+            </div>
+            <div class="spell-stat-pill">
+              <span class="spell-stat-label">Spell Attack Bonus</span>
+              <span class="spell-stat-val" data-calc="spellAttackBonus">—</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Spell Slots Levels 1-9 -->
+        <div id="p2-spell-slots" class="spell-slots-bar" aria-label="Spell Slots Levels 1 through 9"></div>
+
+        <!-- Prepared Spells & Cantrips Table -->
+        <div class="spells-list-wrap">
+          <div class="spells-subbar">
+            <span class="subbar-title">Cantrips &amp; Prepared Spells</span>
+            <button type="button" class="inline-add-btn no-print" data-action="add-spell">+ Add Spell</button>
+          </div>
+          <div class="spells-two-col">
+            <table class="rule-table spells-table">
+              <thead>
+                <tr>
+                  <th class="col-sp-prep" title="Prepared">P</th>
+                  <th class="col-sp-lvl">Lv</th>
+                  <th class="col-sp-name">Spell Name</th>
+                  <th class="col-sp-notes">Notes (C/R/Range)</th>
+                  <th class="col-sp-del no-print"></th>
+                </tr>
+              </thead>
+              <tbody id="p2-spells-left"></tbody>
+            </table>
+            <table class="rule-table spells-table">
+              <thead>
+                <tr>
+                  <th class="col-sp-prep" title="Prepared">P</th>
+                  <th class="col-sp-lvl">Lv</th>
+                  <th class="col-sp-name">Spell Name</th>
+                  <th class="col-sp-notes">Notes (C/R/Range)</th>
+                  <th class="col-sp-del no-print"></th>
+                </tr>
+              </thead>
+              <tbody id="p2-spells-right"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM HALF: EQUIPMENT/COINS + BIO/SKETCH -->
+      <div class="p2-bottom-grid">
+        <!-- LEFT: EQUIPMENT & COINS -->
+        <div class="section-box rule-box p2-inventory-section">
+          <div class="section-heading">
+            <span>Equipment &amp; Coins</span>
+            <span class="weight-summary">Total Wt: <strong data-calc="totalWeight">0</strong> lb</span>
+          </div>
+
+          <div class="coins-bar">
+            <div class="coin-box">
+              <input type="number" class="sheet-input coin-input" data-bind="inventory.coins.cp" min="0" aria-label="Copper Pieces">
+              <div class="coin-label">CP</div>
+            </div>
+            <div class="coin-box">
+              <input type="number" class="sheet-input coin-input" data-bind="inventory.coins.sp" min="0" aria-label="Silver Pieces">
+              <div class="coin-label">SP</div>
+            </div>
+            <div class="coin-box">
+              <input type="number" class="sheet-input coin-input" data-bind="inventory.coins.ep" min="0" aria-label="Electrum Pieces">
+              <div class="coin-label">EP</div>
+            </div>
+            <div class="coin-box">
+              <input type="number" class="sheet-input coin-input" data-bind="inventory.coins.gp" min="0" aria-label="Gold Pieces">
+              <div class="coin-label">GP</div>
+            </div>
+            <div class="coin-box">
+              <input type="number" class="sheet-input coin-input" data-bind="inventory.coins.pp" min="0" aria-label="Platinum Pieces">
+              <div class="coin-label">PP</div>
+            </div>
+          </div>
+
+          <div class="inventory-subbar no-print">
+            <span class="subbar-title">Carried Gear</span>
+            <button type="button" class="inline-add-btn" data-action="add-item">+ Add Item</button>
+          </div>
+
+          <table class="rule-table inventory-table">
+            <thead>
+              <tr>
+                <th class="col-inv-name">Item</th>
+                <th class="col-inv-qty">Qty</th>
+                <th class="col-inv-wt">Wt</th>
+                <th class="col-inv-notes">Notes</th>
+                <th class="col-inv-del no-print"></th>
+              </tr>
+            </thead>
+            <tbody id="p2-inventory-body"></tbody>
+          </table>
+        </div>
+
+        <!-- RIGHT: APPEARANCE, BACKSTORY, NOTES & OPTIONAL SKETCH BOX -->
+        <div class="p2-bio-col">
+          <div class="section-box rule-box bio-box">
+            <div class="section-heading">Appearance &amp; Backstory</div>
+            <textarea class="sheet-textarea bio-textarea" data-bind="identity.appearance" placeholder="Appearance, personality, ideals, bonds..." aria-label="Appearance"></textarea>
+            <div class="bio-divider"></div>
+            <textarea class="sheet-textarea bio-textarea" data-bind="identity.backstory" placeholder="Backstory, allies, campaign notes..." aria-label="Backstory"></textarea>
+          </div>
+
+          <div class="section-box rule-box notes-box">
+            <div class="section-heading">Invocations &amp; Additional Notes</div>
+            <textarea class="sheet-textarea notes-textarea" data-bind="features.invocations" placeholder="" aria-label="Invocations and Additional Notes"></textarea>
+          </div>
+
+          <!-- Optional Larger Blank Sketch Box -->
+          <div class="sketch-frame rule-box" aria-label="Sketch Box">
+            <div class="sketch-canvas" id="p2-sketch-canvas">
+              <img id="p2-sketch-img" class="portrait-img" alt="Character Sketch" hidden>
+            </div>
+            <div class="portrait-footer">
+              <span class="portrait-label">SKETCH / MAP / COMPANION</span>
+              <div class="portrait-controls no-print">
+                <button type="button" class="portrait-btn" data-action="upload-sketch">Upload Image</button>
+                <button type="button" class="portrait-btn portrait-btn-remove" id="p2-sketch-remove" data-action="remove-sketch" hidden>Remove</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="page-footer-note">
+        <span>D&amp;D 5.5e (2024 Ruleset)</span>
+        <span>Page 2 of 2</span>
+      </footer>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- PHONE VIEW (< 768px, SCREEN ONLY, THUMB-FRIENDLY 4-TAB SHEET)         -->
+  <!-- ===================================================================== -->
+  <section id="mobile-sheet" class="mobile-sheet no-print" aria-label="Mobile Character Sheet">
+    <div class="mobile-banner">
+      <div class="mobile-banner-info">
+        <div class="mobile-char-name" data-calc="nameDisplay">Unnamed Character</div>
+        <div class="mobile-char-sub" data-calc="classLevelDisplay">Level 1</div>
+      </div>
+      <div class="mobile-banner-pb">
+        <span class="mobile-pb-lbl">PB</span>
+        <span class="mobile-pb-val" data-calc="proficiencyBonus">+2</span>
+      </div>
+    </div>
+
+    <!-- TAB 1: STATS -->
+    <div class="mobile-tab-panel is-active" data-mobile-panel="stats">
+      <div class="m-card">
+        <div class="m-card-header">
+          <span>Hit Points</span>
+          <span class="m-hp-ratio"><strong data-calc="hpCurrent">10</strong> / <span data-calc="hpMax">10</span></span>
+        </div>
+        <div class="m-hp-controls">
+          <button type="button" class="m-hp-step" data-hp-delta="-5">−5</button>
+          <button type="button" class="m-hp-step" data-hp-delta="-1">−1</button>
+          <input type="number" class="m-hp-input" data-bind="combat.hp.current" aria-label="Current HP">
+          <button type="button" class="m-hp-step" data-hp-delta="1">+1</button>
+          <button type="button" class="m-hp-step" data-hp-delta="5">+5</button>
+        </div>
+        <div class="m-hp-subgrid">
+          <label class="m-inline-field">
+            <span>Max HP</span>
+            <input type="number" data-bind="combat.hp.max" min="0">
+          </label>
+          <label class="m-inline-field">
+            <span>Temp HP</span>
+            <input type="number" data-bind="combat.hp.temp" min="0">
+          </label>
+        </div>
+      </div>
+
+      <div class="m-vitals-row">
+        <div class="m-vital-tile">
+          <div class="m-vital-lbl">AC</div>
+          <div class="m-vital-val" data-calc="ac">10</div>
+        </div>
+        <div class="m-vital-tile">
+          <div class="m-vital-lbl">Init</div>
+          <div class="m-vital-val" data-calc="initiative">+0</div>
+        </div>
+        <div class="m-vital-tile">
+          <div class="m-vital-lbl">Speed</div>
+          <div class="m-vital-val"><span data-calc="speed">30</span><small>ft</small></div>
+        </div>
+        <div class="m-vital-tile">
+          <div class="m-vital-lbl">Pass. Perc.</div>
+          <div class="m-vital-val" data-calc="passivePerception">10</div>
+        </div>
+      </div>
+
+      <div class="m-card">
+        <div class="m-card-header">Ability Scores</div>
+        <div id="m-abilities-grid" class="m-abilities-grid"></div>
+      </div>
+
+      <div class="m-card">
+        <div class="m-card-header">Saving Throws</div>
+        <div id="m-saves-grid" class="m-saves-grid"></div>
+      </div>
+
+      <div class="m-card">
+        <div class="m-card-header">
+          <span>Skills</span>
+          <span class="m-legend">Tap to cycle ○ ● ◉</span>
+        </div>
+        <div id="m-skills-list" class="m-skills-list"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: COMBAT -->
+    <div class="mobile-tab-panel" data-mobile-panel="combat">
+      <div class="m-card">
+        <div class="m-combat-toggles">
+          <button type="button" class="m-insp-btn" data-action="toggle-inspiration" aria-pressed="false">
+            <span class="inspiration-diamond"></span>
+            <span>Heroic Inspiration</span>
+          </button>
+          <div class="m-hd-inline">
+            <label>Hit Dice <input type="text" data-bind="combat.hitDice" placeholder="1d8"></label>
+            <label>Spent <input type="number" data-bind="combat.hitDiceSpent" min="0"></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="m-card">
+        <div class="m-card-header">Death Saves</div>
+        <div class="m-ds-wrap">
+          <div class="ds-row">
+            <span class="ds-label">Successes</span>
+            <div class="ds-pips ds-pips-lg" data-ds-type="successes">
+              <button type="button" class="ds-pip" data-ds-index="1" aria-label="Success 1"></button>
+              <button type="button" class="ds-pip" data-ds-index="2" aria-label="Success 2"></button>
+              <button type="button" class="ds-pip" data-ds-index="3" aria-label="Success 3"></button>
+            </div>
+          </div>
+          <div class="ds-row">
+            <span class="ds-label">Failures</span>
+            <div class="ds-pips ds-pips-lg" data-ds-type="failures">
+              <button type="button" class="ds-pip" data-ds-index="1" aria-label="Failure 1"></button>
+              <button type="button" class="ds-pip" data-ds-index="2" aria-label="Failure 2"></button>
+              <button type="button" class="ds-pip" data-ds-index="3" aria-label="Failure 3"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="m-card">
+        <div class="m-card-header">
+          <span>Attacks &amp; Weapon Masteries</span>
+          <button type="button" class="inline-add-btn" data-action="add-attack">+ Add</button>
+        </div>
+        <div id="m-attacks-list" class="m-attacks-list"></div>
+      </div>
+
+      <div class="m-card">
+        <div class="m-card-header">Armor &amp; Defenses</div>
+        <div class="m-armor-summary">
+          <div>Effective AC: <strong data-calc="ac">10</strong> (<span data-calc="acSource">Unarmored</span>)</div>
+          <label class="m-inline-field">
+            <span>Manual AC Override</span>
+            <input type="text" inputmode="numeric" data-bind="combat.acOverride" placeholder="Auto">
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: SPELLS -->
+    <div class="mobile-tab-panel" data-mobile-panel="spells">
+      <div class="m-card">
+        <div class="m-card-header">Spellcasting</div>
+        <div class="m-spell-stats">
+          <label class="m-spell-stat">
+            <span>Ability</span>
+            <select data-bind="spells.spellcastingAbility">
+              <option value="">None</option>
+              <option value="int">INT</option>
+              <option value="wis">WIS</option>
+              <option value="cha">CHA</option>
+            </select>
+          </label>
+          <div class="m-spell-stat">
+            <span>Save DC</span>
+            <strong data-calc="spellSaveDC">—</strong>
+          </div>
+          <div class="m-spell-stat">
+            <span>Attack</span>
+            <strong data-calc="spellAttackBonus">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="m-card">
+        <div class="m-card-header">Spell Slots (Levels 1–9)</div>
+        <div id="m-spell-slots" class="m-spell-slots"></div>
+      </div>
+
+      <div class="m-card">
+        <div class="m-card-header">
+          <span>Spells &amp; Cantrips</span>
+          <button type="button" class="inline-add-btn" data-action="add-spell">+ Add Spell</button>
+        </div>
+        <div id="m-spells-list" class="m-spells-list"></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: GEAR / BIO -->
+    <div class="mobile-tab-panel" data-mobile-panel="gear">
+      <div class="m-card">
+        <div class="m-card-header">Coins</div>
+        <div class="coins-bar">
+          <div class="coin-box"><input type="number" class="sheet-input coin-input" data-bind="inventory.coins.cp" min="0"><div class="coin-label">CP</div></div>
+          <div class="coin-box"><input type="number" class="sheet-input coin-input" data-bind="inventory.coins.sp" min="0"><div class="coin-label">SP</div></div>
+          <div class="coin-box"><input type="number" class="sheet-input coin-input" data-bind="inventory.coins.ep" min="0"><div class="coin-label">EP</div></div>
+          <div class="coin-box"><input type="number" class="sheet-input coin-input" data-bind="inventory.coins.gp" min="0"><div class="coin-label">GP</div></div>
+          <div class="coin-box"><input type="number" class="sheet-input coin-input" data-bind="inventory.coins.pp" min="0"><div class="coin-label">PP</div></div>
+        </div>
+      </div>
+
+      <div class="m-card">
+        <div class="m-card-header">
+          <span>Inventory (<strong data-calc="totalWeight">0</strong> lb)</span>
+          <button type="button" class="inline-add-btn" data-action="add-item">+ Add Item</button>
+        </div>
+        <div id="m-inventory-list" class="m-inventory-list"></div>
+      </div>
+
+      <div class="m-card">
+        <div class="m-card-header">Portrait</div>
+        <div class="portrait-frame m-portrait-frame">
+          <div class="portrait-canvas">
+            <img id="m-portrait-img" class="portrait-img" alt="Character Portrait" hidden>
+          </div>
+          <div class="portrait-footer">
+            <span class="portrait-label">PORTRAIT</span>
+            <div class="portrait-controls">
+              <button type="button" class="portrait-btn" data-action="upload-portrait">Upload Image</button>
+              <button type="button" class="portrait-btn portrait-btn-remove" id="m-portrait-remove" data-action="remove-portrait" hidden>Remove</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="m-card">
+        <div class="m-card-header">Features, Traits &amp; Feats</div>
+        <div class="m-bio-fields">
+          <label>Class Features<textarea rows="4" data-bind="features.classFeatures"></textarea></label>
+          <label>Species Traits<textarea rows="3" data-bind="features.speciesTraits"></textarea></label>
+          <label>Origin Feats<textarea rows="3" data-bind="features.originFeats"></textarea></label>
+          <label>General Feats<textarea rows="2" data-bind="features.generalFeats"></textarea></label>
+          <label>Invocations &amp; Notes<textarea rows="2" data-bind="features.invocations"></textarea></label>
+        </div>
+      </div>
+
+      <div class="m-card">
+        <div class="m-card-header">Character Bio &amp; Training</div>
+        <div class="m-bio-fields">
+          <label>Appearance<textarea rows="3" data-bind="identity.appearance"></textarea></label>
+          <label>Backstory<textarea rows="3" data-bind="identity.backstory"></textarea></label>
+          <label>Armor Proficiencies<input type="text" data-bind="proficiencies.armor"></label>
+          <label>Weapon Proficiencies<input type="text" data-bind="proficiencies.weapons"></label>
+          <label>Tool Proficiencies<input type="text" data-bind="proficiencies.tools"></label>
+          <label>Languages<input type="text" data-bind="proficiencies.languages"></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- FIXED BOTTOM TAB BAR -->
+    <nav class="mobile-bottom-nav" aria-label="Mobile Sheet Navigation">
+      <button type="button" class="m-nav-btn is-active" data-mobile-tab="stats">Stats</button>
+      <button type="button" class="m-nav-btn" data-mobile-tab="combat">Combat</button>
+      <button type="button" class="m-nav-btn" data-mobile-tab="spells">Spells</button>
+      <button type="button" class="m-nav-btn" data-mobile-tab="gear">Gear/Bio</button>
+    </nav>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SLIDE-OVER EDIT / LEVEL UP DRAWER (Hidden on Print)                   -->
+  <!-- ===================================================================== -->
+  <div id="drawer-backdrop" class="drawer-backdrop no-print" hidden></div>
+  <aside id="builder-drawer" class="builder-drawer no-print" aria-label="Edit and Level Up Builder" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <h2 class="drawer-title">Edit / Level Up</h2>
+        <div class="drawer-sub">2024 Player's Handbook Builder</div>
+      </div>
+      <button type="button" id="btn-close-drawer" class="drawer-close" aria-label="Close Drawer">&times;</button>
+    </div>
+
+    <div class="drawer-tabs" role="tablist">
+      <button type="button" class="d-tab is-active" data-drawer-tab="identity" role="tab">Identity</button>
+      <button type="button" class="d-tab" data-drawer-tab="abilities" role="tab">Abilities</button>
+      <button type="button" class="d-tab" data-drawer-tab="combat" role="tab">Combat</button>
+      <button type="button" class="d-tab" data-drawer-tab="features" role="tab">Feats</button>
+      <button type="button" class="d-tab" data-drawer-tab="spells" role="tab">Spells</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- DRAWER TAB 1: IDENTITY & LEVEL UP -->
+      <div class="d-panel is-active" data-drawer-panel="identity">
+        <div class="d-group">
+          <label class="d-label">Character Name</label>
+          <input type="text" class="d-input" data-bind="identity.name" placeholder="Enter name">
+        </div>
+
+        <div class="d-group">
+          <label class="d-label">Character Level (PB: <strong data-calc="proficiencyBonus">+2</strong>)</label>
+          <div class="level-stepper">
+            <button type="button" class="d-btn-sm" id="btn-level-down">−1</button>
+            <input type="number" class="d-input text-center" data-bind="identity.level" min="1" max="20">
+            <button type="button" class="d-btn-sm" id="btn-level-up">+1 Level Up</button>
+          </div>
+        </div>
+
+        <div class="d-group">
+          <label class="d-label">Class (2024 Preset or Custom)</label>
+          <div class="d-dual">
+            <select id="d-class-preset" class="d-select"></select>
+            <input type="text" class="d-input" data-bind="identity.class" placeholder="Custom class">
+          </div>
+          <button type="button" id="btn-apply-class" class="d-btn-secondary d-mt-xs">Apply Class Saves, Hit Die, Training &amp; L1 Features</button>
+        </div>
+
+        <div class="d-group">
+          <label class="d-label">Subclass (Preset or Custom)</label>
+          <div class="d-dual">
+            <select id="d-subclass-preset" class="d-select"></select>
+            <input type="text" class="d-input" data-bind="identity.subclass" placeholder="Custom subclass">
+          </div>
+        </div>
+
+        <div class="d-group">
+          <label class="d-label">Species (2024 Preset or Custom)</label>
+          <div class="d-dual">
+            <select id="d-species-preset" class="d-select"></select>
+            <input type="text" class="d-input" data-bind="identity.species" placeholder="Custom species">
+          </div>
+          <button type="button" id="btn-apply-species" class="d-btn-secondary d-mt-xs">Apply Species Speed &amp; Traits</button>
+        </div>
+
+        <div class="d-group">
+          <label class="d-label">Background (2024 Preset or Custom)</label>
+          <div class="d-dual">
+            <select id="d-background-preset" class="d-select"></select>
+            <input type="text" class="d-input" data-bind="identity.background" placeholder="Custom background">
+          </div>
+          <button type="button" id="btn-apply-background" class="d-btn-secondary d-mt-xs">Apply Background Origin Feat, Skills &amp; Tool</button>
+        </div>
+
+        <div class="d-group">
+          <label class="d-label">Alignment (Preset or Custom)</label>
+          <div class="d-dual">
+            <select id="d-alignment-preset" class="d-select"></select>
+            <input type="text" class="d-input" data-bind="identity.alignment" placeholder="Custom alignment">
+          </div>
+        </div>
+
+        <div class="d-group">
+          <label class="d-label">XP / Milestone</label>
+          <div class="d-xp-row">
+            <input type="number" class="d-input" data-bind="identity.xp" min="0">
+            <label class="d-check-inline">
+              <input type="checkbox" data-bind="identity.milestoneToggle">
+              <span>Milestone</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- DRAWER TAB 2: ABILITY SCORES -->
+      <div class="d-panel" data-drawer-panel="abilities">
+        <div class="d-group">
+          <label class="d-label">Generation Method</label>
+          <div class="method-toggle" role="radiogroup">
+            <button type="button" class="method-btn" data-ability-method="standard">Standard Array</button>
+            <button type="button" class="method-btn" data-ability-method="pointbuy">Point Buy</button>
+            <button type="button" class="method-btn is-active" data-ability-method="manual">Manual</button>
+          </div>
+        </div>
+
+        <div id="ability-method-status" class="d-status-box"></div>
+        <div id="d-abilities-editor" class="d-abilities-editor"></div>
+
+        <div id="d-asi-helper" class="d-asi-box">
+          <div class="d-label">2024 Background Ability Bonuses (+2/+1 or +1/+1/+1)</div>
+          <div class="d-hint">Applied on top of Standard Array or Point Buy base scores (max +2 per ability, +3 total recommended).</div>
+          <div id="d-asi-controls" class="d-asi-grid"></div>
+          <button type="button" id="btn-reset-asi" class="d-btn-secondary d-mt-xs">Reset Bonuses</button>
+        </div>
+      </div>
+
+      <!-- DRAWER TAB 3: COMBAT & WEAPONS -->
+      <div class="d-panel" data-drawer-panel="combat">
+        <div class="d-group">
+          <label class="d-label">Equipped Armor (Auto AC: <strong data-calc="autoAC">10</strong>)</label>
+          <select id="d-armor-select" class="d-select" data-bind="combat.armorType"></select>
+        </div>
+
+        <div class="d-row-2">
+          <div class="d-group">
+            <label class="d-check-box">
+              <input type="checkbox" data-bind="combat.shield">
+              <span>Wielding Shield (+2 AC)</span>
+            </label>
+          </div>
+          <div class="d-group">
+            <label class="d-label">Manual AC Override</label>
+            <input type="text" inputmode="numeric" class="d-input" data-bind="combat.acOverride" placeholder="Blank = Auto">
+          </div>
+        </div>
+
+        <div class="d-row-3">
+          <div class="d-group">
+            <label class="d-label">Max HP</label>
+            <input type="number" class="d-input" data-bind="combat.hp.max" min="0">
+          </div>
+          <div class="d-group">
+            <label class="d-label">Speed (ft)</label>
+            <input type="number" class="d-input" data-bind="combat.speed" min="0" step="5">
+          </div>
+          <div class="d-group">
+            <label class="d-label">Init Misc</label>
+            <input type="number" class="d-input" data-bind="combat.initiativeBonus">
+          </div>
+        </div>
+
+        <hr class="d-rule">
+
+        <div class="d-group">
+          <label class="d-label">Quick-Add 2024 Weapon</label>
+          <div class="d-dual">
+            <select id="d-weapon-preset" class="d-select"></select>
+            <button type="button" id="btn-add-preset-weapon" class="d-btn-primary">Add Weapon</button>
+          </div>
+          <div id="d-weapon-preview" class="d-hint d-mt-xs"></div>
+        </div>
+
+        <div class="d-group">
+          <label class="d-label">2024 Weapon Mastery Quick Reference</label>
+          <div id="d-mastery-ref" class="d-mastery-ref"></div>
+        </div>
+      </div>
+
+      <!-- DRAWER TAB 4: FEATS & PROFICIENCIES -->
+      <div class="d-panel" data-drawer-panel="features">
+        <div class="d-group">
+          <label class="d-label">Add 2024 Origin Feat</label>
+          <div class="d-dual">
+            <select id="d-origin-feat-preset" class="d-select"></select>
+            <button type="button" id="btn-add-origin-feat" class="d-btn-primary">Append</button>
+          </div>
+          <div id="d-feat-preview" class="d-hint d-mt-xs"></div>
+        </div>
+
+        <div class="d-group">
+          <label class="d-label">Class Features</label>
+          <textarea class="d-textarea" rows="3" data-bind="features.classFeatures"></textarea>
+        </div>
+
+        <div class="d-group">
+          <label class="d-label">Species Traits</label>
+          <textarea class="d-textarea" rows="3" data-bind="features.speciesTraits"></textarea>
+        </div>
+
+        <div class="d-group">
+          <label class="d-label">Origin Feats</label>
+          <textarea class="d-textarea" rows="3" data-bind="features.originFeats"></textarea>
+        </div>
+
+        <div class="d-group">
+          <label class="d-label">General Feats</label>
+          <textarea class="d-textarea" rows="2" data-bind="features.generalFeats"></textarea>
+        </div>
+
+        <div class="d-group">
+          <label class="d-label">Invocations &amp; Special Notes</label>
+          <textarea class="d-textarea" rows="2" data-bind="features.invocations"></textarea>
+        </div>
+      </div>
+
+      <!-- DRAWER TAB 5: SPELLS -->
+      <div class="d-panel" data-drawer-panel="spells">
+        <div class="d-group">
+          <label class="d-label">Spellcasting Ability</label>
+          <select class="d-select" data-bind="spells.spellcastingAbility">
+            <option value="">None</option>
+            <option value="int">Intelligence (INT)</option>
+            <option value="wis">Wisdom (WIS)</option>
+            <option value="cha">Charisma (CHA)</option>
+          </select>
+          <div class="d-hint d-mt-xs">
+            Spell Save DC: <strong data-calc="spellSaveDC">—</strong> &nbsp;|&nbsp;
+            Spell Attack: <strong data-calc="spellAttackBonus">—</strong>
+          </div>
+        </div>
+
+        <div class="d-group">
+          <label class="d-label">Auto-Fill 2024 Spell Slots for Level <span data-calc="levelDisplay">1</span></label>
+          <div class="d-slot-presets">
+            <button type="button" class="d-btn-secondary" data-fill-slots="full">Full Caster</button>
+            <button type="button" class="d-btn-secondary" data-fill-slots="half">Half Caster</button>
+            <button type="button" class="d-btn-secondary" data-fill-slots="pact">Warlock Pact</button>
+            <button type="button" class="d-btn-secondary" data-fill-slots="clear">Clear</button>
+          </div>
+        </div>
+
+        <div class="d-group">
+          <label class="d-label">Quick-Add Spell</label>
+          <div class="d-spell-add-grid">
+            <input type="text" id="d-new-spell-name" class="d-input" placeholder="Spell name (e.g., Shield)">
+            <select id="d-new-spell-level" class="d-select">
+              <option value="0">Cantrip</option>
+              <option value="1">Lv 1</option>
+              <option value="2">Lv 2</option>
+              <option value="3">Lv 3</option>
+              <option value="4">Lv 4</option>
+              <option value="5">Lv 5</option>
+              <option value="6">Lv 6</option>
+              <option value="7">Lv 7</option>
+              <option value="8">Lv 8</option>
+              <option value="9">Lv 9</option>
+            </select>
+            <input type="text" id="d-new-spell-notes" class="d-input d-span-2" placeholder="Notes (e.g., Reaction, +5 AC, C/R)">
+            <button type="button" id="btn-drawer-add-spell" class="d-btn-primary d-span-2">Add Prepared Spell</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer-footer">
+      <button type="button" class="d-btn-secondary" data-action="save-json">Save JSON</button>
+      <button type="button" class="d-btn-secondary" data-action="load-json">Load JSON</button>
+      <button type="button" class="d-btn-primary" id="btn-drawer-done">Done</button>
+    </div>
+  </aside>
+
+  <!-- RESET CONFIRMATION MODAL (Hidden on Print) -->
+  <div id="confirm-modal" class="modal-overlay no-print" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-box">
+      <h3 id="confirm-title" class="modal-title">Start New Character?</h3>
+      <p class="modal-text">This clears the current sheet back to a blank Level 1 template. Export JSON first if you want to keep a backup.</p>
+      <div class="modal-actions">
+        <button type="button" id="btn-cancel-reset" class="d-btn-secondary">Cancel</button>
+        <button type="button" id="btn-confirm-reset" class="util-btn util-btn-danger">Clear Sheet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION (Hidden on Print) -->
+  <div id="toast" class="toast no-print" role="status" aria-live="polite" hidden></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
