@@ -176,6 +176,10 @@ window.DND2024 = (function () {
       speed: 30,
       traits: 'Draconic Ancestry; Breath Weapon; Damage Resistance; Darkvision (60 ft); Draconic Flight (Lv 5)'
     },
+    Drow: {
+      speed: 30,
+      traits: 'Darkvision (120 ft); Drow Lineage (Dancing Lights cantrip, Faerie Fire Lv 3, Darkness Lv 5); Fey Ancestry (adv. vs Charmed); Keen Senses (Insight, Perception, or Survival); Trance (4 hr long rest)'
+    },
     Dwarf: {
       speed: 30,
       traits: 'Darkvision (120 ft); Dwarven Resilience (Poison resistance, adv. vs Poisoned); Dwarven Toughness (+1 HP/level); Stonecunning (Tremorsense 60 ft)'
@@ -183,6 +187,14 @@ window.DND2024 = (function () {
     Elf: {
       speed: 30,
       traits: 'Darkvision (60 ft); Elven Lineage (Drow/High/Wood); Fey Ancestry (adv. vs Charmed); Keen Senses (Insight, Perception, or Survival); Trance (4 hr long rest)'
+    },
+    'Elf (High)': {
+      speed: 30,
+      traits: 'Darkvision (60 ft); High Elf Lineage (Prestidigitation cantrip, Detect Magic Lv 3, Misty Step Lv 5); Fey Ancestry (adv. vs Charmed); Keen Senses; Trance (4 hr long rest)'
+    },
+    'Elf (Wood)': {
+      speed: 35,
+      traits: 'Darkvision (60 ft); Wood Elf Lineage (Speed 35 ft, Druidcraft cantrip, Longstrider Lv 3, Pass without Trace Lv 5); Fey Ancestry (adv. vs Charmed); Keen Senses; Trance (4 hr long rest)'
     },
     Gnome: {
       speed: 30,
@@ -468,7 +480,10 @@ window.DND2024 = (function () {
         lastUpdated: new Date().toISOString(),
         abilityMethod: 'manual',
         abilityBase: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
-        abilityBonus: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 }
+        abilityBonus: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
+        appliedClass: '',
+        appliedSpecies: '',
+        appliedBackground: ''
       },
       identity: {
         name: '',

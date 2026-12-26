@@ -1997,6 +1997,12 @@ input[type="number"] {
     border-bottom-color: var(--ink);
   }
 
+  .m-custom-input {
+    margin-top: 4px;
+    border: 1px solid var(--ink-rule) !important;
+    font-size: 14px !important;
+  }
+
   .m-xp-wrap {
     display: flex;
     align-items: center;

@@ -501,29 +501,34 @@
       <div class="m-card">
         <div class="m-card-header">
           <span>Character Identity</span>
-          <button type="button" class="inline-add-btn" data-open-drawer-tab="identity">2024 Presets</button>
+          <button type="button" class="inline-add-btn" data-open-drawer-tab="identity">Builder</button>
         </div>
         <div class="m-identity-grid">
-          <label class="m-id-field">
+          <div class="m-id-field">
             <span>Class</span>
-            <input type="text" data-bind="identity.class" list="datalist-classes" placeholder="e.g., Fighter">
-          </label>
-          <label class="m-id-field">
+            <select id="m-class-select" aria-label="Class"></select>
+            <input type="text" id="m-class-custom" class="m-custom-input" data-bind="identity.class" placeholder="Custom class" hidden>
+          </div>
+          <div class="m-id-field">
             <span>Subclass</span>
-            <input type="text" data-bind="identity.subclass" list="datalist-subclasses" placeholder="e.g., Battle Master">
-          </label>
-          <label class="m-id-field">
+            <select id="m-subclass-select" aria-label="Subclass"></select>
+            <input type="text" id="m-subclass-custom" class="m-custom-input" data-bind="identity.subclass" placeholder="Custom subclass" hidden>
+          </div>
+          <div class="m-id-field">
             <span>Species</span>
-            <input type="text" data-bind="identity.species" list="datalist-species" placeholder="e.g., Human, Elf">
-          </label>
-          <label class="m-id-field">
+            <select id="m-species-select" aria-label="Species"></select>
+            <input type="text" id="m-species-custom" class="m-custom-input" data-bind="identity.species" placeholder="Custom species" hidden>
+          </div>
+          <div class="m-id-field">
             <span>Background / Origin</span>
-            <input type="text" data-bind="identity.background" list="datalist-backgrounds" placeholder="e.g., Soldier, Sage">
-          </label>
-          <label class="m-id-field">
+            <select id="m-background-select" aria-label="Background / Origin"></select>
+            <input type="text" id="m-background-custom" class="m-custom-input" data-bind="identity.background" placeholder="Custom background" hidden>
+          </div>
+          <div class="m-id-field">
             <span>Alignment</span>
-            <input type="text" data-bind="identity.alignment" list="datalist-alignments" placeholder="e.g., Neutral Good">
-          </label>
+            <select id="m-alignment-select" aria-label="Alignment"></select>
+            <input type="text" id="m-alignment-custom" class="m-custom-input" data-bind="identity.alignment" placeholder="Custom alignment" hidden>
+          </div>
           <div class="m-id-field">
             <span id="m-xp-caption">XP / Milestone</span>
             <div class="m-xp-wrap">

@@ -677,28 +677,30 @@
     }).join('');
   }
 
-  // --- Drawer Preset Dropdowns Setup ---
+  // --- Drawer & Mobile Preset Dropdowns Setup ---
 
   function populateDrawerPresets() {
-    // Classes
-    const classSel = document.getElementById('d-class-preset');
-    classSel.innerHTML = '<option value="">— Select 2024 Class —</option>' +
-      Object.keys(D.CLASSES).map(c => `<option value="${c}">${c}</option>`).join('');
+    const classOpts = Object.keys(D.CLASSES).map(c => `<option value="${c}">${c}</option>`).join('');
+    const speciesOpts = Object.keys(D.SPECIES).map(s => `<option value="${s}">${s}</option>`).join('');
+    const bgOptsDrawer = Object.keys(D.BACKGROUNDS).map(b => `<option value="${b}">${b} (${D.BACKGROUNDS[b].feat})</option>`).join('');
+    const bgOptsMobile = Object.keys(D.BACKGROUNDS).map(b => `<option value="${b}">${b}</option>`).join('');
+    const alignOpts = D.ALIGNMENTS.map(al => `<option value="${al}">${al}</option>`).join('');
 
-    // Species
-    const spSel = document.getElementById('d-species-preset');
-    spSel.innerHTML = '<option value="">— Select 2024 Species —</option>' +
-      Object.keys(D.SPECIES).map(s => `<option value="${s}">${s}</option>`).join('');
+    // Drawer Selects
+    document.getElementById('d-class-preset').innerHTML = '<option value="">— None / Clear —</option>' + classOpts;
+    document.getElementById('d-species-preset').innerHTML = '<option value="">— None / Clear —</option>' + speciesOpts;
+    document.getElementById('d-background-preset').innerHTML = '<option value="">— None / Clear —</option>' + bgOptsDrawer;
+    document.getElementById('d-alignment-preset').innerHTML = '<option value="">— None / Clear —</option>' + alignOpts;
 
-    // Backgrounds
-    const bgSel = document.getElementById('d-background-preset');
-    bgSel.innerHTML = '<option value="">— Select 2024 Background —</option>' +
-      Object.keys(D.BACKGROUNDS).map(b => `<option value="${b}">${b} (${D.BACKGROUNDS[b].feat})</option>`).join('');
-
-    // Alignments
-    const alignSel = document.getElementById('d-alignment-preset');
-    alignSel.innerHTML = '<option value="">— Select —</option>' +
-      D.ALIGNMENTS.map(al => `<option value="${al}">${al}</option>`).join('');
+    // Mobile Native Selects (always re-openable with all options + Custom...)
+    const mClass = document.getElementById('m-class-select');
+    if (mClass) mClass.innerHTML = '<option value="">— Select Class —</option>' + classOpts + '<option value="__custom__">Custom…</option>';
+    const mSpecies = document.getElementById('m-species-select');
+    if (mSpecies) mSpecies.innerHTML = '<option value="">— Select Species —</option>' + speciesOpts + '<option value="__custom__">Custom…</option>';
+    const mBg = document.getElementById('m-background-select');
+    if (mBg) mBg.innerHTML = '<option value="">— Select Origin —</option>' + bgOptsMobile + '<option value="__custom__">Custom…</option>';
+    const mAlign = document.getElementById('m-alignment-select');
+    if (mAlign) mAlign.innerHTML = '<option value="">— Select —</option>' + alignOpts + '<option value="__custom__">Custom…</option>';
 
     // Armor (Drawer & Mobile Combat tab)
     const armorOptionsHtml = D.ARMOR_TYPES.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
@@ -706,7 +708,7 @@
     const mArmorSel = document.getElementById('m-armor-select');
     if (mArmorSel) mArmorSel.innerHTML = armorOptionsHtml;
 
-    // Inline Datalists for Desktop & Mobile free-entry inputs
+    // Inline Datalists for Desktop free-entry inputs
     const dlClasses = document.getElementById('datalist-classes');
     if (dlClasses) dlClasses.innerHTML = Object.keys(D.CLASSES).map(c => `<option value="${c}">`).join('');
     const dlSpecies = document.getElementById('datalist-species');
@@ -739,25 +741,53 @@
 
   function populateSubclassDropdown() {
     const subSel = document.getElementById('d-subclass-preset');
+    const mSubSel = document.getElementById('m-subclass-select');
     const dlSub = document.getElementById('datalist-subclasses');
     const cls = D.CLASSES[state.identity.class];
+
     if (cls && cls.subclasses) {
-      subSel.innerHTML = '<option value="">— Select Subclass —</option>' +
-        cls.subclasses.map(sc => `<option value="${sc}">${sc}</option>`).join('');
+      const subOpts = cls.subclasses.map(sc => `<option value="${sc}">${sc}</option>`).join('');
+      if (subSel) subSel.innerHTML = '<option value="">— Select Subclass —</option>' + subOpts;
+      if (mSubSel) mSubSel.innerHTML = '<option value="">— Select Subclass —</option>' + subOpts + '<option value="__custom__">Custom…</option>';
       if (dlSub) dlSub.innerHTML = cls.subclasses.map(sc => `<option value="${sc}">`).join('');
     } else {
-      subSel.innerHTML = '<option value="">— Custom Subclass —</option>';
+      if (subSel) subSel.innerHTML = '<option value="">— Custom Subclass —</option>';
+      if (mSubSel) mSubSel.innerHTML = '<option value="">— Select Class First —</option><option value="__custom__">Custom…</option>';
       if (dlSub) dlSub.innerHTML = '';
     }
-    if (state.identity.subclass) {
-      subSel.value = cls && cls.subclasses.includes(state.identity.subclass) ? state.identity.subclass : '';
+  }
+
+  function syncMobileSelectWithCustom(selectId, customInputId, value, validList) {
+    const sel = document.getElementById(selectId);
+    const inp = document.getElementById(customInputId);
+    if (!sel || !inp) return;
+    if (!value) {
+      if (sel.value !== '__custom__' || document.activeElement !== inp) {
+        sel.value = '';
+        inp.hidden = true;
+      }
+    } else if (validList.includes(value)) {
+      sel.value = value;
+      inp.hidden = true;
+    } else {
+      sel.value = '__custom__';
+      inp.hidden = false;
     }
   }
 
   function syncDrawerPresetSelectors() {
+    const classNames = Object.keys(D.CLASSES);
+    const speciesNames = Object.keys(D.SPECIES);
+    const bgNames = Object.keys(D.BACKGROUNDS);
+
     const classSel = document.getElementById('d-class-preset');
     if (classSel) classSel.value = D.CLASSES[state.identity.class] ? state.identity.class : '';
+
     populateSubclassDropdown();
+    const cls = D.CLASSES[state.identity.class];
+    const validSubs = (cls && cls.subclasses) ? cls.subclasses : [];
+    const subSel = document.getElementById('d-subclass-preset');
+    if (subSel) subSel.value = validSubs.includes(state.identity.subclass) ? state.identity.subclass : '';
 
     const spSel = document.getElementById('d-species-preset');
     if (spSel) spSel.value = D.SPECIES[state.identity.species] ? state.identity.species : '';
@@ -767,6 +797,167 @@
 
     const alignSel = document.getElementById('d-alignment-preset');
     if (alignSel) alignSel.value = D.ALIGNMENTS.includes(state.identity.alignment) ? state.identity.alignment : '';
+
+    // Sync Mobile Selects + Custom Inputs
+    syncMobileSelectWithCustom('m-class-select', 'm-class-custom', state.identity.class, classNames);
+    syncMobileSelectWithCustom('m-subclass-select', 'm-subclass-custom', state.identity.subclass, validSubs);
+    syncMobileSelectWithCustom('m-species-select', 'm-species-custom', state.identity.species, speciesNames);
+    syncMobileSelectWithCustom('m-background-select', 'm-background-custom', state.identity.background, bgNames);
+    syncMobileSelectWithCustom('m-alignment-select', 'm-alignment-custom', state.identity.alignment, D.ALIGNMENTS);
+  }
+
+  // --- Cascading 2024 Choice Helpers (Cleanly Reset Dependent Choices When Changing) ---
+
+  function replaceAutoLine(text, oldLine, newLine) {
+    let lines = String(text || '').split('\n').map(l => l.trim()).filter(Boolean);
+    if (oldLine) {
+      lines = lines.filter(l => l !== oldLine.trim());
+    }
+    if (newLine && !lines.includes(newLine.trim())) {
+      lines.unshift(newLine.trim());
+    }
+    return lines.join('\n');
+  }
+
+  function replaceCommaToken(text, oldToken, newToken) {
+    let items = String(text || '').split(',').map(s => s.trim()).filter(Boolean);
+    if (oldToken) {
+      items = items.filter(s => s.toLowerCase() !== oldToken.toLowerCase());
+    }
+    if (newToken && !items.some(s => s.toLowerCase() === newToken.toLowerCase())) {
+      items.push(newToken);
+    }
+    return items.join(', ');
+  }
+
+  function applyClassSelection(newClass, applyDefaults) {
+    const prevApplied = state.meta.appliedClass || '';
+    const prevClsDef = D.CLASSES[prevApplied];
+    const newClsDef = D.CLASSES[newClass];
+    const classChanged = newClass !== state.identity.class;
+
+    state.identity.class = newClass;
+
+    // Reset Subclass if it no longer applies to the newly chosen class
+    if (classChanged) {
+      const validSubs = (newClsDef && newClsDef.subclasses) ? newClsDef.subclasses : [];
+      if (state.identity.subclass && !validSubs.includes(state.identity.subclass)) {
+        state.identity.subclass = '';
+      }
+    }
+
+    if (applyDefaults) {
+      // Remove previously auto-inserted class starter features line
+      const oldFeaturesLine = prevClsDef ? prevClsDef.level1Features : '';
+      const newFeaturesLine = newClsDef ? newClsDef.level1Features : '';
+      state.features.classFeatures = replaceAutoLine(state.features.classFeatures, oldFeaturesLine, newFeaturesLine);
+
+      if (newClsDef) {
+        // Update Saving Throw proficiencies to the new class
+        D.ABILITIES.forEach(a => {
+          state.proficiencies.savingThrows[a.key] = newClsDef.saves.includes(a.key);
+        });
+        state.combat.hitDice = `${state.identity.level}${newClsDef.hitDie}`;
+        state.proficiencies.armor = newClsDef.armorProf;
+        state.proficiencies.weapons = newClsDef.weaponProf;
+        // Update or clear spellcasting ability (e.g., Wizard -> Fighter clears INT)
+        state.spells.spellcastingAbility = newClsDef.spellAbility || '';
+
+        // Update Level 1 starter HP if still at default 10 or previous class's L1 HP
+        const conMod = D.calcModifier(state.abilities.con);
+        const prevDieMax = prevClsDef ? (parseInt(prevClsDef.hitDie.slice(1), 10) || 8) : null;
+        const prevExpectedL1 = prevDieMax ? Math.max(1, prevDieMax + conMod) : null;
+        const newDieMax = parseInt(newClsDef.hitDie.slice(1), 10) || 8;
+        if (state.identity.level === 1 && (state.combat.hp.max === 10 || (prevExpectedL1 !== null && state.combat.hp.max === prevExpectedL1))) {
+          const hp1 = Math.max(1, newDieMax + conMod);
+          state.combat.hp.max = hp1;
+          state.combat.hp.current = hp1;
+        }
+        state.meta.appliedClass = newClass;
+      } else {
+        // Cleared to blank / custom: reset old class-applied saves & spellcasting
+        if (prevClsDef) {
+          D.ABILITIES.forEach(a => { state.proficiencies.savingThrows[a.key] = false; });
+          if (state.spells.spellcastingAbility === prevClsDef.spellAbility) {
+            state.spells.spellcastingAbility = '';
+          }
+        }
+        state.meta.appliedClass = '';
+      }
+    }
+
+    persistState();
+    renderAll();
+  }
+
+  function applySpeciesSelection(newSpecies, applyDefaults) {
+    const prevApplied = state.meta.appliedSpecies || '';
+    const prevSpDef = D.SPECIES[prevApplied];
+    const newSpDef = D.SPECIES[newSpecies];
+
+    state.identity.species = newSpecies;
+
+    if (applyDefaults) {
+      state.features.speciesTraits = replaceAutoLine(
+        state.features.speciesTraits,
+        prevSpDef ? prevSpDef.traits : '',
+        newSpDef ? newSpDef.traits : ''
+      );
+      if (newSpDef) {
+        state.combat.speed = newSpDef.speed;
+        state.meta.appliedSpecies = newSpecies;
+      } else {
+        if (prevSpDef) state.combat.speed = 30;
+        state.meta.appliedSpecies = '';
+      }
+    }
+
+    persistState();
+    renderAll();
+  }
+
+  function applyBackgroundSelection(newBg, applyDefaults) {
+    const prevApplied = state.meta.appliedBackground || '';
+    const prevBgDef = D.BACKGROUNDS[prevApplied];
+    const newBgDef = D.BACKGROUNDS[newBg];
+
+    state.identity.background = newBg;
+
+    if (applyDefaults) {
+      // Revert previous background's 2 auto-granted skills (keeping expertise untouched)
+      if (prevBgDef) {
+        prevBgDef.skills.forEach(sk => {
+          if (state.proficiencies.skills[sk] === 'proficient') {
+            state.proficiencies.skills[sk] = 'none';
+          }
+        });
+      }
+      const oldFeatDef = prevBgDef ? D.ORIGIN_FEATS.find(f => f.name === prevBgDef.feat) : null;
+      const oldFeatLine = prevBgDef ? (oldFeatDef ? `${oldFeatDef.name}: ${oldFeatDef.summary}` : prevBgDef.feat) : '';
+      const newFeatDef = newBgDef ? D.ORIGIN_FEATS.find(f => f.name === newBgDef.feat) : null;
+      const newFeatLine = newBgDef ? (newFeatDef ? `${newFeatDef.name}: ${newFeatDef.summary}` : newBgDef.feat) : '';
+
+      state.features.originFeats = replaceAutoLine(state.features.originFeats, oldFeatLine, newFeatLine);
+      state.proficiencies.tools = replaceCommaToken(
+        state.proficiencies.tools,
+        prevBgDef ? prevBgDef.tool : '',
+        newBgDef ? newBgDef.tool : ''
+      );
+
+      if (newBgDef) {
+        newBgDef.skills.forEach(sk => {
+          if (state.proficiencies.skills[sk] === 'none') {
+            state.proficiencies.skills[sk] = 'proficient';
+          }
+        });
+        state.meta.appliedBackground = newBg;
+      } else {
+        state.meta.appliedBackground = '';
+      }
+    }
+
+    persistState();
+    renderAll();
   }
 
   function updateWeaponPreview() {
@@ -919,7 +1110,7 @@
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
-  function setLevel(newLevel) {
+  function setLevel(newLevel, skipEl) {
     const clamped = Math.max(1, Math.min(20, parseInt(newLevel, 10) || 1));
     state.identity.level = clamped;
     // Update hitDice count if formatted like "1d10"
@@ -928,7 +1119,7 @@
       state.combat.hitDice = `${clamped}${hdMatch[1].toLowerCase()}`;
     }
     persistState();
-    syncBoundInputs();
+    syncBoundInputs(skipEl);
     updateDerivedUI();
   }
 
@@ -945,7 +1136,7 @@
         if (target.type === 'number') {
           if (path === 'identity.level') {
             if (val === '') return;
-            setLevel(val);
+            setLevel(val, target);
             return;
           }
           val = val === '' ? 0 : Number(val);
@@ -956,6 +1147,14 @@
           }
         }
         setByPath(state, path, val);
+        // If user types a new Class inline, clear an obsolete subclass
+        if (path === 'identity.class') {
+          const newCls = D.CLASSES[val];
+          const validSubs = (newCls && newCls.subclasses) ? newCls.subclasses : [];
+          if (state.identity.subclass && validSubs.length > 0 && !validSubs.includes(state.identity.subclass)) {
+            state.identity.subclass = '';
+          }
+        }
         persistState();
         syncBoundInputs(target);
         updateDerivedUI();
@@ -1085,10 +1284,16 @@
         return;
       }
 
-      // Standard Array select
+      // Standard Array select (with smart swap so reassigning is effortless)
       if (target.hasAttribute('data-sa-select')) {
         const key = target.getAttribute('data-sa-select');
-        state.meta.abilityBase[key] = Number(target.value);
+        const nextVal = Number(target.value);
+        const prevVal = Number(state.meta.abilityBase[key]);
+        const other = D.ABILITIES.find(a => a.key !== key && Number(state.meta.abilityBase[a.key]) === nextVal);
+        if (other && D.STANDARD_ARRAY.includes(prevVal)) {
+          state.meta.abilityBase[other.key] = prevVal;
+        }
+        state.meta.abilityBase[key] = nextVal;
         applyBasePlusBonusToAbilities();
         persistState();
         syncBoundInputs();
@@ -1465,53 +1670,62 @@
       showToast(`Leveled up to Level ${state.identity.level} (PB ${D.formatMod(state.combat.proficiencyBonus)})`);
     });
 
-    // Drawer Preset Pickers
-    document.getElementById('d-class-preset').addEventListener('change', function () {
-      if (!this.value) return;
-      state.identity.class = this.value;
-      state.identity.subclass = '';
+    // Drawer & Mobile Identity Preset Pickers (cleanly reset/swap dependent choices!)
+    function bindSelectWithCustom(selectId, customInputId, onPresetValue) {
+      const sel = document.getElementById(selectId);
+      const inp = document.getElementById(customInputId);
+      if (!sel || !inp) return;
+      sel.addEventListener('change', function () {
+        if (this.value === '__custom__') {
+          inp.hidden = false;
+          inp.focus();
+          return;
+        }
+        inp.hidden = true;
+        onPresetValue(this.value);
+      });
+    }
+
+    bindSelectWithCustom('m-class-select', 'm-class-custom', (val) => {
+      applyClassSelection(val, true);
+      showToast(val ? `Class set to ${val} (defaults applied)` : 'Class & subclass cleared');
+    });
+    bindSelectWithCustom('m-subclass-select', 'm-subclass-custom', (val) => {
+      state.identity.subclass = val;
+      persistState();
+      syncBoundInputs();
+      updateDerivedUI();
+    });
+    bindSelectWithCustom('m-species-select', 'm-species-custom', (val) => {
+      applySpeciesSelection(val, true);
+      showToast(val ? `Species set to ${val} (${state.combat.speed} ft)` : 'Species cleared');
+    });
+    bindSelectWithCustom('m-background-select', 'm-background-custom', (val) => {
+      applyBackgroundSelection(val, true);
+      showToast(val ? `Origin set to ${val}` : 'Background / Origin cleared');
+    });
+    bindSelectWithCustom('m-alignment-select', 'm-alignment-custom', (val) => {
+      state.identity.alignment = val;
       persistState();
       syncBoundInputs();
       updateDerivedUI();
     });
 
+    document.getElementById('d-class-preset').addEventListener('change', function () {
+      applyClassSelection(this.value, true);
+      showToast(this.value ? `Class switched to ${this.value}` : 'Class & subclass cleared');
+    });
+
     document.getElementById('btn-apply-class').addEventListener('click', () => {
-      const cls = D.CLASSES[state.identity.class];
-      if (!cls) {
+      if (!D.CLASSES[state.identity.class]) {
         showToast('Select a 2024 Class first.');
         return;
       }
-      // Reset & apply class saving throws
-      D.ABILITIES.forEach(a => {
-        state.proficiencies.savingThrows[a.key] = cls.saves.includes(a.key);
-      });
-      state.combat.hitDice = `${state.identity.level}${cls.hitDie}`;
-      state.proficiencies.armor = cls.armorProf;
-      state.proficiencies.weapons = cls.weaponProf;
-      if (cls.spellAbility) state.spells.spellcastingAbility = cls.spellAbility;
-
-      // Suggested Level 1 Max HP if still at default 10
-      const dieMax = parseInt(cls.hitDie.slice(1), 10) || 8;
-      const conMod = D.calcModifier(state.abilities.con);
-      if (state.identity.level === 1 && state.combat.hp.max === 10) {
-        const hp1 = Math.max(1, dieMax + conMod);
-        state.combat.hp.max = hp1;
-        state.combat.hp.current = hp1;
-      }
-
-      if (!state.features.classFeatures.includes(cls.level1Features)) {
-        state.features.classFeatures = state.features.classFeatures
-          ? `${state.features.classFeatures}\n${cls.level1Features}`
-          : cls.level1Features;
-      }
-
-      persistState();
-      renderAll();
+      applyClassSelection(state.identity.class, true);
       showToast(`Applied ${state.identity.class} 2024 defaults`);
     });
 
     document.getElementById('d-subclass-preset').addEventListener('change', function () {
-      if (!this.value) return;
       state.identity.subclass = this.value;
       persistState();
       syncBoundInputs();
@@ -1519,63 +1733,31 @@
     });
 
     document.getElementById('d-species-preset').addEventListener('change', function () {
-      if (!this.value) return;
-      state.identity.species = this.value;
-      persistState();
-      syncBoundInputs();
-      updateDerivedUI();
+      applySpeciesSelection(this.value, true);
+      showToast(this.value ? `Species switched to ${this.value}` : 'Species cleared');
     });
 
     document.getElementById('btn-apply-species').addEventListener('click', () => {
-      const sp = D.SPECIES[state.identity.species];
-      if (!sp) {
+      if (!D.SPECIES[state.identity.species]) {
         showToast('Select a 2024 Species first.');
         return;
       }
-      state.combat.speed = sp.speed;
-      if (!state.features.speciesTraits.includes(sp.traits)) {
-        state.features.speciesTraits = state.features.speciesTraits
-          ? `${state.features.speciesTraits}\n${sp.traits}`
-          : sp.traits;
-      }
-      persistState();
-      renderAll();
-      showToast(`Applied ${state.identity.species} speed (${sp.speed} ft) & traits`);
+      applySpeciesSelection(state.identity.species, true);
+      showToast(`Applied ${state.identity.species} speed (${state.combat.speed} ft) & traits`);
     });
 
     document.getElementById('d-background-preset').addEventListener('change', function () {
-      if (!this.value) return;
-      state.identity.background = this.value;
-      persistState();
-      syncBoundInputs();
-      updateDerivedUI();
+      applyBackgroundSelection(this.value, true);
+      showToast(this.value ? `Background switched to ${this.value}` : 'Background cleared');
     });
 
     document.getElementById('btn-apply-background').addEventListener('click', () => {
-      const bg = D.BACKGROUNDS[state.identity.background];
-      if (!bg) {
+      if (!D.BACKGROUNDS[state.identity.background]) {
         showToast('Select a 2024 Background first.');
         return;
       }
-      bg.skills.forEach(sk => {
-        if (state.proficiencies.skills[sk] === 'none') {
-          state.proficiencies.skills[sk] = 'proficient';
-        }
-      });
-      if (bg.tool && !state.proficiencies.tools.includes(bg.tool)) {
-        state.proficiencies.tools = state.proficiencies.tools
-          ? `${state.proficiencies.tools}, ${bg.tool}`
-          : bg.tool;
-      }
-      const featDef = D.ORIGIN_FEATS.find(f => f.name === bg.feat);
-      const featLine = featDef ? `${featDef.name}: ${featDef.summary}` : bg.feat;
-      if (!state.features.originFeats.includes(bg.feat)) {
-        state.features.originFeats = state.features.originFeats
-          ? `${state.features.originFeats}\n${featLine}`
-          : featLine;
-      }
-      persistState();
-      renderAll();
+      applyBackgroundSelection(state.identity.background, true);
+      const bg = D.BACKGROUNDS[state.identity.background];
       showToast(`Applied ${state.identity.background} (${bg.feat}, 2 skills, tool)`);
     });
 
@@ -1583,6 +1765,7 @@
       state.identity.alignment = this.value;
       persistState();
       syncBoundInputs();
+      updateDerivedUI();
     });
 
     // Reset ASI
