@@ -335,27 +335,29 @@ window.DND2024 = (function () {
     { key: 'heavy', label: 'Heavy Armor' }
   ];
 
+  const SHIELD_WEIGHT = 6;
+
   const ARMOR_TYPES = [
     // Unarmored
-    { id: 'none', name: 'Unarmored (10 + DEX)', shortName: 'Unarmored', group: 'unarmored', category: 'unarmored', base: 10, dexCap: null, strReq: 0, stealthDisadv: false, profReq: null, classReq: null },
-    { id: 'unarmored_barb', name: 'Unarmored Defense – Barbarian (10 + DEX + CON)', shortName: 'Unarmored Defense (Barbarian)', group: 'unarmored', category: 'unarmored_con', base: 10, dexCap: null, strReq: 0, stealthDisadv: false, profReq: null, classReq: 'Barbarian' },
-    { id: 'unarmored_monk', name: 'Unarmored Defense – Monk (10 + DEX + WIS)', shortName: 'Unarmored Defense (Monk)', group: 'unarmored', category: 'unarmored_wis', base: 10, dexCap: null, strReq: 0, stealthDisadv: false, profReq: null, classReq: 'Monk' },
-    { id: 'mage_armor', name: 'Mage Armor / Draconic Resilience (13 + DEX)', shortName: 'Mage Armor / Draconic', group: 'unarmored', category: 'unarmored_mage', base: 13, dexCap: null, strReq: 0, stealthDisadv: false, profReq: null, classReq: null },
+    { id: 'none', name: 'Unarmored (10 + DEX)', shortName: 'Unarmored', gearName: '', weight: 0, group: 'unarmored', category: 'unarmored', base: 10, dexCap: null, strReq: 0, stealthDisadv: false, profReq: null, classReq: null },
+    { id: 'unarmored_barb', name: 'Unarmored Defense – Barbarian (10 + DEX + CON)', shortName: 'Unarmored Defense (Barbarian)', gearName: '', weight: 0, group: 'unarmored', category: 'unarmored_con', base: 10, dexCap: null, strReq: 0, stealthDisadv: false, profReq: null, classReq: 'Barbarian' },
+    { id: 'unarmored_monk', name: 'Unarmored Defense – Monk (10 + DEX + WIS)', shortName: 'Unarmored Defense (Monk)', gearName: '', weight: 0, group: 'unarmored', category: 'unarmored_wis', base: 10, dexCap: null, strReq: 0, stealthDisadv: false, profReq: null, classReq: 'Monk' },
+    { id: 'mage_armor', name: 'Mage Armor / Draconic Resilience (13 + DEX)', shortName: 'Mage Armor / Draconic', gearName: '', weight: 0, group: 'unarmored', category: 'unarmored_mage', base: 13, dexCap: null, strReq: 0, stealthDisadv: false, profReq: null, classReq: null },
     // Light Armor
-    { id: 'padded', name: 'Padded (11 + DEX, Stealth Disadv.)', shortName: 'Padded', group: 'light', category: 'light', base: 11, dexCap: null, strReq: 0, stealthDisadv: true, profReq: 'light', classReq: null },
-    { id: 'leather', name: 'Leather (11 + DEX)', shortName: 'Leather', group: 'light', category: 'light', base: 11, dexCap: null, strReq: 0, stealthDisadv: false, profReq: 'light', classReq: null },
-    { id: 'studded_leather', name: 'Studded Leather (12 + DEX)', shortName: 'Studded Leather', group: 'light', category: 'light', base: 12, dexCap: null, strReq: 0, stealthDisadv: false, profReq: 'light', classReq: null },
+    { id: 'padded', name: 'Padded (11 + DEX, Stealth Disadv.)', shortName: 'Padded', gearName: 'Padded Armor', weight: 8, group: 'light', category: 'light', base: 11, dexCap: null, strReq: 0, stealthDisadv: true, profReq: 'light', classReq: null },
+    { id: 'leather', name: 'Leather (11 + DEX)', shortName: 'Leather', gearName: 'Leather Armor', weight: 10, group: 'light', category: 'light', base: 11, dexCap: null, strReq: 0, stealthDisadv: false, profReq: 'light', classReq: null },
+    { id: 'studded_leather', name: 'Studded Leather (12 + DEX)', shortName: 'Studded Leather', gearName: 'Studded Leather Armor', weight: 13, group: 'light', category: 'light', base: 12, dexCap: null, strReq: 0, stealthDisadv: false, profReq: 'light', classReq: null },
     // Medium Armor
-    { id: 'hide', name: 'Hide (12 + DEX max 2)', shortName: 'Hide', group: 'medium', category: 'medium', base: 12, dexCap: 2, strReq: 0, stealthDisadv: false, profReq: 'medium', classReq: null },
-    { id: 'chain_shirt', name: 'Chain Shirt (13 + DEX max 2)', shortName: 'Chain Shirt', group: 'medium', category: 'medium', base: 13, dexCap: 2, strReq: 0, stealthDisadv: false, profReq: 'medium', classReq: null },
-    { id: 'scale_mail', name: 'Scale Mail (14 + DEX max 2, Stealth Disadv.)', shortName: 'Scale Mail', group: 'medium', category: 'medium', base: 14, dexCap: 2, strReq: 0, stealthDisadv: true, profReq: 'medium', classReq: null },
-    { id: 'breastplate', name: 'Breastplate (14 + DEX max 2)', shortName: 'Breastplate', group: 'medium', category: 'medium', base: 14, dexCap: 2, strReq: 0, stealthDisadv: false, profReq: 'medium', classReq: null },
-    { id: 'half_plate', name: 'Half Plate (15 + DEX max 2, Stealth Disadv.)', shortName: 'Half Plate', group: 'medium', category: 'medium', base: 15, dexCap: 2, strReq: 0, stealthDisadv: true, profReq: 'medium', classReq: null },
+    { id: 'hide', name: 'Hide (12 + DEX max 2)', shortName: 'Hide', gearName: 'Hide Armor', weight: 12, group: 'medium', category: 'medium', base: 12, dexCap: 2, strReq: 0, stealthDisadv: false, profReq: 'medium', classReq: null },
+    { id: 'chain_shirt', name: 'Chain Shirt (13 + DEX max 2)', shortName: 'Chain Shirt', gearName: 'Chain Shirt', weight: 20, group: 'medium', category: 'medium', base: 13, dexCap: 2, strReq: 0, stealthDisadv: false, profReq: 'medium', classReq: null },
+    { id: 'scale_mail', name: 'Scale Mail (14 + DEX max 2, Stealth Disadv.)', shortName: 'Scale Mail', gearName: 'Scale Mail', weight: 45, group: 'medium', category: 'medium', base: 14, dexCap: 2, strReq: 0, stealthDisadv: true, profReq: 'medium', classReq: null },
+    { id: 'breastplate', name: 'Breastplate (14 + DEX max 2)', shortName: 'Breastplate', gearName: 'Breastplate', weight: 20, group: 'medium', category: 'medium', base: 14, dexCap: 2, strReq: 0, stealthDisadv: false, profReq: 'medium', classReq: null },
+    { id: 'half_plate', name: 'Half Plate (15 + DEX max 2, Stealth Disadv.)', shortName: 'Half Plate', gearName: 'Half Plate Armor', weight: 40, group: 'medium', category: 'medium', base: 15, dexCap: 2, strReq: 0, stealthDisadv: true, profReq: 'medium', classReq: null },
     // Heavy Armor
-    { id: 'ring_mail', name: 'Ring Mail (14, Stealth Disadv.)', shortName: 'Ring Mail', group: 'heavy', category: 'heavy', base: 14, dexCap: 0, strReq: 0, stealthDisadv: true, profReq: 'heavy', classReq: null },
-    { id: 'chain_mail', name: 'Chain Mail (16, STR 13, Stealth Disadv.)', shortName: 'Chain Mail', group: 'heavy', category: 'heavy', base: 16, dexCap: 0, strReq: 13, stealthDisadv: true, profReq: 'heavy', classReq: null },
-    { id: 'splint', name: 'Splint (17, STR 15, Stealth Disadv.)', shortName: 'Splint', group: 'heavy', category: 'heavy', base: 17, dexCap: 0, strReq: 15, stealthDisadv: true, profReq: 'heavy', classReq: null },
-    { id: 'plate', name: 'Plate (18, STR 15, Stealth Disadv.)', shortName: 'Plate', group: 'heavy', category: 'heavy', base: 18, dexCap: 0, strReq: 15, stealthDisadv: true, profReq: 'heavy', classReq: null }
+    { id: 'ring_mail', name: 'Ring Mail (14, Stealth Disadv.)', shortName: 'Ring Mail', gearName: 'Ring Mail', weight: 40, group: 'heavy', category: 'heavy', base: 14, dexCap: 0, strReq: 0, stealthDisadv: true, profReq: 'heavy', classReq: null },
+    { id: 'chain_mail', name: 'Chain Mail (16, STR 13, Stealth Disadv.)', shortName: 'Chain Mail', gearName: 'Chain Mail', weight: 55, group: 'heavy', category: 'heavy', base: 16, dexCap: 0, strReq: 13, stealthDisadv: true, profReq: 'heavy', classReq: null },
+    { id: 'splint', name: 'Splint (17, STR 15, Stealth Disadv.)', shortName: 'Splint', gearName: 'Splint Armor', weight: 60, group: 'heavy', category: 'heavy', base: 17, dexCap: 0, strReq: 15, stealthDisadv: true, profReq: 'heavy', classReq: null },
+    { id: 'plate', name: 'Plate (18, STR 15, Stealth Disadv.)', shortName: 'Plate', gearName: 'Plate Armor', weight: 65, group: 'heavy', category: 'heavy', base: 18, dexCap: 0, strReq: 15, stealthDisadv: true, profReq: 'heavy', classReq: null }
   ];
 
   // 2024 PHB Spell Slot Progression
@@ -640,6 +642,79 @@ window.DND2024 = (function () {
     return calcACDetails(char).ac;
   }
 
+  function syncEquippedArmorToInventory(char) {
+    if (!char || !char.combat) return;
+    char.inventory = char.inventory || { coins: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 }, items: [] };
+    if (!Array.isArray(char.inventory.items)) char.inventory.items = [];
+    const items = char.inventory.items;
+
+    // 1. Sync Equipped Physical Armor
+    const armor = getArmorDef(char.combat.equippedArmor || 'none');
+    const armorIdx = items.findIndex(it => it && it.autoSource === 'equippedArmor');
+
+    if (armor.weight > 0 && armor.gearName) {
+      if (armorIdx >= 0) {
+        if (items[armorIdx].autoArmorId !== armor.id) {
+          items[armorIdx].name = armor.gearName;
+          items[armorIdx].qty = 1;
+          items[armorIdx].weight = armor.weight;
+          items[armorIdx].notes = '';
+          items[armorIdx].autoArmorId = armor.id;
+        }
+      } else {
+        const existingManual = items.find(it =>
+          it && !it.autoSource &&
+          String(it.name || '').trim().toLowerCase() === armor.gearName.toLowerCase()
+        );
+        if (existingManual) {
+          existingManual.autoSource = 'equippedArmor';
+          existingManual.autoArmorId = armor.id;
+          if (!Number(existingManual.weight)) existingManual.weight = armor.weight;
+        } else {
+          items.unshift({
+            name: armor.gearName,
+            qty: 1,
+            weight: armor.weight,
+            notes: '',
+            autoSource: 'equippedArmor',
+            autoArmorId: armor.id
+          });
+        }
+      }
+    } else if (armorIdx >= 0) {
+      items.splice(armorIdx, 1);
+    }
+
+    // 2. Sync Equipped Shield (6 lb)
+    const shieldOn = !!char.combat.shieldEquipped;
+    const shieldIdx = items.findIndex(it => it && it.autoSource === 'equippedShield');
+
+    if (shieldOn) {
+      if (shieldIdx === -1) {
+        const existingShield = items.find(it =>
+          it && !it.autoSource &&
+          String(it.name || '').trim().toLowerCase() === 'shield'
+        );
+        if (existingShield) {
+          existingShield.autoSource = 'equippedShield';
+          if (!Number(existingShield.weight)) existingShield.weight = SHIELD_WEIGHT;
+        } else {
+          const curArmorIdx = items.findIndex(it => it && it.autoSource === 'equippedArmor');
+          const insertAt = curArmorIdx >= 0 ? curArmorIdx + 1 : 0;
+          items.splice(insertAt, 0, {
+            name: 'Shield',
+            qty: 1,
+            weight: SHIELD_WEIGHT,
+            notes: '',
+            autoSource: 'equippedShield'
+          });
+        }
+      }
+    } else if (shieldIdx >= 0) {
+      items.splice(shieldIdx, 1);
+    }
+  }
+
   function calcSaveTotal(char, abilityKey) {
     const mod = calcModifier(char.abilities[abilityKey]);
     const pb = calcProficiencyBonus(char.identity.level);
@@ -859,12 +934,17 @@ window.DND2024 = (function () {
       },
       inventory: {
         coins: Object.assign({}, def.inventory.coins, (raw.inventory && raw.inventory.coins) || {}),
-        items: Array.isArray(raw.inventory && raw.inventory.items) ? raw.inventory.items.map(it => ({
-          name: it.name || '',
-          qty: Number(it.qty) || 1,
-          weight: Number(it.weight) || 0,
-          notes: it.notes || ''
-        })) : []
+        items: Array.isArray(raw.inventory && raw.inventory.items) ? raw.inventory.items.map(it => {
+          const item = {
+            name: it.name || '',
+            qty: Number(it.qty) || 1,
+            weight: Number(it.weight) || 0,
+            notes: it.notes || ''
+          };
+          if (it.autoSource) item.autoSource = it.autoSource;
+          if (it.autoArmorId) item.autoArmorId = it.autoArmorId;
+          return item;
+        }) : []
       }
     };
 
@@ -894,6 +974,8 @@ window.DND2024 = (function () {
       merged.meta.abilityBonus = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
     }
 
+    syncEquippedArmorToInventory(merged);
+
     return recomputeDerived(merged);
   }
 
@@ -909,6 +991,7 @@ window.DND2024 = (function () {
     ORIGIN_FEATS,
     WEAPON_MASTERIES,
     WEAPONS,
+    SHIELD_WEIGHT,
     ARMOR_GROUPS,
     ARMOR_TYPES,
     FULL_CASTER_SLOTS,
@@ -924,6 +1007,7 @@ window.DND2024 = (function () {
     calcACDetails,
     calcAutoAC,
     calcEffectiveAC,
+    syncEquippedArmorToInventory,
     calcSaveTotal,
     calcSkillTotal,
     calcAttackHitBonus,

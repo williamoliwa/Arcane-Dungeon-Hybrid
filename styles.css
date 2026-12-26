@@ -1599,11 +1599,31 @@ option.armor-opt-unprof {
   margin-top: 1px;
 }
 
-.col-inv-name { width: 42%; }
-.col-inv-qty { width: 13%; text-align: center; }
-.col-inv-wt { width: 13%; text-align: center; }
+.col-inv-name { width: 36%; }
+.col-inv-qty { width: 10%; text-align: center; }
+.col-inv-wt { width: 12%; text-align: center; }
 .col-inv-notes { width: auto; }
 .col-inv-del { width: 16px; }
+
+.inventory-table tr.is-equipped-gear {
+  background: #f8f3e6;
+}
+
+.inv-equipped-name {
+  font-weight: 700;
+}
+
+.inv-notes-input {
+  border: 1px solid var(--ink-hairline);
+  background: #fffdf8;
+  padding: 1px 4px;
+  border-radius: 2px;
+}
+
+.inv-notes-input:focus {
+  border-color: var(--ink);
+  background: #fff;
+}
 
 /* Page 2 Right Column: Bio, Notes & Sketch */
 .p2-bio-col {
@@ -2677,6 +2697,23 @@ option.armor-opt-unprof {
     gap: 6px;
   }
 
+  .m-row-card.is-equipped-gear {
+    border-left: 3px solid var(--ink);
+    background: #faf5e8;
+  }
+
+  .m-equipped-pill {
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 2px 5px;
+    border: 1px solid var(--ink-rule);
+    background: var(--paper-band);
+    color: var(--ink-muted);
+    flex-shrink: 0;
+  }
+
   .m-row-top {
     display: flex;
     align-items: center;
@@ -2997,6 +3034,16 @@ option.armor-opt-unprof {
   input::placeholder,
   textarea::placeholder {
     color: transparent !important;
+  }
+
+  .inventory-table tr.is-equipped-gear {
+    background: transparent !important;
+  }
+
+  .inv-notes-input {
+    border: none !important;
+    background: transparent !important;
+    padding: 1px 2px !important;
   }
 
   /* Clean dropdown arrows when printing */

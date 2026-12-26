@@ -681,12 +681,18 @@
     const rows = [];
 
     state.inventory.items.forEach((item, i) => {
+      const isEquipped = item.autoSource === 'equippedArmor' || item.autoSource === 'equippedShield';
+      const notesPlaceholder = item.autoSource === 'equippedArmor'
+        ? 'Armor notes...'
+        : item.autoSource === 'equippedShield'
+          ? 'Shield notes...'
+          : 'Add notes...';
       rows.push(`
-        <tr data-item-idx="${i}">
-          <td><input type="text" class="tbl-input" data-item-field="name" value="${escapeAttr(item.name)}" placeholder="Item name"></td>
+        <tr data-item-idx="${i}"${isEquipped ? ' class="is-equipped-gear"' : ''}>
+          <td><input type="text" class="tbl-input${isEquipped ? ' inv-equipped-name' : ''}" data-item-field="name" value="${escapeAttr(item.name)}" placeholder="Item name"></td>
           <td><input type="number" class="tbl-input text-center" data-item-field="qty" min="0" value="${escapeAttr(item.qty)}"></td>
           <td><input type="number" class="tbl-input text-center" data-item-field="weight" min="0" step="0.1" value="${escapeAttr(item.weight)}"></td>
-          <td><input type="text" class="tbl-input" data-item-field="notes" value="${escapeAttr(item.notes)}" placeholder="Notes"></td>
+          <td><input type="text" class="tbl-input inv-notes-input" data-item-field="notes" value="${escapeAttr(item.notes)}" placeholder="${notesPlaceholder}" aria-label="${escapeAttr(item.name || 'Item')} Notes"></td>
           <td class="no-print"><button type="button" class="row-del-btn" data-del-item="${i}" aria-label="Delete Item">&times;</button></td>
         </tr>
       `);
@@ -706,19 +712,28 @@
     if (state.inventory.items.length === 0) {
       mList.innerHTML = '<div class="m-empty-msg">No items listed. Tap + Add Item above.</div>';
     } else {
-      mList.innerHTML = state.inventory.items.map((item, i) => `
-        <div class="m-row-card" data-item-idx="${i}">
+      mList.innerHTML = state.inventory.items.map((item, i) => {
+        const isEquipped = item.autoSource === 'equippedArmor' || item.autoSource === 'equippedShield';
+        const notesPlaceholder = item.autoSource === 'equippedArmor'
+          ? 'Armor notes (e.g. +1, Mithral, fitted)...'
+          : item.autoSource === 'equippedShield'
+            ? 'Shield notes (e.g. +1, emblem)...'
+            : 'Notes';
+        return `
+        <div class="m-row-card${isEquipped ? ' is-equipped-gear' : ''}" data-item-idx="${i}">
           <div class="m-row-top">
             <input type="text" data-item-field="name" value="${escapeAttr(item.name)}" placeholder="Item Name">
+            ${isEquipped ? '<span class="m-equipped-pill">Equipped</span>' : ''}
             <button type="button" class="row-del-btn" data-del-item="${i}" aria-label="Delete">&times;</button>
           </div>
           <div class="m-row-grid">
             <input type="number" data-item-field="qty" min="0" value="${escapeAttr(item.qty)}" placeholder="Qty">
             <input type="number" data-item-field="weight" min="0" step="0.1" value="${escapeAttr(item.weight)}" placeholder="Weight (lb)">
           </div>
-          <input type="text" class="d-input" data-item-field="notes" value="${escapeAttr(item.notes)}" placeholder="Notes">
+          <input type="text" class="d-input" data-item-field="notes" value="${escapeAttr(item.notes)}" placeholder="${notesPlaceholder}">
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
   }
 
@@ -1547,6 +1562,10 @@
         } else {
           setByPath(state, path, target.value);
         }
+        if (path === 'combat.equippedArmor' || path === 'combat.shieldEquipped') {
+          D.syncEquippedArmorToInventory(state);
+          renderInventory();
+        }
         persistState();
         syncBoundInputs(target);
         updateDerivedUI();
@@ -1783,8 +1802,16 @@
       // Delete Inventory Item
       const delIt = target.closest('[data-del-item]');
       if (delIt) {
-        state.inventory.items.splice(Number(delIt.getAttribute('data-del-item')), 1);
+        const idx = Number(delIt.getAttribute('data-del-item'));
+        const removed = state.inventory.items[idx];
+        state.inventory.items.splice(idx, 1);
+        if (removed && removed.autoSource === 'equippedArmor') {
+          state.combat.equippedArmor = 'none';
+        } else if (removed && removed.autoSource === 'equippedShield') {
+          state.combat.shieldEquipped = false;
+        }
         persistState();
+        syncBoundInputs();
         renderInventory();
         updateDerivedUI();
         return;
