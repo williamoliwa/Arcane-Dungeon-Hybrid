@@ -150,12 +150,11 @@
         <div class="p1-col-center">
           <!-- Combat Vitals Strip -->
           <div class="combat-vitals-grid">
-            <div class="vital-box ac-box rule-box" title="Click override below or edit armor in drawer">
+            <div class="vital-box ac-box rule-box" id="p1-ac-box" title="Hover or click for AC calculation breakdown">
               <div class="vital-top-label">Armor Class</div>
               <div class="ac-main-value" data-calc="ac">10</div>
               <div class="ac-sub-row">
                 <span class="ac-auto-hint" data-calc="acSource">Unarmored</span>
-                <input type="text" inputmode="numeric" class="ac-override-inline no-print" data-bind="combat.acOverride" placeholder="Ovr" title="Manual AC Override (leave blank for auto)" aria-label="Manual AC Override">
               </div>
             </div>
 
@@ -168,12 +167,13 @@
               </div>
             </div>
 
-            <div class="vital-box rule-box">
+            <div class="vital-box rule-box speed-box">
               <div class="vital-top-label">Speed</div>
               <div class="speed-input-wrap">
                 <input type="number" class="sheet-input vital-input" data-bind="combat.speed" min="0" step="5" aria-label="Speed in feet">
                 <span class="unit-ft">ft</span>
               </div>
+              <div id="p1-speed-penalty" class="speed-penalty-flag" hidden></div>
             </div>
 
             <div class="vital-box inspiration-box rule-box">
@@ -182,6 +182,27 @@
                 <span class="inspiration-diamond"></span>
               </button>
             </div>
+          </div>
+
+          <!-- Armor Selector, Shield, Misc Bonus & 2024 Breakdown/Warnings -->
+          <div class="ac-armor-bar rule-box">
+            <div class="ac-controls-row no-print">
+              <select id="p1-armor-select" class="sheet-select ac-armor-select" data-bind="combat.equippedArmor" aria-label="Equipped Armor"></select>
+              <label class="ac-shield-check" id="p1-shield-label" title="Toggle Shield (+2 AC)">
+                <input type="checkbox" data-bind="combat.shieldEquipped">
+                <span>Shield (+2)</span>
+              </label>
+              <label class="ac-misc-wrap" title="Magic / Misc AC Bonus (+/-)">
+                <span>Misc</span>
+                <input type="number" class="mini-num-input ac-misc-input" data-bind="combat.acMiscBonus" placeholder="0" aria-label="Magic or Misc AC Bonus">
+              </label>
+            </div>
+            <div class="ac-print-row print-only">
+              <span class="ac-print-tag">Armor:</span>
+              <span class="ac-print-name" data-calc="acPrintSummary">Unarmored</span>
+            </div>
+            <div class="ac-formula-line no-print" id="p1-ac-formula" data-calc="acFormula">10 (Unarmored) + 0 (DEX) = 10</div>
+            <div class="ac-warnings-list" id="p1-ac-warnings" hidden></div>
           </div>
 
           <!-- Hit Points Box -->
@@ -569,9 +590,10 @@
       </div>
 
       <div class="m-vitals-row">
-        <div class="m-vital-tile">
+        <div class="m-vital-tile" id="m-ac-tile" title="Armor Class">
           <div class="m-vital-lbl">AC</div>
           <div class="m-vital-val" data-calc="ac">10</div>
+          <div class="m-vital-sub" data-calc="acSource">Unarmored</div>
         </div>
         <div class="m-vital-tile">
           <div class="m-vital-lbl">Init</div>
@@ -580,12 +602,15 @@
         <label class="m-vital-tile m-vital-editable">
           <div class="m-vital-lbl">Speed (ft)</div>
           <input type="number" class="m-vital-input" data-bind="combat.speed" min="0" step="5" aria-label="Speed">
+          <div id="m-speed-penalty" class="m-speed-penalty" hidden></div>
         </label>
         <div class="m-vital-tile">
           <div class="m-vital-lbl">Pass. Perc.</div>
           <div class="m-vital-val" data-calc="passivePerception">10</div>
         </div>
       </div>
+
+      <div id="m-stats-ac-warnings" class="m-ac-warnings-card" hidden></div>
 
       <div class="m-card">
         <div class="m-card-header">
@@ -684,25 +709,37 @@
       <div class="m-card">
         <div class="m-card-header">Armor &amp; Defenses</div>
         <div class="m-armor-summary">
-          <div>Effective AC: <strong data-calc="ac">10</strong> (<span data-calc="acSource">Unarmored</span>)</div>
+          <div>Effective AC: <strong data-calc="ac">10</strong></div>
+          <div class="m-ac-formula" data-calc="acFormula">10 (Unarmored) + 0 (DEX) = 10</div>
           <label class="m-id-field">
             <span>Equipped Armor</span>
-            <select id="m-armor-select" data-bind="combat.armorType"></select>
+            <select id="m-armor-select" data-bind="combat.equippedArmor"></select>
           </label>
-          <label class="m-shield-check">
-            <input type="checkbox" data-bind="combat.shield">
+          <label class="m-shield-check" id="m-shield-label">
+            <input type="checkbox" data-bind="combat.shieldEquipped">
             <span>Wielding Shield (+2 AC)</span>
           </label>
           <div class="m-hp-subgrid" style="padding:0;">
             <label class="m-inline-field">
+              <span>Magic/Misc AC</span>
+              <input type="number" data-bind="combat.acMiscBonus" placeholder="0">
+            </label>
+            <label class="m-inline-field">
               <span>AC Override</span>
               <input type="text" inputmode="numeric" data-bind="combat.acOverride" placeholder="Auto">
             </label>
+          </div>
+          <div class="m-hp-subgrid" style="padding:0;">
             <label class="m-inline-field">
               <span>Init Misc</span>
               <input type="number" data-bind="combat.initiativeBonus">
             </label>
+            <label class="m-inline-field">
+              <span>AC Notes</span>
+              <input type="text" data-bind="combat.acNotes" placeholder="e.g. +1 Shield">
+            </label>
           </div>
+          <div id="m-combat-ac-warnings" class="ac-warnings-list" hidden></div>
         </div>
       </div>
 
@@ -945,15 +982,28 @@
       <div class="d-panel" data-drawer-panel="combat">
         <div class="d-group">
           <label class="d-label">Equipped Armor (Auto AC: <strong data-calc="autoAC">10</strong>)</label>
-          <select id="d-armor-select" class="d-select" data-bind="combat.armorType"></select>
+          <select id="d-armor-select" class="d-select" data-bind="combat.equippedArmor"></select>
+          <div class="d-hint d-mt-xs" data-calc="acFormula">10 (Unarmored) + 0 (DEX) = 10</div>
+          <div id="d-ac-warnings" class="ac-warnings-list d-mt-xs" hidden></div>
         </div>
 
         <div class="d-row-2">
           <div class="d-group">
-            <label class="d-check-box">
-              <input type="checkbox" data-bind="combat.shield">
+            <label class="d-check-box" id="d-shield-label">
+              <input type="checkbox" data-bind="combat.shieldEquipped">
               <span>Wielding Shield (+2 AC)</span>
             </label>
+          </div>
+          <div class="d-group">
+            <label class="d-label">Magic / Misc AC Bonus</label>
+            <input type="number" class="d-input" data-bind="combat.acMiscBonus" placeholder="0">
+          </div>
+        </div>
+
+        <div class="d-row-2">
+          <div class="d-group">
+            <label class="d-label">AC Notes</label>
+            <input type="text" class="d-input" data-bind="combat.acNotes" placeholder="e.g., Defense Style, +1 Armor">
           </div>
           <div class="d-group">
             <label class="d-label">Manual AC Override</label>

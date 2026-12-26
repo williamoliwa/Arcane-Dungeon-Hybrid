@@ -606,6 +606,27 @@ input[type="number"] {
   letter-spacing: 0.04em;
 }
 
+.stealth-disadv-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 2px;
+  font-size: 7.5px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--accent-red);
+  border: 1px solid var(--accent-red);
+  background: #f9eeec;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.stealth-disadv-badge[hidden] {
+  display: none;
+}
+
 /* Skills Box fills remaining left column height */
 .skills-section {
   flex: 1;
@@ -634,13 +655,14 @@ input[type="number"] {
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: 4px 4px 4px;
-  min-height: 70px;
+  padding: 3.5px 4px 3.5px;
+  min-height: 64px;
   text-align: center;
 }
 
 .ac-box {
   border-width: 1.5px;
+  cursor: help;
 }
 
 .vital-top-label {
@@ -655,7 +677,7 @@ input[type="number"] {
 .ac-main-value,
 .vital-main-value {
   font-family: var(--font-serif);
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 700;
   line-height: 1.05;
 }
@@ -674,16 +696,172 @@ input[type="number"] {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 50px;
+  max-width: 100%;
 }
 
-.ac-override-inline {
-  width: 26px;
+/* Armor Selector Bar directly beneath Vitals */
+.ac-armor-bar {
+  padding: 3px 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5px;
+  flex-shrink: 0;
+}
+
+.ac-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ac-armor-select {
+  flex: 1;
+  min-width: 0;
+  font-size: 9.5px;
+  font-weight: 600;
+  padding: 1px 2px;
+  border-bottom: 1px solid var(--ink-rule);
+  cursor: pointer;
+}
+
+.ac-armor-select.is-unproficient,
+.d-select.is-unproficient,
+#m-armor-select.is-unproficient {
+  color: #888;
+  font-style: italic;
+}
+
+option.armor-opt-unprof {
+  color: #888;
+  font-style: italic;
+}
+
+.ac-shield-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  font-size: 8.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ac-shield-check input {
+  width: 11px;
+  height: 11px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.is-unprof-label {
+  color: #888;
+  font-style: italic;
+}
+
+.ac-misc-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   font-size: 8px;
-  text-align: center;
-  border: 1px solid var(--ink-rule);
-  background: var(--paper-band);
-  padding: 0 1px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ac-misc-input {
+  width: 26px;
+}
+
+.ac-formula-line {
+  font-size: 7.5px;
+  color: var(--ink-muted);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-top: 1px dotted var(--ink-hairline);
+  padding-top: 2px;
+}
+
+.ac-formula-line.is-expanded {
+  white-space: normal;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.ac-warnings-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding-top: 1px;
+}
+
+.ac-warnings-list[hidden] {
+  display: none;
+}
+
+.ac-warning-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  font-size: 7.5px;
+  line-height: 1.2;
+  padding: 1.5px 4px;
+  border: 1px solid var(--accent-red);
+  background: #f9eeec;
+  color: var(--accent-red);
+  border-radius: 2px;
+}
+
+.ac-warning-badge strong {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.ac-warning-badge.is-stealth {
+  border-color: #7c5815;
+  background: #faf3e1;
+  color: #6b4a0f;
+}
+
+.print-only {
+  display: none;
+}
+
+.ac-print-row {
+  align-items: baseline;
+  gap: 4px;
+  font-size: 8.5px;
+}
+
+.ac-print-tag {
+  font-family: var(--font-serif);
+  font-size: 7.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--ink-muted);
+}
+
+.ac-print-name {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.speed-penalty-flag {
+  font-size: 7px;
+  font-weight: 700;
+  color: var(--accent-red);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.speed-penalty-flag[hidden] {
+  display: none;
 }
 
 .vital-sub-inline {
@@ -708,7 +886,7 @@ input[type="number"] {
   align-items: baseline;
   justify-content: center;
   gap: 2px;
-  margin-bottom: 6px;
+  margin-bottom: 1px;
 }
 
 .vital-input {
@@ -957,7 +1135,7 @@ input[type="number"] {
 }
 
 .combat-notes-section {
-  height: 1.25in;
+  height: 1.05in;
   flex-shrink: 0;
 }
 
@@ -2295,6 +2473,59 @@ input[type="number"] {
     font-family: var(--font-sans);
   }
 
+  .m-vital-sub {
+    font-size: 9px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 1px;
+  }
+
+  .m-speed-penalty {
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--accent-red);
+    margin-top: 1px;
+  }
+
+  .m-speed-penalty[hidden] {
+    display: none;
+  }
+
+  .m-ac-warnings-card {
+    border: 1px solid var(--accent-red);
+    background: #f9eeec;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .m-ac-warnings-card[hidden] {
+    display: none;
+  }
+
+  .m-ac-formula {
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    background: var(--paper-band);
+    border: 1px solid var(--ink-hairline);
+    padding: 4px 7px;
+  }
+
+  .m-card .ac-warning-badge,
+  .m-ac-warnings-card .ac-warning-badge {
+    font-size: 11px;
+    padding: 3px 6px;
+  }
+
+  .m-skills-list .stealth-disadv-badge {
+    min-width: 18px;
+    height: 18px;
+    font-size: 10px;
+  }
+
   .m-abilities-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -2708,10 +2939,24 @@ input[type="number"] {
   .portrait-controls,
   .ac-override-inline,
   .vital-sub-inline,
+  .ac-controls-row,
+  .ac-formula-line,
   .col-atk-del,
   .col-sp-del,
   .col-inv-del {
     display: none !important;
+  }
+
+  .print-only {
+    display: flex !important;
+  }
+
+  .ac-armor-bar {
+    padding: 2px 5px;
+  }
+
+  .ac-warnings-list {
+    padding-top: 1px;
   }
 
   #desktop-sheet {

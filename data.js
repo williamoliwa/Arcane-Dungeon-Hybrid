@@ -328,23 +328,34 @@ window.DND2024 = (function () {
     { name: 'Unarmed Strike', ability: 'str', damage: '1', damageType: 'Bludgeoning', mastery: '', notes: 'Damage, Grapple, or Shove' }
   ];
 
+  const ARMOR_GROUPS = [
+    { key: 'unarmored', label: 'Unarmored' },
+    { key: 'light', label: 'Light Armor' },
+    { key: 'medium', label: 'Medium Armor' },
+    { key: 'heavy', label: 'Heavy Armor' }
+  ];
+
   const ARMOR_TYPES = [
-    { id: 'none', name: 'Unarmored (10 + DEX)', category: 'unarmored', base: 10, dexCap: null },
-    { id: 'unarmored_barb', name: 'Unarmored Defense — Barbarian (10 + DEX + CON)', category: 'unarmored_con', base: 10, dexCap: null },
-    { id: 'unarmored_monk', name: 'Unarmored Defense — Monk (10 + DEX + WIS)', category: 'unarmored_wis', base: 10, dexCap: null },
-    { id: 'mage_armor', name: 'Mage Armor (13 + DEX)', category: 'light', base: 13, dexCap: null },
-    { id: 'padded', name: 'Padded (Light, 11 + DEX)', category: 'light', base: 11, dexCap: null },
-    { id: 'leather', name: 'Leather (Light, 11 + DEX)', category: 'light', base: 11, dexCap: null },
-    { id: 'studded_leather', name: 'Studded Leather (Light, 12 + DEX)', category: 'light', base: 12, dexCap: null },
-    { id: 'hide', name: 'Hide (Medium, 12 + DEX max 2)', category: 'medium', base: 12, dexCap: 2 },
-    { id: 'chain_shirt', name: 'Chain Shirt (Medium, 13 + DEX max 2)', category: 'medium', base: 13, dexCap: 2 },
-    { id: 'scale_mail', name: 'Scale Mail (Medium, 14 + DEX max 2)', category: 'medium', base: 14, dexCap: 2 },
-    { id: 'breastplate', name: 'Breastplate (Medium, 14 + DEX max 2)', category: 'medium', base: 14, dexCap: 2 },
-    { id: 'half_plate', name: 'Half Plate (Medium, 15 + DEX max 2)', category: 'medium', base: 15, dexCap: 2 },
-    { id: 'ring_mail', name: 'Ring Mail (Heavy, 14)', category: 'heavy', base: 14, dexCap: 0 },
-    { id: 'chain_mail', name: 'Chain Mail (Heavy, 16)', category: 'heavy', base: 16, dexCap: 0 },
-    { id: 'splint', name: 'Splint (Heavy, 17)', category: 'heavy', base: 17, dexCap: 0 },
-    { id: 'plate', name: 'Plate (Heavy, 18)', category: 'heavy', base: 18, dexCap: 0 }
+    // Unarmored
+    { id: 'none', name: 'Unarmored (10 + DEX)', shortName: 'Unarmored', group: 'unarmored', category: 'unarmored', base: 10, dexCap: null, strReq: 0, stealthDisadv: false, profReq: null, classReq: null },
+    { id: 'unarmored_barb', name: 'Unarmored Defense – Barbarian (10 + DEX + CON)', shortName: 'Unarmored Defense (Barbarian)', group: 'unarmored', category: 'unarmored_con', base: 10, dexCap: null, strReq: 0, stealthDisadv: false, profReq: null, classReq: 'Barbarian' },
+    { id: 'unarmored_monk', name: 'Unarmored Defense – Monk (10 + DEX + WIS)', shortName: 'Unarmored Defense (Monk)', group: 'unarmored', category: 'unarmored_wis', base: 10, dexCap: null, strReq: 0, stealthDisadv: false, profReq: null, classReq: 'Monk' },
+    { id: 'mage_armor', name: 'Mage Armor / Draconic Resilience (13 + DEX)', shortName: 'Mage Armor / Draconic', group: 'unarmored', category: 'unarmored_mage', base: 13, dexCap: null, strReq: 0, stealthDisadv: false, profReq: null, classReq: null },
+    // Light Armor
+    { id: 'padded', name: 'Padded (11 + DEX, Stealth Disadv.)', shortName: 'Padded', group: 'light', category: 'light', base: 11, dexCap: null, strReq: 0, stealthDisadv: true, profReq: 'light', classReq: null },
+    { id: 'leather', name: 'Leather (11 + DEX)', shortName: 'Leather', group: 'light', category: 'light', base: 11, dexCap: null, strReq: 0, stealthDisadv: false, profReq: 'light', classReq: null },
+    { id: 'studded_leather', name: 'Studded Leather (12 + DEX)', shortName: 'Studded Leather', group: 'light', category: 'light', base: 12, dexCap: null, strReq: 0, stealthDisadv: false, profReq: 'light', classReq: null },
+    // Medium Armor
+    { id: 'hide', name: 'Hide (12 + DEX max 2)', shortName: 'Hide', group: 'medium', category: 'medium', base: 12, dexCap: 2, strReq: 0, stealthDisadv: false, profReq: 'medium', classReq: null },
+    { id: 'chain_shirt', name: 'Chain Shirt (13 + DEX max 2)', shortName: 'Chain Shirt', group: 'medium', category: 'medium', base: 13, dexCap: 2, strReq: 0, stealthDisadv: false, profReq: 'medium', classReq: null },
+    { id: 'scale_mail', name: 'Scale Mail (14 + DEX max 2, Stealth Disadv.)', shortName: 'Scale Mail', group: 'medium', category: 'medium', base: 14, dexCap: 2, strReq: 0, stealthDisadv: true, profReq: 'medium', classReq: null },
+    { id: 'breastplate', name: 'Breastplate (14 + DEX max 2)', shortName: 'Breastplate', group: 'medium', category: 'medium', base: 14, dexCap: 2, strReq: 0, stealthDisadv: false, profReq: 'medium', classReq: null },
+    { id: 'half_plate', name: 'Half Plate (15 + DEX max 2, Stealth Disadv.)', shortName: 'Half Plate', group: 'medium', category: 'medium', base: 15, dexCap: 2, strReq: 0, stealthDisadv: true, profReq: 'medium', classReq: null },
+    // Heavy Armor
+    { id: 'ring_mail', name: 'Ring Mail (14, Stealth Disadv.)', shortName: 'Ring Mail', group: 'heavy', category: 'heavy', base: 14, dexCap: 0, strReq: 0, stealthDisadv: true, profReq: 'heavy', classReq: null },
+    { id: 'chain_mail', name: 'Chain Mail (16, STR 13, Stealth Disadv.)', shortName: 'Chain Mail', group: 'heavy', category: 'heavy', base: 16, dexCap: 0, strReq: 13, stealthDisadv: true, profReq: 'heavy', classReq: null },
+    { id: 'splint', name: 'Splint (17, STR 15, Stealth Disadv.)', shortName: 'Splint', group: 'heavy', category: 'heavy', base: 17, dexCap: 0, strReq: 15, stealthDisadv: true, profReq: 'heavy', classReq: null },
+    { id: 'plate', name: 'Plate (18, STR 15, Stealth Disadv.)', shortName: 'Plate', group: 'heavy', category: 'heavy', base: 18, dexCap: 0, strReq: 15, stealthDisadv: true, profReq: 'heavy', classReq: null }
   ];
 
   // 2024 PHB Spell Slot Progression
@@ -404,36 +415,229 @@ window.DND2024 = (function () {
     return Math.ceil(lvl / 4) + 1;
   }
 
-  function calcAutoAC(char) {
-    const armorId = char.combat.armorType || 'none';
-    const armor = ARMOR_TYPES.find(a => a.id === armorId) || ARMOR_TYPES[0];
+  function getArmorDef(armorId) {
+    return ARMOR_TYPES.find(a => a.id === armorId) || ARMOR_TYPES[0];
+  }
+
+  function getArmorProficiencies(char) {
+    const profs = { light: false, medium: false, heavy: false, shields: false };
+    const clsName = (char.identity && char.identity.class) || '';
+    const subName = (char.identity && char.identity.subclass) || '';
+    const clsDef = CLASSES[clsName];
+    const rawProf = (char.proficiencies && char.proficiencies.armor) || '';
+    // Use explicit Armor Training field; fall back to 2024 class starting training if blank
+    const profText = (rawProf.trim() ? rawProf : (clsDef ? clsDef.armorProf : '')).toLowerCase();
+
+    if (/\ball\b/.test(profText)) {
+      profs.light = true;
+      profs.medium = true;
+      profs.heavy = true;
+    }
+    if (/\blight\b/.test(profText)) profs.light = true;
+    if (/\bmedium\b/.test(profText)) profs.medium = true;
+    if (/\bheavy\b/.test(profText)) profs.heavy = true;
+    if (/\bshields?\b/.test(profText)) profs.shields = true;
+
+    // Check 2024 class/order features, subclasses, and armor feats
+    const featuresBlob = [
+      (char.features && char.features.classFeatures) || '',
+      (char.features && char.features.originFeats) || '',
+      (char.features && char.features.generalFeats) || '',
+      (char.features && char.features.invocations) || '',
+      subName
+    ].join(' \n ').toLowerCase();
+
+    const clsLower = clsName.toLowerCase();
+    // Cleric Divine Order: Protector grants Heavy Armor
+    if ((clsLower.includes('cleric') && /\bprotector\b/.test(featuresBlob)) || /divine\s+order[^.\n]*protector/.test(featuresBlob)) {
+      profs.heavy = true;
+    }
+    // Druid Primal Order: Warden grants Medium Armor
+    if ((clsLower.includes('druid') && /\bwarden\b/.test(featuresBlob)) || /primal\s+order[^.\n]*warden/.test(featuresBlob)) {
+      profs.medium = true;
+    }
+    // Bard College of Valor grants Medium Armor & Shields
+    if (clsLower.includes('bard') && /\bvalor\b/.test(subName.toLowerCase())) {
+      profs.medium = true;
+      profs.shields = true;
+    }
+    // 2024 Armor Feats
+    if (/lightly\s+armored/.test(featuresBlob)) {
+      profs.light = true;
+      profs.shields = true;
+    }
+    if (/moderately\s+armored/.test(featuresBlob)) {
+      profs.medium = true;
+    }
+    if (/heavily\s+armored/.test(featuresBlob)) {
+      profs.heavy = true;
+    }
+
+    return profs;
+  }
+
+  function getArmorEligibility(char, armor) {
+    const profs = getArmorProficiencies(char);
+    const clsLower = ((char.identity && char.identity.class) || '').toLowerCase();
+
+    let proficient = true;
+    let classMatch = true;
+    let tag = '';
+
+    if (armor.profReq) {
+      proficient = !!profs[armor.profReq];
+      if (!proficient) tag = 'Not Proficient';
+    }
+    if (armor.classReq) {
+      classMatch = clsLower.includes(armor.classReq.toLowerCase());
+      if (!classMatch) tag = `${armor.classReq} Only`;
+    }
+
+    return {
+      proficient,
+      classMatch,
+      greyedOut: !proficient || !classMatch,
+      tag
+    };
+  }
+
+  function formatSignedTerm(val, label) {
+    const n = Number(val) || 0;
+    return n >= 0 ? `+ ${n} (${label})` : `- ${Math.abs(n)} (${label})`;
+  }
+
+  function calcACDetails(char) {
+    const combat = char.combat || {};
+    const armorId = combat.equippedArmor || combat.armorType || 'none';
+    const armor = getArmorDef(armorId);
+    const shieldEquipped = !!(combat.shieldEquipped ?? combat.shield);
+    const miscBonus = Number(combat.acMiscBonus) || 0;
+
     const dexMod = calcModifier(char.abilities.dex);
     const conMod = calcModifier(char.abilities.con);
     const wisMod = calcModifier(char.abilities.wis);
-    let ac = armor.base;
+    const strScore = Number(char.abilities.str) || 10;
+
+    let autoAC = armor.base;
+    const parts = [`${armor.base} (${armor.shortName})`];
 
     if (armor.category === 'unarmored_con') {
-      ac = 10 + dexMod + conMod;
+      autoAC = 10 + dexMod + conMod;
+      parts.push(formatSignedTerm(dexMod, 'DEX'));
+      parts.push(formatSignedTerm(conMod, 'CON'));
     } else if (armor.category === 'unarmored_wis') {
-      ac = 10 + dexMod + wisMod;
+      autoAC = 10 + dexMod + wisMod;
+      parts.push(formatSignedTerm(dexMod, 'DEX'));
+      parts.push(formatSignedTerm(wisMod, 'WIS'));
     } else if (armor.dexCap === null) {
-      ac += dexMod;
+      // Unarmored, Mage Armor, and Light Armor: full DEX mod (positive or negative)
+      autoAC = armor.base + dexMod;
+      parts.push(formatSignedTerm(dexMod, 'DEX'));
     } else if (armor.dexCap > 0) {
-      ac += Math.min(dexMod, armor.dexCap);
+      // Medium Armor: capped at +2, negative DEX still subtracts
+      const appliedDex = Math.min(dexMod, armor.dexCap);
+      autoAC = armor.base + appliedDex;
+      const dexLbl = dexMod > armor.dexCap ? `DEX, max ${armor.dexCap}` : 'DEX';
+      parts.push(formatSignedTerm(appliedDex, dexLbl));
+    }
+    // Heavy Armor (dexCap === 0): DEX mod ignored (neither positive nor negative)
+
+    const monkShieldConflict = shieldEquipped && armor.category === 'unarmored_wis';
+    if (shieldEquipped && !monkShieldConflict) {
+      autoAC += 2;
+      parts.push('+ 2 (Shield)');
     }
 
-    if (char.combat.shield && armor.category !== 'unarmored_wis') {
-      ac += 2;
+    if (miscBonus !== 0) {
+      autoAC += miscBonus;
+      parts.push(formatSignedTerm(miscBonus, 'Misc'));
     }
-    return ac;
+
+    const ov = combat.acOverride;
+    const isOverride = ov !== '' && ov !== null && ov !== undefined && !Number.isNaN(Number(ov));
+    const effectiveAC = isOverride ? Number(ov) : autoAC;
+
+    const autoFormula = `${parts.join(' ')} = ${autoAC}`;
+    const formula = isOverride ? `Override: ${effectiveAC} (Auto: ${autoFormula})` : autoFormula;
+
+    // Proficiency & 2024 Penalties
+    const profs = getArmorProficiencies(char);
+    const elig = getArmorEligibility(char, armor);
+    const notProficientArmor = !elig.proficient;
+    const notProficientShield = shieldEquipped && !profs.shields;
+    const notProficient = notProficientArmor || notProficientShield;
+    const strLow = armor.strReq > 0 && strScore < armor.strReq;
+    const stealthDisadv = !!armor.stealthDisadv;
+    const speedPenalty = strLow ? 10 : 0;
+
+    const warnings = [];
+    if (notProficient) {
+      const which = notProficientArmor && notProficientShield
+        ? 'Armor & Shield'
+        : (notProficientArmor ? armor.shortName : 'Shield');
+      warnings.push({
+        type: 'not-proficient',
+        badge: `Not Proficient (${which})`,
+        detail: 'Disadvantage on D20 Tests using STR/DEX; cannot cast spells.'
+      });
+    }
+    if (strLow) {
+      warnings.push({
+        type: 'str-req',
+        badge: `STR < ${armor.strReq}`,
+        detail: 'Speed reduced by 10 ft'
+      });
+    }
+    if (stealthDisadv) {
+      warnings.push({
+        type: 'stealth',
+        badge: 'Stealth Disadv.',
+        detail: 'Disadvantage on Stealth checks'
+      });
+    }
+    if (monkShieldConflict) {
+      warnings.push({
+        type: 'monk-shield',
+        badge: 'Monk + Shield',
+        detail: 'Monk Unarmored Defense requires no Shield (+2 not applied).'
+      });
+    }
+
+    const printParts = [armor.shortName];
+    if (shieldEquipped && !monkShieldConflict) printParts.push('Shield');
+    if (miscBonus !== 0) printParts.push(`${formatMod(miscBonus)} Misc`);
+
+    return {
+      ac: effectiveAC,
+      autoAC,
+      isOverride,
+      armor,
+      shieldEquipped,
+      miscBonus,
+      formula,
+      printLabel: printParts.join(' + '),
+      profs,
+      eligibility: elig,
+      penalties: {
+        notProficientArmor,
+        notProficientShield,
+        notProficient,
+        strLow,
+        strReq: armor.strReq,
+        stealthDisadv,
+        monkShieldConflict,
+        speedPenalty,
+        warnings
+      }
+    };
+  }
+
+  function calcAutoAC(char) {
+    return calcACDetails(char).autoAC;
   }
 
   function calcEffectiveAC(char) {
-    const ov = char.combat.acOverride;
-    if (ov !== '' && ov !== null && ov !== undefined && !Number.isNaN(Number(ov))) {
-      return Number(ov);
-    }
-    return calcAutoAC(char);
+    return calcACDetails(char).ac;
   }
 
   function calcSaveTotal(char, abilityKey) {
@@ -529,8 +733,10 @@ window.DND2024 = (function () {
       combat: {
         ac: 10,
         acOverride: '',
-        armorType: 'none',
-        shield: false,
+        equippedArmor: 'none',
+        shieldEquipped: false,
+        acMiscBonus: 0,
+        acNotes: '',
         initiative: 0,
         initiativeBonus: 0,
         speed: 30,
@@ -601,14 +807,23 @@ window.DND2024 = (function () {
     const def = createDefaultCharacter();
     if (!raw || typeof raw !== 'object') return def;
 
+    const rawCombat = raw.combat || {};
+    const mergedCombat = Object.assign({}, def.combat, rawCombat, {
+      equippedArmor: rawCombat.equippedArmor ?? rawCombat.armorType ?? 'none',
+      shieldEquipped: Boolean(rawCombat.shieldEquipped ?? rawCombat.shield ?? false),
+      acMiscBonus: Number(rawCombat.acMiscBonus) || 0,
+      acNotes: String(rawCombat.acNotes || ''),
+      hp: Object.assign({}, def.combat.hp, rawCombat.hp || {}),
+      deathSaves: Object.assign({}, def.combat.deathSaves, rawCombat.deathSaves || {})
+    });
+    delete mergedCombat.armorType;
+    delete mergedCombat.shield;
+
     const merged = {
       meta: Object.assign({}, def.meta, raw.meta || {}),
       identity: Object.assign({}, def.identity, raw.identity || {}),
       abilities: Object.assign({}, def.abilities, raw.abilities || {}),
-      combat: Object.assign({}, def.combat, raw.combat || {}, {
-        hp: Object.assign({}, def.combat.hp, (raw.combat && raw.combat.hp) || {}),
-        deathSaves: Object.assign({}, def.combat.deathSaves, (raw.combat && raw.combat.deathSaves) || {})
-      }),
+      combat: mergedCombat,
       proficiencies: {
         savingThrows: Object.assign({}, def.proficiencies.savingThrows, (raw.proficiencies && raw.proficiencies.savingThrows) || {}),
         skills: Object.assign({}, def.proficiencies.skills, (raw.proficiencies && raw.proficiencies.skills) || {}),
@@ -694,6 +909,7 @@ window.DND2024 = (function () {
     ORIGIN_FEATS,
     WEAPON_MASTERIES,
     WEAPONS,
+    ARMOR_GROUPS,
     ARMOR_TYPES,
     FULL_CASTER_SLOTS,
     HALF_CASTER_SLOTS,
@@ -702,6 +918,10 @@ window.DND2024 = (function () {
     calcModifier,
     formatMod,
     calcProficiencyBonus,
+    getArmorDef,
+    getArmorProficiencies,
+    getArmorEligibility,
+    calcACDetails,
     calcAutoAC,
     calcEffectiveAC,
     calcSaveTotal,

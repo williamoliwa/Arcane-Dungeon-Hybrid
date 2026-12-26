@@ -13,6 +13,7 @@
   let state = loadFromStorage();
   let toastTimer = null;
   let saveTimer = null;
+  let lastArmorSelectSig = '';
 
   // --- Utility Helpers ---
 
@@ -100,18 +101,135 @@
     });
   }
 
-  function getArmorShortSource() {
-    const ov = state.combat.acOverride;
-    if (ov !== '' && ov !== null && ov !== undefined && !Number.isNaN(Number(ov))) {
-      return 'Override';
-    }
-    const armor = D.ARMOR_TYPES.find(a => a.id === state.combat.armorType) || D.ARMOR_TYPES[0];
-    let label = armor.name.split('(')[0].trim();
+  function getArmorShortSource(acInfo) {
+    const info = acInfo || D.calcACDetails(state);
+    if (info.isOverride) return 'Override';
+    let label = info.armor.shortName;
     if (label.startsWith('Unarmored Defense')) label = 'Unarmored Def';
-    if (state.combat.shield && armor.category !== 'unarmored_wis') {
+    if (label.startsWith('Mage Armor')) label = 'Mage Armor';
+    if (info.shieldEquipped && !info.penalties.monkShieldConflict) {
       label += ' + Shd';
     }
     return label;
+  }
+
+  function renderArmorDropdowns() {
+    const profs = D.getArmorProficiencies(state);
+    const clsLower = ((state.identity && state.identity.class) || '').toLowerCase();
+    const sig = `${profs.light}|${profs.medium}|${profs.heavy}|${profs.shields}|${clsLower}`;
+    const armorId = state.combat.equippedArmor || 'none';
+    const selectedArmor = D.getArmorDef(armorId);
+    const selectedElig = D.getArmorEligibility(state, selectedArmor);
+
+    const selects = [
+      { id: 'p1-armor-select', compact: true },
+      { id: 'm-armor-select', compact: false },
+      { id: 'd-armor-select', compact: false }
+    ];
+
+    if (sig !== lastArmorSelectSig) {
+      lastArmorSelectSig = sig;
+      selects.forEach(({ id, compact }) => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const groupsHtml = D.ARMOR_GROUPS.map(grp => {
+          const optsHtml = D.ARMOR_TYPES
+            .filter(a => a.group === grp.key)
+            .map(a => {
+              const elig = D.getArmorEligibility(state, a);
+              const baseLabel = compact ? a.name : a.name;
+              const fullLabel = elig.tag ? `${baseLabel} — ${elig.tag}` : baseLabel;
+              const unprofAttrs = elig.greyedOut
+                ? ' class="armor-opt-unprof" style="color:#888;font-style:italic;"'
+                : '';
+              return `<option value="${a.id}"${unprofAttrs}>${escapeAttr(fullLabel)}</option>`;
+            })
+            .join('');
+          return `<optgroup label="${escapeAttr(grp.label)}">${optsHtml}</optgroup>`;
+        }).join('');
+        sel.innerHTML = groupsHtml;
+      });
+    }
+
+    selects.forEach(({ id }) => {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      if (sel.value !== armorId) sel.value = armorId;
+      sel.classList.toggle('is-unproficient', selectedElig.greyedOut);
+    });
+
+    // Grey out Shield checkbox labels when character lacks Shield proficiency (still clickable!)
+    const shieldNotProf = !profs.shields;
+    ['p1-shield-label', 'm-shield-label', 'd-shield-label'].forEach(lblId => {
+      const lbl = document.getElementById(lblId);
+      if (!lbl) return;
+      lbl.classList.toggle('is-unprof-label', shieldNotProf);
+      const span = lbl.querySelector('span');
+      if (span) {
+        if (lblId === 'p1-shield-label') {
+          span.textContent = shieldNotProf ? 'Shield (+2) · NP' : 'Shield (+2)';
+        } else {
+          span.textContent = shieldNotProf ? 'Wielding Shield (+2 AC) — Not Proficient' : 'Wielding Shield (+2 AC)';
+        }
+      }
+      lbl.title = shieldNotProf
+        ? 'Not proficient with Shields (Disadvantage on STR/DEX D20 Tests; cannot cast spells)'
+        : 'Toggle Shield (+2 AC)';
+    });
+  }
+
+  function renderACWarningsAndSpeed(acInfo) {
+    const warnings = acInfo.penalties.warnings || [];
+    const badgesHtml = warnings.map(w => {
+      const cls = w.type === 'stealth' ? 'ac-warning-badge is-stealth' : 'ac-warning-badge';
+      return `<span class="${cls}" title="${escapeAttr(w.detail)}"><strong>${escapeAttr(w.badge)}:</strong> ${escapeAttr(w.detail)}</span>`;
+    }).join('');
+
+    ['p1-ac-warnings', 'm-stats-ac-warnings', 'm-combat-ac-warnings', 'd-ac-warnings'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (warnings.length === 0) {
+        el.innerHTML = '';
+        el.hidden = true;
+      } else {
+        el.innerHTML = badgesHtml;
+        el.hidden = false;
+      }
+    });
+
+    // Speed penalty flag when STR < Heavy Armor requirement
+    const baseSpeed = Number(state.combat.speed) || 0;
+    const effSpeed = Math.max(0, baseSpeed - acInfo.penalties.speedPenalty);
+    const p1SpdFlag = document.getElementById('p1-speed-penalty');
+    const mSpdFlag = document.getElementById('m-speed-penalty');
+    if (acInfo.penalties.strLow) {
+      if (p1SpdFlag) {
+        p1SpdFlag.textContent = `Eff: ${effSpeed} ft (−10 STR)`;
+        p1SpdFlag.title = `${acInfo.armor.shortName} requires STR ${acInfo.penalties.strReq}: Speed reduced by 10 ft`;
+        p1SpdFlag.hidden = false;
+      }
+      if (mSpdFlag) {
+        mSpdFlag.textContent = `Eff: ${effSpeed} (−10 STR)`;
+        mSpdFlag.hidden = false;
+      }
+    } else {
+      if (p1SpdFlag) { p1SpdFlag.textContent = ''; p1SpdFlag.hidden = true; }
+      if (mSpdFlag) { mSpdFlag.textContent = ''; mSpdFlag.hidden = true; }
+    }
+
+    // Stealth Disadvantage 'D' badge next to Stealth in Skills list
+    document.querySelectorAll('[data-stealth-badge]').forEach(badge => {
+      badge.hidden = !acInfo.penalties.stealthDisadv;
+    });
+
+    // Hover tooltip on AC boxes
+    const tooltipText = state.combat.acNotes
+      ? `${acInfo.formula} · Notes: ${state.combat.acNotes}`
+      : acInfo.formula;
+    const p1AcBox = document.getElementById('p1-ac-box');
+    if (p1AcBox) p1AcBox.title = tooltipText;
+    const mAcTile = document.getElementById('m-ac-tile');
+    if (mAcTile) mAcTile.title = tooltipText;
   }
 
   function calcTotalWeight() {
@@ -133,7 +251,11 @@
   function updateDerivedUI() {
     D.recomputeDerived(state);
     const pb = state.combat.proficiencyBonus;
-    const autoAC = D.calcAutoAC(state);
+    const acInfo = D.calcACDetails(state);
+    const autoAC = acInfo.autoAC;
+    const acFormulaDisp = state.combat.acNotes
+      ? `${acInfo.formula} · ${state.combat.acNotes}`
+      : acInfo.formula;
     const passivePerc = 10 + D.calcSkillTotal(state, 'perception');
     const spellDC = state.spells.saveDC != null ? String(state.spells.saveDC) : '—';
     const spellAtk = state.spells.attackBonus != null ? D.formatMod(state.spells.attackBonus) : '—';
@@ -149,9 +271,11 @@
     const calcMap = {
       proficiencyBonus: D.formatMod(pb),
       passivePerception: String(passivePerc),
-      ac: String(state.combat.ac),
+      ac: String(acInfo.ac),
       autoAC: String(autoAC),
-      acSource: getArmorShortSource(),
+      acSource: getArmorShortSource(acInfo),
+      acFormula: acFormulaDisp,
+      acPrintSummary: acInfo.printLabel,
       initiative: D.formatMod(state.combat.initiative),
       speed: String(state.combat.speed ?? 30),
       hpCurrent: String(state.combat.hp.current ?? 0),
@@ -261,6 +385,10 @@
       });
     });
 
+    // Update Armor dropdown proficiency grey-outs, warnings, Speed penalty & Stealth badge
+    renderArmorDropdowns();
+    renderACWarningsAndSpeed(acInfo);
+
     // Update Portrait & Sketch images
     updateMediaDisplays();
     // Sync drawer preset selectors if matching
@@ -343,6 +471,7 @@
         <span class="prof-pip"></span>
         <span class="prof-bonus-val">+0</span>
         <span class="prof-name">${s.label}</span>
+        ${s.key === 'stealth' ? '<span class="stealth-disadv-badge" data-stealth-badge hidden title="Disadvantage on Stealth checks from equipped armor">D</span>' : ''}
         <span class="skill-abil">${s.ability}</span>
       </div>
     `).join('');
@@ -354,9 +483,9 @@
   // --- Dynamic List Renderers (Attacks, Spell Slots, Spells, Inventory) ---
 
   function renderAttacks() {
-    // Desktop Table (min 10 visible rows so printed sheet has clean lined blank rows)
+    // Desktop Table (min 8 visible rows so printed sheet has clean lined blank rows and fits Page 1)
     const tbody = document.getElementById('p1-attacks-body');
-    const minRows = 10;
+    const minRows = 8;
     const rowsHtml = [];
 
     state.attacks.forEach((atk, i) => {
@@ -748,11 +877,9 @@
     const mAlign = document.getElementById('m-alignment-select');
     if (mAlign) mAlign.innerHTML = '<option value="">— Select —</option>' + alignOpts + '<option value="__custom__">Custom…</option>';
 
-    // Armor (Drawer & Mobile Combat tab)
-    const armorOptionsHtml = D.ARMOR_TYPES.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
-    document.getElementById('d-armor-select').innerHTML = armorOptionsHtml;
-    const mArmorSel = document.getElementById('m-armor-select');
-    if (mArmorSel) mArmorSel.innerHTML = armorOptionsHtml;
+    // Armor dropdowns (Desktop Page 1, Mobile Combat tab, Drawer) — grouped & proficiency-aware
+    lastArmorSelectSig = '';
+    renderArmorDropdowns();
 
     // Inline Datalists for Desktop free-entry inputs
     const dlClasses = document.getElementById('datalist-classes');
@@ -1406,6 +1533,17 @@
       if (path) {
         if (target.type === 'checkbox') {
           setByPath(state, path, target.checked);
+        } else if (target.type === 'number') {
+          if (path === 'identity.level') {
+            setLevel(target.value, target);
+            return;
+          }
+          let numVal = target.value === '' ? 0 : Number(target.value);
+          if (Number.isNaN(numVal)) numVal = 0;
+          if (path.startsWith('abilities.')) {
+            numVal = Math.max(1, Math.min(30, Math.round(numVal) || 10));
+          }
+          setByPath(state, path, numVal);
         } else {
           setByPath(state, path, target.value);
         }
@@ -1793,6 +1931,19 @@
         }
         persistState();
         renderSpellSlots();
+        return;
+      }
+
+      // Click AC box on Desktop Page 1 to expand/collapse formula breakdown
+      if (target.closest('#p1-ac-box')) {
+        const formulaEl = document.getElementById('p1-ac-formula');
+        if (formulaEl) formulaEl.classList.toggle('is-expanded');
+        return;
+      }
+
+      // Click AC tile on Mobile Stats tab to jump to Combat tab armor controls
+      if (target.closest('#m-ac-tile')) {
+        switchMobileTab('combat');
         return;
       }
 
