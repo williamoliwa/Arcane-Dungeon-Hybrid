@@ -164,10 +164,14 @@
       }
     });
 
-    // XP / Milestone caption
+    // XP / Milestone caption (Desktop & Mobile)
     const xpCap = document.getElementById('p1-xp-caption');
     if (xpCap) {
       xpCap.textContent = state.identity.milestoneToggle ? 'Milestone' : 'Experience Points';
+    }
+    const mXpCap = document.getElementById('m-xp-caption');
+    if (mXpCap) {
+      mXpCap.textContent = state.identity.milestoneToggle ? 'Milestone' : 'XP / Milestone';
     }
 
     // Heroic Inspiration buttons
@@ -696,9 +700,21 @@
     alignSel.innerHTML = '<option value="">— Select —</option>' +
       D.ALIGNMENTS.map(al => `<option value="${al}">${al}</option>`).join('');
 
-    // Armor
-    const armorSel = document.getElementById('d-armor-select');
-    armorSel.innerHTML = D.ARMOR_TYPES.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+    // Armor (Drawer & Mobile Combat tab)
+    const armorOptionsHtml = D.ARMOR_TYPES.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+    document.getElementById('d-armor-select').innerHTML = armorOptionsHtml;
+    const mArmorSel = document.getElementById('m-armor-select');
+    if (mArmorSel) mArmorSel.innerHTML = armorOptionsHtml;
+
+    // Inline Datalists for Desktop & Mobile free-entry inputs
+    const dlClasses = document.getElementById('datalist-classes');
+    if (dlClasses) dlClasses.innerHTML = Object.keys(D.CLASSES).map(c => `<option value="${c}">`).join('');
+    const dlSpecies = document.getElementById('datalist-species');
+    if (dlSpecies) dlSpecies.innerHTML = Object.keys(D.SPECIES).map(s => `<option value="${s}">`).join('');
+    const dlBgs = document.getElementById('datalist-backgrounds');
+    if (dlBgs) dlBgs.innerHTML = Object.keys(D.BACKGROUNDS).map(b => `<option value="${b}">`).join('');
+    const dlAlign = document.getElementById('datalist-alignments');
+    if (dlAlign) dlAlign.innerHTML = D.ALIGNMENTS.map(a => `<option value="${a}">`).join('');
 
     // Weapons
     const weapSel = document.getElementById('d-weapon-preset');
@@ -723,12 +739,15 @@
 
   function populateSubclassDropdown() {
     const subSel = document.getElementById('d-subclass-preset');
+    const dlSub = document.getElementById('datalist-subclasses');
     const cls = D.CLASSES[state.identity.class];
     if (cls && cls.subclasses) {
       subSel.innerHTML = '<option value="">— Select Subclass —</option>' +
         cls.subclasses.map(sc => `<option value="${sc}">${sc}</option>`).join('');
+      if (dlSub) dlSub.innerHTML = cls.subclasses.map(sc => `<option value="${sc}">`).join('');
     } else {
       subSel.innerHTML = '<option value="">— Custom Subclass —</option>';
+      if (dlSub) dlSub.innerHTML = '';
     }
     if (state.identity.subclass) {
       subSel.value = cls && cls.subclasses.includes(state.identity.subclass) ? state.identity.subclass : '';
@@ -1265,6 +1284,13 @@
       const mTab = target.closest('[data-mobile-tab]');
       if (mTab) {
         switchMobileTab(mTab.getAttribute('data-mobile-tab'));
+        return;
+      }
+
+      // Open Drawer directly to a specific tab
+      const openDrawerTab = target.closest('[data-open-drawer-tab]');
+      if (openDrawerTab) {
+        openDrawer(openDrawerTab.getAttribute('data-open-drawer-tab'));
         return;
       }
 

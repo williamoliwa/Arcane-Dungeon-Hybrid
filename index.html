@@ -12,6 +12,13 @@
   <input type="file" id="portrait-file-input" accept="image/*" hidden>
   <input type="file" id="sketch-file-input" accept="image/*" hidden>
 
+  <!-- 2024 PHB Inline Autocomplete Datalists (works for both Desktop & Phone free-entry inputs) -->
+  <datalist id="datalist-classes"></datalist>
+  <datalist id="datalist-subclasses"></datalist>
+  <datalist id="datalist-species"></datalist>
+  <datalist id="datalist-backgrounds"></datalist>
+  <datalist id="datalist-alignments"></datalist>
+
   <!-- TOP UTILITY BAR (Hidden on Print) -->
   <header class="utility-bar no-print" role="banner">
     <div class="utility-brand">
@@ -43,11 +50,11 @@
         </div>
         <div class="p1-meta-grid">
           <div class="meta-cell">
-            <input type="text" class="sheet-input meta-input" data-bind="identity.class" placeholder="—" aria-label="Class">
+            <input type="text" class="sheet-input meta-input" data-bind="identity.class" list="datalist-classes" placeholder="—" aria-label="Class">
             <div class="field-caption">Class</div>
           </div>
           <div class="meta-cell">
-            <input type="text" class="sheet-input meta-input" data-bind="identity.subclass" placeholder="—" aria-label="Subclass">
+            <input type="text" class="sheet-input meta-input" data-bind="identity.subclass" list="datalist-subclasses" placeholder="—" aria-label="Subclass">
             <div class="field-caption">Subclass</div>
           </div>
           <div class="meta-cell meta-cell-narrow">
@@ -55,15 +62,15 @@
             <div class="field-caption">Level</div>
           </div>
           <div class="meta-cell">
-            <input type="text" class="sheet-input meta-input" data-bind="identity.species" placeholder="—" aria-label="Species">
+            <input type="text" class="sheet-input meta-input" data-bind="identity.species" list="datalist-species" placeholder="—" aria-label="Species">
             <div class="field-caption">Species</div>
           </div>
           <div class="meta-cell">
-            <input type="text" class="sheet-input meta-input" data-bind="identity.background" placeholder="—" aria-label="Background">
-            <div class="field-caption">Background</div>
+            <input type="text" class="sheet-input meta-input" data-bind="identity.background" list="datalist-backgrounds" placeholder="—" aria-label="Background / Origin">
+            <div class="field-caption">Background (Origin)</div>
           </div>
           <div class="meta-cell">
-            <input type="text" class="sheet-input meta-input" data-bind="identity.alignment" placeholder="—" aria-label="Alignment">
+            <input type="text" class="sheet-input meta-input" data-bind="identity.alignment" list="datalist-alignments" placeholder="—" aria-label="Alignment">
             <div class="field-caption">Alignment</div>
           </div>
           <div class="meta-cell meta-cell-xp">
@@ -470,19 +477,85 @@
   <!-- PHONE VIEW (< 768px, SCREEN ONLY, THUMB-FRIENDLY 4-TAB SHEET)         -->
   <!-- ===================================================================== -->
   <section id="mobile-sheet" class="mobile-sheet no-print" aria-label="Mobile Character Sheet">
+    <!-- Directly Editable Character Name Header (Mirrors 2024 Sheet Banner) -->
     <div class="mobile-banner">
       <div class="mobile-banner-info">
-        <div class="mobile-char-name" data-calc="nameDisplay">Unnamed Character</div>
+        <input type="text" class="mobile-name-input" data-bind="identity.name" placeholder="Character Name" aria-label="Character Name">
         <div class="mobile-char-sub" data-calc="classLevelDisplay">Level 1</div>
       </div>
-      <div class="mobile-banner-pb">
-        <span class="mobile-pb-lbl">PB</span>
-        <span class="mobile-pb-val" data-calc="proficiencyBonus">+2</span>
+      <div class="mobile-banner-badges">
+        <label class="mobile-lvl-box">
+          <span class="mobile-pb-lbl">LVL</span>
+          <input type="number" class="mobile-lvl-input" data-bind="identity.level" min="1" max="20" aria-label="Level">
+        </label>
+        <div class="mobile-banner-pb">
+          <span class="mobile-pb-lbl">PB</span>
+          <span class="mobile-pb-val" data-calc="proficiencyBonus">+2</span>
+        </div>
       </div>
     </div>
 
     <!-- TAB 1: STATS -->
     <div class="mobile-tab-panel is-active" data-mobile-panel="stats">
+      <!-- Official 2024 Sheet Identity Header Fields -->
+      <div class="m-card">
+        <div class="m-card-header">
+          <span>Character Identity</span>
+          <button type="button" class="inline-add-btn" data-open-drawer-tab="identity">2024 Presets</button>
+        </div>
+        <div class="m-identity-grid">
+          <label class="m-id-field">
+            <span>Class</span>
+            <input type="text" data-bind="identity.class" list="datalist-classes" placeholder="e.g., Fighter">
+          </label>
+          <label class="m-id-field">
+            <span>Subclass</span>
+            <input type="text" data-bind="identity.subclass" list="datalist-subclasses" placeholder="e.g., Battle Master">
+          </label>
+          <label class="m-id-field">
+            <span>Species</span>
+            <input type="text" data-bind="identity.species" list="datalist-species" placeholder="e.g., Human, Elf">
+          </label>
+          <label class="m-id-field">
+            <span>Background / Origin</span>
+            <input type="text" data-bind="identity.background" list="datalist-backgrounds" placeholder="e.g., Soldier, Sage">
+          </label>
+          <label class="m-id-field">
+            <span>Alignment</span>
+            <input type="text" data-bind="identity.alignment" list="datalist-alignments" placeholder="e.g., Neutral Good">
+          </label>
+          <div class="m-id-field">
+            <span id="m-xp-caption">XP / Milestone</span>
+            <div class="m-xp-wrap">
+              <input type="number" data-bind="identity.xp" min="0" placeholder="0" aria-label="Experience Points">
+              <label class="m-ms-check" title="Milestone">
+                <input type="checkbox" data-bind="identity.milestoneToggle">
+                <span>MS</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="m-vitals-row">
+        <div class="m-vital-tile">
+          <div class="m-vital-lbl">AC</div>
+          <div class="m-vital-val" data-calc="ac">10</div>
+        </div>
+        <div class="m-vital-tile">
+          <div class="m-vital-lbl">Init</div>
+          <div class="m-vital-val" data-calc="initiative">+0</div>
+        </div>
+        <label class="m-vital-tile m-vital-editable">
+          <div class="m-vital-lbl">Speed (ft)</div>
+          <input type="number" class="m-vital-input" data-bind="combat.speed" min="0" step="5" aria-label="Speed">
+        </label>
+        <div class="m-vital-tile">
+          <div class="m-vital-lbl">Pass. Perc.</div>
+          <div class="m-vital-val" data-calc="passivePerception">10</div>
+        </div>
+      </div>
+
       <div class="m-card">
         <div class="m-card-header">
           <span>Hit Points</span>
@@ -504,25 +577,6 @@
             <span>Temp HP</span>
             <input type="number" data-bind="combat.hp.temp" min="0">
           </label>
-        </div>
-      </div>
-
-      <div class="m-vitals-row">
-        <div class="m-vital-tile">
-          <div class="m-vital-lbl">AC</div>
-          <div class="m-vital-val" data-calc="ac">10</div>
-        </div>
-        <div class="m-vital-tile">
-          <div class="m-vital-lbl">Init</div>
-          <div class="m-vital-val" data-calc="initiative">+0</div>
-        </div>
-        <div class="m-vital-tile">
-          <div class="m-vital-lbl">Speed</div>
-          <div class="m-vital-val"><span data-calc="speed">30</span><small>ft</small></div>
-        </div>
-        <div class="m-vital-tile">
-          <div class="m-vital-lbl">Pass. Perc.</div>
-          <div class="m-vital-val" data-calc="passivePerception">10</div>
         </div>
       </div>
 
@@ -594,10 +648,31 @@
         <div class="m-card-header">Armor &amp; Defenses</div>
         <div class="m-armor-summary">
           <div>Effective AC: <strong data-calc="ac">10</strong> (<span data-calc="acSource">Unarmored</span>)</div>
-          <label class="m-inline-field">
-            <span>Manual AC Override</span>
-            <input type="text" inputmode="numeric" data-bind="combat.acOverride" placeholder="Auto">
+          <label class="m-id-field">
+            <span>Equipped Armor</span>
+            <select id="m-armor-select" data-bind="combat.armorType"></select>
           </label>
+          <label class="m-shield-check">
+            <input type="checkbox" data-bind="combat.shield">
+            <span>Wielding Shield (+2 AC)</span>
+          </label>
+          <div class="m-hp-subgrid" style="padding:0;">
+            <label class="m-inline-field">
+              <span>AC Override</span>
+              <input type="text" inputmode="numeric" data-bind="combat.acOverride" placeholder="Auto">
+            </label>
+            <label class="m-inline-field">
+              <span>Init Misc</span>
+              <input type="number" data-bind="combat.initiativeBonus">
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="m-card">
+        <div class="m-card-header">Combat Notes &amp; Conditions</div>
+        <div class="m-bio-fields">
+          <textarea rows="3" data-bind="identity.notes" placeholder="Fighting style, resistances, conditions, tactical notes..."></textarea>
         </div>
       </div>
     </div>
