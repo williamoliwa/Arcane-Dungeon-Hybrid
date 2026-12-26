@@ -420,6 +420,54 @@ input[type="number"] {
   text-transform: uppercase;
   border-bottom: 1px solid var(--ink-hairline);
   padding-bottom: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.abil-delta-tag {
+  font-family: var(--font-sans);
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--ink-muted);
+}
+
+.abil-delta-tag:empty {
+  display: none;
+}
+
+.abil-pts-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-sans);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.abil-pts-badge {
+  font-size: 8.5px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--ink-rule);
+  padding: 0 4px;
+}
+
+.abil-reset-mini {
+  border: 1px solid var(--ink-rule);
+  background: var(--paper);
+  color: var(--ink-muted);
+  font-size: 9px;
+  line-height: 1;
+  padding: 1px 3px;
+}
+
+.abil-reset-mini:hover {
+  border-color: var(--ink);
+  color: var(--ink);
 }
 
 .ability-mod {
@@ -432,11 +480,40 @@ input[type="number"] {
 
 .ability-score-wrap {
   display: flex;
+  align-items: center;
   justify-content: center;
+  gap: 3px;
+}
+
+.abil-step-btn {
+  width: 17px;
+  height: 17px;
+  border: 1px solid var(--ink-rule);
+  background: var(--paper-band);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+}
+
+.abil-step-btn:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+.abil-step-btn:disabled {
+  opacity: 0.28;
+  cursor: default;
 }
 
 .ability-score-input {
-  width: 34px;
+  width: 30px;
   text-align: center;
   border: 1px solid var(--ink-rule);
   border-radius: 999px;
@@ -2220,23 +2297,49 @@ input[type="number"] {
 
   .m-abilities-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 8px;
     padding: 10px;
   }
 
   .m-abilities-grid .ability-card {
-    padding: 6px 4px;
+    padding: 7px 6px;
+  }
+
+  .m-abilities-grid .ability-abbr {
+    font-size: 11px;
+  }
+
+  .m-abilities-grid .abil-delta-tag {
+    font-size: 10px;
   }
 
   .m-abilities-grid .ability-mod {
-    font-size: 22px;
+    font-size: 24px;
+    margin: 3px 0 5px;
+  }
+
+  .m-abilities-grid .ability-score-wrap {
+    gap: 6px;
+  }
+
+  .m-abilities-grid .abil-step-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 18px;
+    border-color: var(--ink);
   }
 
   .m-abilities-grid .ability-score-input {
     width: 48px;
-    font-size: 15px;
+    height: 34px;
+    font-size: 16px;
     padding: 2px;
+  }
+
+  .m-card-header .abil-pts-badge {
+    font-size: 11px;
+    padding: 1px 6px;
   }
 
   .m-saves-grid {

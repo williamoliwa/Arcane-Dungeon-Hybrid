@@ -122,7 +122,13 @@
           </div>
 
           <div class="section-box rule-box abilities-section">
-            <div class="section-heading">Ability Scores</div>
+            <div class="section-heading">
+              <span>Ability Scores</span>
+              <span class="abil-pts-controls no-print">
+                <span class="abil-pts-badge" data-calc="abilityPtsBadge">Pts: 3/3</span>
+                <button type="button" class="abil-reset-mini" data-action="reset-ability-bonuses" title="Reset +3 bonus points">↺</button>
+              </span>
+            </div>
             <div id="p1-abilities-grid" class="abilities-grid"></div>
           </div>
 
@@ -606,7 +612,13 @@
       </div>
 
       <div class="m-card">
-        <div class="m-card-header">Ability Scores</div>
+        <div class="m-card-header">
+          <span>Ability Scores</span>
+          <span class="abil-pts-controls">
+            <span class="abil-pts-badge" data-calc="abilityPtsBadge">Pts: 3/3</span>
+            <button type="button" class="inline-add-btn" data-action="reset-ability-bonuses">Reset</button>
+          </span>
+        </div>
         <div id="m-abilities-grid" class="m-abilities-grid"></div>
       </div>
 
@@ -919,10 +931,13 @@
         <div id="d-abilities-editor" class="d-abilities-editor"></div>
 
         <div id="d-asi-helper" class="d-asi-box">
-          <div class="d-label">2024 Background Ability Bonuses (+2/+1 or +1/+1/+1)</div>
-          <div class="d-hint">Applied on top of Standard Array or Point Buy base scores (max +2 per ability, +3 total recommended).</div>
+          <div class="d-label">2024 Background Ability Bonuses (<span data-calc="abilityPtsBadge">Pts: 3/3</span>)</div>
+          <div class="d-hint" id="d-asi-hint">Distribute up to +3 points total (max +2 per ability: +2/+1 or +1/+1/+1).</div>
           <div id="d-asi-controls" class="d-asi-grid"></div>
-          <button type="button" id="btn-reset-asi" class="d-btn-secondary d-mt-xs">Reset Bonuses</button>
+          <div class="d-dual d-mt-xs">
+            <button type="button" id="btn-apply-class-statline" class="d-btn-secondary">Fill Class Book Stats</button>
+            <button type="button" id="btn-reset-asi" class="d-btn-secondary">Reset Bonuses</button>
+          </div>
         </div>
       </div>
 

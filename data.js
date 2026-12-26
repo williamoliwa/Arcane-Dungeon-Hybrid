@@ -53,7 +53,8 @@ window.DND2024 = (function () {
       armorProf: 'Light, Medium, Shields',
       weaponProf: 'Simple, Martial',
       subclasses: ['Path of the Berserker', 'Path of the Wild Heart', 'Path of the World Tree', 'Path of the Zealot'],
-      level1Features: 'Rage, Unarmored Defense, Weapon Mastery'
+      level1Features: 'Rage, Unarmored Defense, Weapon Mastery',
+      recommendedStats: { str: 15, dex: 13, con: 14, int: 10, wis: 12, cha: 8 }
     },
     Bard: {
       hitDie: 'd8',
@@ -63,7 +64,8 @@ window.DND2024 = (function () {
       armorProf: 'Light',
       weaponProf: 'Simple',
       subclasses: ['College of Dance', 'College of Glamour', 'College of Lore', 'College of Valor'],
-      level1Features: 'Bardic Inspiration, Spellcasting'
+      level1Features: 'Bardic Inspiration, Spellcasting',
+      recommendedStats: { str: 8, dex: 14, con: 13, int: 12, wis: 10, cha: 15 }
     },
     Cleric: {
       hitDie: 'd8',
@@ -73,7 +75,8 @@ window.DND2024 = (function () {
       armorProf: 'Light, Medium, Shields',
       weaponProf: 'Simple',
       subclasses: ['Life Domain', 'Light Domain', 'Trickery Domain', 'War Domain'],
-      level1Features: 'Spellcasting, Divine Order'
+      level1Features: 'Spellcasting, Divine Order',
+      recommendedStats: { str: 14, dex: 8, con: 13, int: 10, wis: 15, cha: 12 }
     },
     Druid: {
       hitDie: 'd8',
@@ -83,7 +86,8 @@ window.DND2024 = (function () {
       armorProf: 'Light, Shields',
       weaponProf: 'Simple',
       subclasses: ['Circle of the Land', 'Circle of the Moon', 'Circle of the Sea', 'Circle of the Stars'],
-      level1Features: 'Spellcasting, Druidic, Primal Order'
+      level1Features: 'Spellcasting, Druidic, Primal Order',
+      recommendedStats: { str: 8, dex: 12, con: 14, int: 13, wis: 15, cha: 10 }
     },
     Fighter: {
       hitDie: 'd10',
@@ -93,7 +97,8 @@ window.DND2024 = (function () {
       armorProf: 'Light, Medium, Heavy, Shields',
       weaponProf: 'Simple, Martial',
       subclasses: ['Battle Master', 'Champion', 'Eldritch Knight', 'Psi Warrior'],
-      level1Features: 'Fighting Style, Second Wind, Weapon Mastery'
+      level1Features: 'Fighting Style, Second Wind, Weapon Mastery',
+      recommendedStats: { str: 15, dex: 13, con: 14, int: 8, wis: 12, cha: 10 }
     },
     Monk: {
       hitDie: 'd8',
@@ -103,7 +108,8 @@ window.DND2024 = (function () {
       armorProf: 'None',
       weaponProf: 'Simple, Martial (Light)',
       subclasses: ['Warrior of Mercy', 'Warrior of Shadow', 'Warrior of the Elements', 'Warrior of the Open Hand'],
-      level1Features: 'Martial Arts, Unarmored Defense'
+      level1Features: 'Martial Arts, Unarmored Defense',
+      recommendedStats: { str: 12, dex: 15, con: 13, int: 10, wis: 14, cha: 8 }
     },
     Paladin: {
       hitDie: 'd10',
@@ -113,7 +119,8 @@ window.DND2024 = (function () {
       armorProf: 'Light, Medium, Heavy, Shields',
       weaponProf: 'Simple, Martial',
       subclasses: ['Oath of Devotion', 'Oath of Glory', 'Oath of the Ancients', 'Oath of Vengeance'],
-      level1Features: 'Lay on Hands, Spellcasting, Weapon Mastery'
+      level1Features: 'Lay on Hands, Spellcasting, Weapon Mastery',
+      recommendedStats: { str: 15, dex: 10, con: 13, int: 8, wis: 12, cha: 14 }
     },
     Ranger: {
       hitDie: 'd10',
@@ -123,7 +130,8 @@ window.DND2024 = (function () {
       armorProf: 'Light, Medium, Shields',
       weaponProf: 'Simple, Martial',
       subclasses: ['Beast Master', 'Fey Wanderer', 'Gloom Stalker', 'Hunter'],
-      level1Features: 'Spellcasting, Favored Enemy, Weapon Mastery'
+      level1Features: 'Spellcasting, Favored Enemy, Weapon Mastery',
+      recommendedStats: { str: 12, dex: 15, con: 13, int: 8, wis: 14, cha: 10 }
     },
     Rogue: {
       hitDie: 'd8',
@@ -133,7 +141,8 @@ window.DND2024 = (function () {
       armorProf: 'Light',
       weaponProf: 'Simple, Martial (Finesse or Light)',
       subclasses: ['Arcane Trickster', 'Assassin', 'Soulknife', 'Thief'],
-      level1Features: 'Expertise, Sneak Attack, Thieves\' Cant, Weapon Mastery'
+      level1Features: 'Expertise, Sneak Attack, Thieves\' Cant, Weapon Mastery',
+      recommendedStats: { str: 8, dex: 15, con: 14, int: 12, wis: 13, cha: 10 }
     },
     Sorcerer: {
       hitDie: 'd6',
@@ -143,7 +152,8 @@ window.DND2024 = (function () {
       armorProf: 'None',
       weaponProf: 'Simple',
       subclasses: ['Aberrant Sorcery', 'Clockwork Sorcery', 'Draconic Sorcery', 'Wild Magic Sorcery'],
-      level1Features: 'Spellcasting, Innate Sorcery'
+      level1Features: 'Spellcasting, Innate Sorcery',
+      recommendedStats: { str: 8, dex: 13, con: 14, int: 10, wis: 12, cha: 15 }
     },
     Warlock: {
       hitDie: 'd8',
@@ -153,7 +163,8 @@ window.DND2024 = (function () {
       armorProf: 'Light',
       weaponProf: 'Simple',
       subclasses: ['Archfey Patron', 'Celestial Patron', 'Fiend Patron', 'Great Old One Patron'],
-      level1Features: 'Eldritch Invocations, Pact Magic'
+      level1Features: 'Eldritch Invocations, Pact Magic',
+      recommendedStats: { str: 8, dex: 13, con: 14, int: 12, wis: 10, cha: 15 }
     },
     Wizard: {
       hitDie: 'd6',
@@ -163,7 +174,8 @@ window.DND2024 = (function () {
       armorProf: 'None',
       weaponProf: 'Simple',
       subclasses: ['Abjurer', 'Diviner', 'Evoker', 'Illusionist'],
-      level1Features: 'Spellcasting, Ritual Adept, Arcane Recovery'
+      level1Features: 'Spellcasting, Ritual Adept, Arcane Recovery',
+      recommendedStats: { str: 8, dex: 12, con: 13, int: 15, wis: 14, cha: 10 }
     }
   };
 
@@ -483,7 +495,8 @@ window.DND2024 = (function () {
         abilityBonus: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
         appliedClass: '',
         appliedSpecies: '',
-        appliedBackground: ''
+        appliedBackground: '',
+        appliedStatLineClass: ''
       },
       identity: {
         name: '',
