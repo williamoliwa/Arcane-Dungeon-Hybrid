@@ -128,14 +128,6 @@ button {
   background: #f6e7e5;
 }
 
-.util-btn-notes {
-  background: var(--paper-band);
-}
-
-.util-btn-notes[hidden] {
-  display: none;
-}
-
 /* ==========================================================================
    DESKTOP SHEET CONTAINER & TWO US LETTER PAGES (8.5in x 11in)
    ========================================================================== */

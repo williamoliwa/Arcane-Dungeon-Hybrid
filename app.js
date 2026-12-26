@@ -1167,23 +1167,23 @@
     syncMobileSelectWithCustom('m-background-select', 'm-background-custom', state.identity.background, bgNames);
     syncMobileSelectWithCustom('m-alignment-select', 'm-alignment-custom', state.identity.alignment, D.ALIGNMENTS);
 
-    // Show Class Notes button next to Class & in top bar whenever a 2024 Class is selected
+    // Show Class Notes button next to Class whenever a 2024 Class is selected
     const hasClsDef = !!D.CLASSES[state.identity.class];
-    ['p1-class-notes-btn', 'm-class-notes-btn', 'd-class-notes-btn', 'util-class-notes-btn'].forEach(id => {
+    ['p1-class-notes-btn', 'm-class-notes-btn', 'd-class-notes-btn'].forEach(id => {
       const btn = document.getElementById(id);
       if (btn) btn.hidden = !hasClsDef;
     });
 
-    // Show Subclass Notes button next to Subclass & in top bar whenever a 2024 Subclass is selected
+    // Show Subclass Notes button next to Subclass whenever a 2024 Subclass is selected
     const hasSubDef = !!D.SUBCLASS_DATA[state.identity.subclass];
-    ['p1-subclass-notes-btn', 'm-subclass-notes-btn', 'd-subclass-notes-btn', 'util-subclass-notes-btn'].forEach(id => {
+    ['p1-subclass-notes-btn', 'm-subclass-notes-btn', 'd-subclass-notes-btn'].forEach(id => {
       const btn = document.getElementById(id);
       if (btn) btn.hidden = !hasSubDef;
     });
 
-    // Show Origin Notes button next to Background (Origin) & in top bar whenever a 2024 Origin is selected
+    // Show Origin Notes button next to Background (Origin) whenever a 2024 Origin is selected
     const hasBgDef = !!D.BACKGROUNDS[state.identity.background];
-    ['p1-bg-notes-btn', 'm-bg-notes-btn', 'd-bg-notes-btn', 'util-bg-notes-btn'].forEach(id => {
+    ['p1-bg-notes-btn', 'm-bg-notes-btn', 'd-bg-notes-btn'].forEach(id => {
       const btn = document.getElementById(id);
       if (btn) btn.hidden = !hasBgDef;
     });
