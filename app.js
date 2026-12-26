@@ -9,8 +9,6 @@
   const STORAGE_KEY = 'dnd2024_character_sheet_v1';
   const D = window.DND2024;
   const MASTERY_LIST = ['', ...Object.keys(D.WEAPON_MASTERIES)];
-  const MAX_BONUS_TOTAL = 3;
-  const MAX_BONUS_PER_ABILITY = 2;
 
   let state = loadFromStorage();
   let toastTimer = null;
@@ -125,15 +123,11 @@
     return Math.round(total * 100) / 100;
   }
 
-  function getAbilityBonusSpent() {
+  function getAbilityNetDelta() {
     if (!state.meta.abilityBonus) {
       state.meta.abilityBonus = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
     }
-    return D.ABILITIES.reduce((sum, a) => sum + Math.max(0, Number(state.meta.abilityBonus[a.key]) || 0), 0);
-  }
-
-  function getAbilityBonusRemaining() {
-    return Math.max(0, MAX_BONUS_TOTAL - getAbilityBonusSpent());
+    return D.ABILITIES.reduce((sum, a) => sum + (Number(state.meta.abilityBonus[a.key]) || 0), 0);
   }
 
   function updateDerivedUI() {
@@ -168,7 +162,7 @@
       nameDisplay: nameDisp,
       classLevelDisplay: classLevelDisp,
       levelDisplay: String(state.identity.level),
-      abilityPtsBadge: `Pts: ${getAbilityBonusRemaining()}/${MAX_BONUS_TOTAL}`
+      abilityPtsBadge: `Adj: ${D.formatMod(getAbilityNetDelta())}`
     };
 
     document.querySelectorAll('[data-calc]').forEach(el => {
@@ -203,22 +197,22 @@
       });
     });
 
-    // Update Ability Modifiers, +3 Bonus Stepper States, Saves & Skills values in-place
-    const ptsRemaining = getAbilityBonusRemaining();
+    // Update Ability Modifiers, Uncapped + / − Stepper States, Saves & Skills values in-place
     D.ABILITIES.forEach(a => {
-      const modStr = D.formatMod(D.calcModifier(state.abilities[a.key]));
+      const score = Number(state.abilities[a.key]) || 10;
+      const modStr = D.formatMod(D.calcModifier(score));
       document.querySelectorAll(`[data-abil-mod="${a.key}"]`).forEach(el => {
         el.textContent = modStr;
       });
       const bonus = Number(state.meta.abilityBonus && state.meta.abilityBonus[a.key]) || 0;
       document.querySelectorAll(`[data-abil-delta="${a.key}"]`).forEach(el => {
-        el.textContent = bonus > 0 ? `+${bonus}` : '';
+        el.textContent = bonus !== 0 ? D.formatMod(bonus) : '';
       });
       document.querySelectorAll(`[data-abil-step="${a.key}"][data-abil-dir="-1"]`).forEach(btn => {
-        btn.disabled = bonus <= 0;
+        btn.disabled = score <= 1;
       });
       document.querySelectorAll(`[data-abil-step="${a.key}"][data-abil-dir="1"]`).forEach(btn => {
-        btn.disabled = ptsRemaining <= 0 || bonus >= MAX_BONUS_PER_ABILITY;
+        btn.disabled = score >= 30;
       });
       const saveStr = D.formatMod(D.calcSaveTotal(state, a.key));
       const isProf = !!state.proficiencies.savingThrows[a.key];
@@ -235,9 +229,9 @@
     if (asiHint) {
       const bgDef = D.BACKGROUNDS[state.identity.background];
       if (bgDef && bgDef.abilities) {
-        asiHint.textContent = `${state.identity.background} suggests: ${bgDef.abilities.map(k => k.toUpperCase()).join(', ')}. Distribute up to +3 points total (max +2 per ability).`;
+        asiHint.textContent = `${state.identity.background} suggests: ${bgDef.abilities.map(k => k.toUpperCase()).join(', ')}. Use + / − on any ability to adjust up or down freely.`;
       } else {
-        asiHint.textContent = 'Distribute up to +3 points total (max +2 per ability: +2/+1 or +1/+1/+1).';
+        asiHint.textContent = 'Use + / − on any ability to adjust scores up or down freely (2024 Background default is +3 total).';
       }
     }
 
@@ -321,9 +315,9 @@
         </div>
         <div class="ability-mod" data-abil-mod="${a.key}">+0</div>
         <div class="ability-score-wrap">
-          <button type="button" class="abil-step-btn no-print" data-abil-step="${a.key}" data-abil-dir="-1" title="Remove 1 bonus point from ${a.label}" aria-label="Decrease ${a.label}">−</button>
+          <button type="button" class="abil-step-btn no-print" data-abil-step="${a.key}" data-abil-dir="-1" title="Decrease ${a.label} by 1" aria-label="Decrease ${a.label}">−</button>
           <input type="number" class="ability-score-input" data-bind="abilities.${a.key}" min="1" max="30" aria-label="${a.label} Score">
-          <button type="button" class="abil-step-btn no-print" data-abil-step="${a.key}" data-abil-dir="1" title="Add 1 bonus point to ${a.label} (max +2 per stat, 3 total)" aria-label="Increase ${a.label}">+</button>
+          <button type="button" class="abil-step-btn no-print" data-abil-step="${a.key}" data-abil-dir="1" title="Increase ${a.label} by 1" aria-label="Increase ${a.label}">+</button>
         </div>
       </div>
     `).join('');
@@ -701,18 +695,19 @@
       }).join('');
     }
 
-    // 2024 Background ASI Controls
+    // Ability Bonus/Adjustment Controls in Drawer (supports negative or positive adjustments)
     const asiGrid = document.getElementById('d-asi-controls');
     asiGrid.innerHTML = D.ABILITIES.map(a => {
       const b = Number(state.meta.abilityBonus[a.key]) || 0;
+      const disp = b === 0 ? '0' : D.formatMod(b);
       return `
         <div class="d-asi-item">
           <span>${a.abbr}</span>
-          <select data-asi-select="${a.key}">
-            <option value="0" ${b === 0 ? 'selected' : ''}>+0</option>
-            <option value="1" ${b === 1 ? 'selected' : ''}>+1</option>
-            <option value="2" ${b === 2 ? 'selected' : ''}>+2</option>
-          </select>
+          <div class="d-pb-stepper" style="gap:3px;">
+            <button type="button" data-abil-step="${a.key}" data-abil-dir="-1" style="width:22px;height:22px;font-size:12px;">−</button>
+            <span style="min-width:22px;font-size:11.5px;">${disp}</span>
+            <button type="button" data-abil-step="${a.key}" data-abil-dir="1" style="width:22px;height:22px;font-size:12px;">+</button>
+          </div>
         </div>
       `;
     }).join('');
@@ -935,21 +930,10 @@
     if (!state.meta.abilityBase) {
       state.meta.abilityBase = Object.assign({}, state.abilities);
     }
+    const base = Number(state.meta.abilityBase[key]) || 10;
     const curBonus = Number(state.meta.abilityBonus[key]) || 0;
-    const spent = getAbilityBonusSpent();
-
-    if (delta > 0) {
-      if (spent >= MAX_BONUS_TOTAL) {
-        showToast('All 3 bonus points spent — tap − on a score to move a point.');
-        return;
-      }
-      if (curBonus >= MAX_BONUS_PER_ABILITY) {
-        showToast('Max +2 per ability (2024 PHB) — put the remaining point in another ability.');
-        return;
-      }
-    } else if (delta < 0) {
-      if (curBonus <= 0) return;
-    }
+    const nextTotal = base + curBonus + delta;
+    if (nextTotal < 1 || nextTotal > 30) return;
 
     const oldConMod = D.calcModifier(state.abilities.con);
     state.meta.abilityBonus[key] = curBonus + delta;
@@ -1512,7 +1496,7 @@
         return;
       }
 
-      // Reset +3 Ability Bonus Points
+      // Reset Ability Adjustments back to base stat line
       if (target.closest('[data-action="reset-ability-bonuses"]')) {
         const oldConMod = D.calcModifier(state.abilities.con);
         state.meta.abilityBonus = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
@@ -1522,7 +1506,7 @@
         syncBoundInputs();
         renderAbilityDrawer();
         updateDerivedUI();
-        showToast('Bonus points reset (3/3 available)');
+        showToast('Ability adjustments reset to base stat line');
         return;
       }
 
@@ -1929,7 +1913,7 @@
     bindDesktopSelectWithCustom('p1-class', (val) => {
       const filled = applyClassSelection(val, true);
       showToast(filled
-        ? `${val} 2024 stat line filled! Use + / − to spend 3 bonus points.`
+        ? `${val} 2024 stat line filled! Use + / − to adjust any score.`
         : (val ? `Class set to ${val} (defaults applied)` : 'Class & subclass cleared'));
     });
     bindDesktopSelectWithCustom('p1-subclass', (val) => {
@@ -1941,7 +1925,7 @@
     bindDesktopSelectWithCustom('p1-species', (val) => {
       const filled = applySpeciesSelection(val, true);
       showToast(filled
-        ? `${state.identity.class} 2024 stat line filled! Use + / − to spend 3 bonus points.`
+        ? `${state.identity.class} 2024 stat line filled! Use + / − to adjust any score.`
         : (val ? `Species set to ${val} (${state.combat.speed} ft)` : 'Species cleared'));
     });
     bindDesktopSelectWithCustom('p1-background', (val) => {
@@ -1958,7 +1942,7 @@
     bindSelectWithCustom('m-class-select', 'm-class-custom', (val) => {
       const filled = applyClassSelection(val, true);
       showToast(filled
-        ? `${val} 2024 stat line filled! Use + / − to spend 3 bonus points.`
+        ? `${val} 2024 stat line filled! Use + / − to adjust any score.`
         : (val ? `Class set to ${val} (defaults applied)` : 'Class & subclass cleared'));
     });
     bindSelectWithCustom('m-subclass-select', 'm-subclass-custom', (val) => {
@@ -1970,7 +1954,7 @@
     bindSelectWithCustom('m-species-select', 'm-species-custom', (val) => {
       const filled = applySpeciesSelection(val, true);
       showToast(filled
-        ? `${state.identity.class} 2024 stat line filled! Use + / − to spend 3 bonus points.`
+        ? `${state.identity.class} 2024 stat line filled! Use + / − to adjust any score.`
         : (val ? `Species set to ${val} (${state.combat.speed} ft)` : 'Species cleared'));
     });
     bindSelectWithCustom('m-background-select', 'm-background-custom', (val) => {
@@ -1987,7 +1971,7 @@
     document.getElementById('d-class-preset').addEventListener('change', function () {
       const filled = applyClassSelection(this.value, true);
       showToast(filled
-        ? `${this.value} 2024 stat line filled! Spend up to 3 bonus points.`
+        ? `${this.value} 2024 stat line filled! Use + / − to adjust.`
         : (this.value ? `Class switched to ${this.value}` : 'Class & subclass cleared'));
     });
 
@@ -2010,7 +1994,7 @@
     document.getElementById('d-species-preset').addEventListener('change', function () {
       const filled = applySpeciesSelection(this.value, true);
       showToast(filled
-        ? `${state.identity.class} 2024 stat line filled! Spend up to 3 bonus points.`
+        ? `${state.identity.class} 2024 stat line filled! Use + / − to adjust.`
         : (this.value ? `Species switched to ${this.value}` : 'Species cleared'));
     });
 
@@ -2056,7 +2040,7 @@
         maybeApplyClassStatLine(true);
         persistState();
         renderAll();
-        showToast(`Applied ${state.identity.class} 2024 book stat line (3/3 bonus points ready)`);
+        showToast(`Applied ${state.identity.class} 2024 book stat line`);
       });
     }
 
@@ -2069,7 +2053,7 @@
       syncBoundInputs();
       renderAbilityDrawer();
       updateDerivedUI();
-      showToast('Ability bonuses reset (3/3 available)');
+      showToast('Ability adjustments reset to base stat line');
     });
 
     // Weapon preset preview & Add
