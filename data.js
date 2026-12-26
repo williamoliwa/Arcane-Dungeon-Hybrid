@@ -216,6 +216,10 @@ window.DND2024 = (function () {
       speed: 35,
       traits: 'Giant Ancestry (Cloud/Fire/Frost/Hill/Stone/Storm); Large Form (Lv 5); Powerful Build'
     },
+    'Half-Elf': {
+      speed: 30,
+      traits: ''
+    },
     Halfling: {
       speed: 30,
       traits: 'Brave (adv. vs Frightened); Halfling Nimbleness; Luck (reroll 1s on d20 Tests); Naturally Stealthy'
