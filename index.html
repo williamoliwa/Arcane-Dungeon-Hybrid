@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <title>D&amp;D 2024 Character Sheet &amp; Builder</title>
-  <link rel="stylesheet" href="styles.css?v=20261226-3">
+  <link rel="stylesheet" href="styles.css?v=20261226-4">
 </head>
 <body>
   <!-- Hidden File Inputs -->
@@ -30,6 +30,7 @@
     <nav class="utility-actions" aria-label="Sheet actions">
       <button type="button" id="btn-open-drawer" class="util-btn util-btn-primary">Edit / Level Up</button>
       <button type="button" id="util-class-notes-btn" class="util-btn util-btn-notes" data-action="open-class-modal" hidden>Class Notes</button>
+      <button type="button" id="util-subclass-notes-btn" class="util-btn util-btn-notes" data-action="open-subclass-modal" hidden>Subclass Notes</button>
       <button type="button" id="util-bg-notes-btn" class="util-btn util-btn-notes" data-action="open-origin-modal" hidden>Origin Notes</button>
       <button type="button" id="btn-save-json" class="util-btn">Save JSON</button>
       <button type="button" id="btn-load-json" class="util-btn">Load JSON</button>
@@ -64,10 +65,13 @@
             <div class="field-caption">Class</div>
           </div>
           <div class="meta-cell">
-            <select id="p1-subclass-select" class="sheet-select meta-input p1-preset-select" aria-label="Subclass"></select>
-            <div class="p1-custom-wrap" id="p1-subclass-custom-wrap" hidden>
-              <input type="text" id="p1-subclass-custom" class="sheet-input meta-input" data-bind="identity.subclass" placeholder="Custom subclass" aria-label="Custom Subclass">
-              <button type="button" class="p1-back-select-btn no-print" data-back-select="p1-subclass" title="Switch back to 2024 preset list">▾</button>
+            <div class="bg-select-row">
+              <select id="p1-subclass-select" class="sheet-select meta-input p1-preset-select" aria-label="Subclass"></select>
+              <div class="p1-custom-wrap" id="p1-subclass-custom-wrap" hidden>
+                <input type="text" id="p1-subclass-custom" class="sheet-input meta-input" data-bind="identity.subclass" placeholder="Custom subclass" aria-label="Custom Subclass">
+                <button type="button" class="p1-back-select-btn no-print" data-back-select="p1-subclass" title="Switch back to 2024 preset list">▾</button>
+              </div>
+              <button type="button" id="p1-subclass-notes-btn" class="bg-notes-btn no-print" data-action="open-subclass-modal" title="View Subclass Features &amp; Spells for your level" hidden>Notes</button>
             </div>
             <div class="field-caption">Subclass</div>
           </div>
@@ -578,7 +582,10 @@
             <input type="text" id="m-class-custom" class="m-custom-input" data-bind="identity.class" placeholder="Custom class" hidden>
           </div>
           <div class="m-id-field">
-            <span>Subclass</span>
+            <div class="m-id-label-row">
+              <span>Subclass</span>
+              <button type="button" id="m-subclass-notes-btn" class="m-bg-notes-btn" data-action="open-subclass-modal" hidden>Notes</button>
+            </div>
             <select id="m-subclass-select" aria-label="Subclass"></select>
             <input type="text" id="m-subclass-custom" class="m-custom-input" data-bind="identity.subclass" placeholder="Custom subclass" hidden>
           </div>
@@ -944,6 +951,7 @@
             <select id="d-subclass-preset" class="d-select"></select>
             <input type="text" class="d-input" data-bind="identity.subclass" placeholder="Custom subclass">
           </div>
+          <button type="button" id="d-subclass-notes-btn" class="d-btn-secondary d-mt-xs" data-action="open-subclass-modal" hidden>Read Subclass Notes</button>
         </div>
 
         <div class="d-group">
@@ -1170,6 +1178,28 @@
     </div>
   </aside>
 
+  <!-- SUBCLASS FEATURES & SPELLS MODAL (Hidden on Print) -->
+  <div id="subclass-notes-modal" class="modal-overlay no-print" hidden role="dialog" aria-modal="true" aria-labelledby="subclass-modal-title">
+    <div class="modal-box modal-box-xl">
+      <div class="class-modal-top">
+        <div>
+          <h3 id="subclass-modal-title" class="modal-title">Subclass Reference</h3>
+          <div id="subclass-modal-subtitle" class="d-hint"></div>
+        </div>
+        <button type="button" id="btn-x-subclass-modal" class="drawer-close" aria-label="Close Subclass Notes">&times;</button>
+      </div>
+
+      <p id="subclass-modal-desc" class="origin-modal-desc"></p>
+      <div id="subclass-modal-features-wrap" class="class-modal-section"></div>
+      <div id="subclass-modal-spells-wrap" class="class-modal-section" hidden></div>
+
+      <div class="modal-actions">
+        <button type="button" id="btn-sync-subclass" class="d-btn-secondary">Sync Subclass to Sheet</button>
+        <button type="button" id="btn-close-subclass-modal" class="d-btn-primary">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- CLASS FEATURES, SPELL SLOTS & SPELLS MODAL (Hidden on Print) -->
   <div id="class-notes-modal" class="modal-overlay no-print" hidden role="dialog" aria-modal="true" aria-labelledby="class-modal-title">
     <div class="modal-box modal-box-xl">
@@ -1249,7 +1279,7 @@
   <!-- TOAST NOTIFICATION (Hidden on Print) -->
   <div id="toast" class="toast no-print" role="status" aria-live="polite" hidden></div>
 
-  <script src="data.js?v=20261226-3"></script>
-  <script src="app.js?v=20261226-3"></script>
+  <script src="data.js?v=20261226-4"></script>
+  <script src="app.js?v=20261226-4"></script>
 </body>
 </html>

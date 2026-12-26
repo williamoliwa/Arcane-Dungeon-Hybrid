@@ -984,6 +984,837 @@ window.DND2024 = (function () {
     ]
   };
 
+  // 2024 PHB Subclass Data (All 48 Subclasses across 12 Core Classes)
+  const SUBCLASS_DATA = {
+    // --- BARBARIAN ---
+    'Path of the Berserker': {
+      className: 'Barbarian',
+      description: 'Channel untrammeled fury into devastating reckless blows and shrug off fear and charm in the heat of battle.',
+      features: [
+        { level: 3, name: 'Frenzy', summary: 'While Raging and using Reckless Attack, your first STR hit each turn deals extra d6s equal to your Rage Damage bonus.' },
+        { level: 6, name: 'Mindless Rage', summary: 'Immunity to Charmed and Frightened while Raging; entering Rage ends those conditions on you.' },
+        { level: 10, name: 'Retaliation', summary: 'Reaction: When damaged by a creature within 5 ft, make one melee weapon/Unarmed attack against it.' },
+        { level: 14, name: 'Intimidating Presence', summary: 'Bonus Action (1/LR or expend Rage): Creatures in 30 ft emanation make WIS save or are Frightened for 1 minute.' }
+      ],
+      spells: []
+    },
+    'Path of the Wild Heart': {
+      className: 'Barbarian',
+      description: 'Attune to primal animal spirits—Bear, Eagle, Wolf, Owl, Panther, Salmon, and more—for unmatched versatility.',
+      features: [
+        { level: 3, name: 'Animal Speaker', summary: 'Cast Beast Sense and Speak with Animals as Rituals (WIS-based).' },
+        { level: 3, name: 'Rage of the Wilds', summary: 'Choose Bear (resist all except Force/Necrotic/Psychic/Radiant), Eagle (BA Disengage+Dash), or Wolf (allies get Adv. vs adjacent foes) each Rage.' },
+        { level: 6, name: 'Aspect of the Wilds', summary: 'Gain Owl (Darkvision 60/120 ft), Panther (Climb speed), or Salmon (Swim speed); swappable on Long Rest.' },
+        { level: 10, name: 'Nature Speaker', summary: 'Cast Commune with Nature as a Ritual.' },
+        { level: 14, name: 'Power of the Wilds', summary: 'While Raging, choose Falcon (Fly speed), Lion (impose Disadv. on attacks vs allies), or Ram (knock Large or smaller Prone on hit).' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 1, name: 'Speak with Animals', notes: 'Wild Heart · Ritual' },
+        { unlockLevel: 3, level: 2, name: 'Beast Sense', notes: 'Wild Heart · Ritual' },
+        { unlockLevel: 10, level: 5, name: 'Commune with Nature', notes: 'Wild Heart · Ritual' }
+      ]
+    },
+    'Path of the World Tree': {
+      className: 'Barbarian',
+      description: 'Draw vitality and spatial branches from Yggdrasil, shielding allies with Temporary HP and teleporting foes across the battlefield.',
+      features: [
+        { level: 3, name: 'Vitality of the Tree', summary: 'Entering Rage grants Temp HP = Barbarian level; each turn grant an ally within 10 ft Temp HP (d6s = Rage Damage).' },
+        { level: 6, name: 'Branches of the Tree', summary: 'Reaction while Raging: Teleport a creature within 30 ft (STR save) to an empty space within 5 ft of you and reduce its Speed to 0.' },
+        { level: 10, name: 'Battering Roots', summary: '+10 ft Reach on Heavy/Versatile melee weapons on your turn; apply Push or Topple in addition to another Mastery.' },
+        { level: 14, name: 'Travel Along the Tree', summary: 'Bonus Action while Raging: Teleport up to 60 ft; 1/Rage teleport up to 150 ft bringing up to 6 willing allies.' }
+      ],
+      spells: []
+    },
+    'Path of the Zealot': {
+      className: 'Barbarian',
+      description: 'Fuel your Rage with divine fervor, searing enemies with radiant or necrotic power and defying death itself.',
+      features: [
+        { level: 3, name: 'Divine Fury', summary: 'While Raging, your first hit each turn deals extra 1d6 + half Barbarian level Radiant or Necrotic damage.' },
+        { level: 3, name: 'Warrior of the Gods', summary: 'Pool of 4 d12 healing dice (scales to 7 at Lv 17); Bonus Action expend dice to heal yourself (recharges on LR).' },
+        { level: 6, name: 'Fanatical Focus', summary: '1/Rage reroll a failed saving throw with a bonus equal to your Rage Damage.' },
+        { level: 10, name: 'Zealous Presence', summary: 'Bonus Action (1/LR or expend Rage): Up to 10 allies within 60 ft gain Adv. on attacks and saves until your next turn.' },
+        { level: 14, name: 'Rage of the Gods', summary: 'Bonus Action (1/LR): For 1 min gain Fly speed, Necrotic/Psychic/Radiant resistance, and Reaction to keep allies at 1 HP.' }
+      ],
+      spells: []
+    },
+    // --- BARD ---
+    'College of Dance': {
+      className: 'Bard',
+      description: 'Weave agile footwork and kinetic rhythm into combat, striking unarmed and inspiring allies to dance past danger.',
+      features: [
+        { level: 3, name: 'Dazzling Footwork', summary: 'Unarmored AC = 10 + DEX + CHA; Unarmed Strikes use DEX & Bardic Inspiration die; spending Inspiration lets you make an Unarmed Strike.' },
+        { level: 6, name: 'Inspiring Movement', summary: 'Reaction when a foe ends turn within 5 ft: Expend Inspiration to move half Speed (no Opp. Atks) and let an ally move too.' },
+        { level: 6, name: 'Tandem Footwork', summary: 'On Initiative, expend Inspiration to add the roll to Initiative for you and allies within 30 ft.' },
+        { level: 14, name: 'Leading Evasion', summary: 'Evasion on DEX saves, shared with allies within 5 ft of you.' }
+      ],
+      spells: []
+    },
+    'College of Glamour': {
+      className: 'Bard',
+      description: 'Channel Feywild enchantment to cloak allies in temp HP and command the battlefield with mesmerizing presence.',
+      features: [
+        { level: 3, name: 'Beguiling Magic', summary: 'Always have Charm Person & Mirror Image prepared; after casting Enchantment/Illusion spell, force WIS save (Charmed/Frightened, 1/LR or expend Inspiration).' },
+        { level: 3, name: 'Mantle of Inspiration', summary: 'Bonus Action: Expend Inspiration to grant CHA mod allies Temp HP = 2 × die roll and free Reaction movement without Opp. Attacks.' },
+        { level: 6, name: 'Mantle of Majesty', summary: 'Always have Command prepared; Bonus Action (1/LR or Lv 3+ slot) cast Command as BA each turn for 1 min (Charmed foes auto-fail).' },
+        { level: 14, name: 'Unbreakable Majesty', summary: 'Bonus Action (1/SR or LR): For 1 min, attackers must pass CHA save to hit you or miss.' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 1, name: 'Charm Person', notes: 'Glamour · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'Mirror Image', notes: 'Glamour · Always Prepared' },
+        { unlockLevel: 6, level: 1, name: 'Command', notes: 'Glamour · Always Prepared' }
+      ]
+    },
+    'College of Lore': {
+      className: 'Bard',
+      description: 'Collect secrets from every arcane and divine tradition, cutting down foes\' rolls with sharp wit.',
+      features: [
+        { level: 3, name: 'Bonus Proficiencies', summary: 'Gain proficiency with 3 additional skills of your choice.' },
+        { level: 3, name: 'Cutting Words', summary: 'Reaction: Expend Inspiration to subtract your die roll from a creature\'s attack roll, ability check, or damage roll within 60 ft.' },
+        { level: 6, name: 'Magical Discoveries', summary: 'Learn and always have prepared 2 spells from the Cleric, Druid, or Wizard spell lists.' },
+        { level: 14, name: 'Peerless Skill', summary: 'When you fail an ability check or attack roll, roll Bardic Inspiration and add it (kept if it still fails).' }
+      ],
+      spells: []
+    },
+    'College of Valor': {
+      className: 'Bard',
+      description: 'Skald and battle-chanter trained in martial arms, bolstering allies\' damage and armor while striking twice per turn.',
+      features: [
+        { level: 3, name: 'Combat Inspiration', summary: 'Allies can add Bardic Inspiration to weapon damage or as a Reaction to boost AC against one attack.' },
+        { level: 3, name: 'Martial Training', summary: 'Gain proficiency with Medium Armor, Shields, and Martial Weapons; use weapons as Spellcasting Focus.' },
+        { level: 6, name: 'Extra Attack', summary: 'Attack twice when taking the Attack action; may replace one attack with casting a Bard cantrip.' },
+        { level: 14, name: 'Battle Magic', summary: 'When you cast a spell with an action, make one weapon attack as a Bonus Action.' }
+      ],
+      armorProf: 'Medium, Shields',
+      weaponProf: 'Martial',
+      spells: []
+    },
+    // --- CLERIC ---
+    'Life Domain': {
+      className: 'Cleric',
+      description: 'Master of restorative magic who amplifies healing spells and channels positive energy to sustain allies.',
+      features: [
+        { level: 3, name: 'Disciple of Life', summary: 'Healing spells cast with a slot restore extra HP equal to 2 + spell slot level.' },
+        { level: 3, name: 'Preserve Life', summary: 'Channel Divinity (Action): Restore HP = 5 × Cleric level divided among bloodied creatures within 30 ft (up to half max HP).' },
+        { level: 6, name: 'Blessed Healer', summary: 'When you cast a healing spell on another creature, you also regain 2 + spell slot level HP.' },
+        { level: 17, name: 'Supreme Healing', summary: 'Instead of rolling dice to heal with a spell, use the maximum possible value for every die.' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 1, name: 'Bless', notes: 'Life Domain · Always Prepared' },
+        { unlockLevel: 3, level: 1, name: 'Cure Wounds', notes: 'Life Domain · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'Aid', notes: 'Life Domain · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'Lesser Restoration', notes: 'Life Domain · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Mass Healing Word', notes: 'Life Domain · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Revivify', notes: 'Life Domain · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Aura of Life', notes: 'Life Domain · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Death Ward', notes: 'Life Domain · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Greater Restoration', notes: 'Life Domain · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Mass Cure Wounds', notes: 'Life Domain · Always Prepared' }
+      ]
+    },
+    'Light Domain': {
+      className: 'Cleric',
+      description: 'Wield blazing solar radiance to blind attackers, dispel magical darkness, and scorch foes with divine flame.',
+      features: [
+        { level: 3, name: 'Radiance of the Dawn', summary: 'Channel Divinity (Action): Dispel darkness in 30 ft; foes make CON save or take 2d10 + Cleric level Radiant damage (half on save).' },
+        { level: 3, name: 'Warding Flare', summary: 'Reaction (WIS mod/LR): Impose Disadvantage on an attack roll against you or an ally within 30 ft.' },
+        { level: 6, name: 'Improved Warding Flare', summary: 'Regain Warding Flare uses on a Short Rest; target protected by Warding Flare gains 2d6 + WIS mod Temp HP.' },
+        { level: 17, name: 'Corona of Light', summary: 'Action: Emit 60 ft sunlight aura for 1 min; enemies have Disadvantage on saves vs. Radiance of the Dawn and Fire/Radiant spells.' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 1, name: 'Burning Hands', notes: 'Light Domain · Always Prepared' },
+        { unlockLevel: 3, level: 1, name: 'Faerie Fire', notes: 'Light Domain · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'Scorching Ray', notes: 'Light Domain · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'See Invisibility', notes: 'Light Domain · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Daylight', notes: 'Light Domain · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Fireball', notes: 'Light Domain · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Arcane Eye', notes: 'Light Domain · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Wall of Fire', notes: 'Light Domain · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Flame Strike', notes: 'Light Domain · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Scrying', notes: 'Light Domain · Always Prepared' }
+      ]
+    },
+    'Trickery Domain': {
+      className: 'Cleric',
+      description: 'Master of illusions, misdirection, and stealth who projects an illusory duplicate to confound enemies.',
+      features: [
+        { level: 3, name: 'Blessing of the Trickster', summary: 'Action: Grant yourself or a creature within 30 ft Advantage on Stealth checks until your next Long Rest.' },
+        { level: 3, name: 'Invoke Duplicity', summary: 'Channel Divinity (BA): Create an illusory duplicate (1 min) granting Adv. on attacks when adjacent and letting you cast spells from its space.' },
+        { level: 6, name: 'Trickster\'s Transposition', summary: 'When you create or move your duplicate, you may teleport and swap places with it.' },
+        { level: 17, name: 'Improved Duplicity', summary: 'Allies also get Adv. near your duplicate; when it disappears, you or an ally within 5 ft regains HP = Cleric level.' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 1, name: 'Charm Person', notes: 'Trickery Domain · Always Prepared' },
+        { unlockLevel: 3, level: 1, name: 'Disguise Self', notes: 'Trickery Domain · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'Invisibility', notes: 'Trickery Domain · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'Pass without Trace', notes: 'Trickery Domain · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Hypnotic Pattern', notes: 'Trickery Domain · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Nondetection', notes: 'Trickery Domain · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Confusion', notes: 'Trickery Domain · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Dimension Door', notes: 'Trickery Domain · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Dominate Person', notes: 'Trickery Domain · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Modify Memory', notes: 'Trickery Domain · Always Prepared' }
+      ]
+    },
+    'War Domain': {
+      className: 'Cleric',
+      description: 'Battlefield champion blessed with extra Bonus Action strikes, guided accuracy, and divine resilience.',
+      features: [
+        { level: 3, name: 'Guided Strike', summary: 'Channel Divinity: Add +10 to your own attack roll (no action) or as a Reaction to an ally\'s attack within 30 ft.' },
+        { level: 3, name: 'War Priest', summary: 'Bonus Action (WIS mod/SR or LR): Make one weapon or Unarmed attack.' },
+        { level: 6, name: 'War God\'s Blessing', summary: 'Channel Divinity: Cast Shield of Faith or Spiritual Weapon without a spell slot or Concentration (1 min).' },
+        { level: 17, name: 'Avatar of Battle', summary: 'Gain Resistance to Bludgeoning, Piercing, and Slashing damage.' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 1, name: 'Guiding Bolt', notes: 'War Domain · Always Prepared' },
+        { unlockLevel: 3, level: 1, name: 'Shield of Faith', notes: 'War Domain · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'Magic Weapon', notes: 'War Domain · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'Spiritual Weapon', notes: 'War Domain · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Crusader\'s Mantle', notes: 'War Domain · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Spirit Guardians', notes: 'War Domain · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Fire Shield', notes: 'War Domain · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Freedom of Movement', notes: 'War Domain · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Hold Monster', notes: 'War Domain · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Steel Wind Strike', notes: 'War Domain · Always Prepared' }
+      ]
+    },
+    // --- DRUID ---
+    'Circle of the Land': {
+      className: 'Druid',
+      description: 'Mystic attuned to Arid, Polar, Temperate, or Tropical terrain, wielding versatile nature magic and slot recovery.',
+      features: [
+        { level: 3, name: 'Circle of the Land Spells', summary: 'Choose Arid, Polar, Temperate, or Tropical after a Long Rest to prepare that terrain\'s bonus spells.' },
+        { level: 3, name: 'Land\'s Aid', summary: 'Action (expend Wild Shape): 10 ft sphere within 60 ft—foes take 2d6 Necrotic (CON save) and 1 ally heals 2d6 (scales to 4d6).' },
+        { level: 6, name: 'Natural Recovery', summary: 'Cast one Circle spell 1/LR without a slot; 1/LR on Short Rest recover slots up to half Druid level (max Lv 5).' },
+        { level: 10, name: 'Nature\'s Ward', summary: 'Immunity to Poisoned and Resistance to damage type matching your chosen terrain.' },
+        { level: 14, name: 'Nature\'s Sanctuary', summary: 'Action (expend Wild Shape): Create 15 ft cube of vines/trees giving allies Half Cover and your terrain\'s Resistance.' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 1, name: 'Burning Hands', notes: 'Land (Arid) · Swappable by terrain' },
+        { unlockLevel: 3, level: 2, name: 'Misty Step', notes: 'Land (Temperate) · Swappable by terrain' },
+        { unlockLevel: 5, level: 3, name: 'Fireball', notes: 'Land (Arid) · Swappable by terrain' }
+      ]
+    },
+    'Circle of the Moon': {
+      className: 'Druid',
+      description: 'Fierce shapeshifter who transforms into powerful high-CR Beasts with boosted AC, Temp HP, and radiant strikes.',
+      features: [
+        { level: 3, name: 'Circle Forms', summary: 'Wild Shape max CR = Druid level / 3 (min 1); Beast AC = max(Beast AC, 13 + WIS); gain Temp HP = 3 × Druid level.' },
+        { level: 3, name: 'Circle of the Moon Spells', summary: 'Always have Circle spells prepared and can cast them even while in Wild Shape.' },
+        { level: 6, name: 'Improved Circle Forms', summary: 'Beast attacks can deal Radiant damage; add WIS modifier to CON saving throws while in Wild Shape.' },
+        { level: 10, name: 'Moonlight Step', summary: 'Bonus Action (WIS mod/LR): Teleport 30 ft and gain Advantage on your next attack roll this turn.' },
+        { level: 14, name: 'Lunar Form', summary: '1/turn Beast hits deal +2d10 Radiant damage; Moonlight Step can teleport one willing ally within 10 ft.' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 0, name: 'Starry Wisp', notes: 'Moon · Castable in Wild Shape' },
+        { unlockLevel: 3, level: 1, name: 'Cure Wounds', notes: 'Moon · Castable in Wild Shape' },
+        { unlockLevel: 3, level: 2, name: 'Moonbeam', notes: 'Moon · Castable in Wild Shape' },
+        { unlockLevel: 5, level: 3, name: 'Conjure Animals', notes: 'Moon · Castable in Wild Shape' },
+        { unlockLevel: 7, level: 4, name: 'Fount of Moonlight', notes: 'Moon · Castable in Wild Shape' },
+        { unlockLevel: 9, level: 5, name: 'Mass Cure Wounds', notes: 'Moon · Castable in Wild Shape' }
+      ]
+    },
+    'Circle of the Sea': {
+      className: 'Druid',
+      description: 'Command tempests and crashing tides with a storm aura that blasts and pushes nearby enemies.',
+      features: [
+        { level: 3, name: 'Circle of the Sea Spells', summary: 'Always have tempest and oceanic Circle spells prepared.' },
+        { level: 3, name: 'Wrath of the Sea', summary: 'Bonus Action (expend Wild Shape, 10 min): Emit 5 ft ocean spray emanation; BA force CON save for WIS mod d6 Cold damage + 15 ft push.' },
+        { level: 6, name: 'Aquatic Affinity', summary: 'Wrath of the Sea radius increases to 10 ft; gain Swim speed equal to your Speed.' },
+        { level: 10, name: 'Stormborn', summary: 'While Wrath of the Sea is active, gain a Fly speed equal to Speed and Resistance to Cold, Lightning, and Thunder.' },
+        { level: 14, name: 'Oceanic Gift', summary: 'Grant Wrath of the Sea to an ally within 60 ft instead of (or in addition to, for 2 Wild Shapes) yourself.' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 0, name: 'Ray of Frost', notes: 'Sea · Always Prepared' },
+        { unlockLevel: 3, level: 1, name: 'Fog Cloud', notes: 'Sea · Always Prepared' },
+        { unlockLevel: 3, level: 1, name: 'Thunderwave', notes: 'Sea · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'Gust of Wind', notes: 'Sea · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'Shatter', notes: 'Sea · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Lightning Bolt', notes: 'Sea · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Water Breathing', notes: 'Sea · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Control Water', notes: 'Sea · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Ice Storm', notes: 'Sea · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Conjure Elemental', notes: 'Sea · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Hold Monster', notes: 'Sea · Always Prepared' }
+      ]
+    },
+    'Circle of the Stars': {
+      className: 'Druid',
+      description: 'Read fate in the constellations, adopting Archer, Chalice, or Dragon Starry Forms to blast, heal, or protect Concentration.',
+      features: [
+        { level: 3, name: 'Star Map', summary: 'Always have Guidance & Guiding Bolt prepared; cast Guiding Bolt PB times/LR without a spell slot.' },
+        { level: 3, name: 'Starry Form', summary: 'Bonus Action (expend Wild Shape, 10 min): Choose Archer (BA 1d8+WIS Radiant bolt), Chalice (+1d8+WIS bonus heal), or Dragon (min roll 10 on Concentration/INT/WIS).' },
+        { level: 6, name: 'Cosmic Omen', summary: 'Roll daily Weal (even: Reaction +1d6 to ally d20) or Woe (odd: Reaction -1d6 to foe d20), PB uses/LR.' },
+        { level: 10, name: 'Twinkling Constellations', summary: 'Archer & Chalice increase to 2d8; Dragon grants 20 ft Fly speed; switch constellations at start of each turn.' },
+        { level: 14, name: 'Full of Stars', summary: 'While in Starry Form, gain Resistance to Bludgeoning, Piercing, and Slashing damage.' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 0, name: 'Guidance', notes: 'Stars · Star Map (Always Prepared)' },
+        { unlockLevel: 3, level: 1, name: 'Guiding Bolt', notes: 'Stars · Star Map (Free casts = PB/LR)' }
+      ]
+    },
+    // --- FIGHTER ---
+    'Battle Master': {
+      className: 'Fighter',
+      description: 'Tactical virtuoso who spends Superiority Dice on combat maneuvers to trip, disarm, riposte, and command the field.',
+      features: [
+        { level: 3, name: 'Combat Superiority', summary: 'Learn 3 Maneuvers (scales to 9) and gain 4 d8 Superiority Dice (recharging on SR/LR; scales to 6 d12s).' },
+        { level: 3, name: 'Student of War', summary: 'Gain proficiency with 1 Artisan\'s Tool and 1 Fighter skill.' },
+        { level: 7, name: 'Know Your Enemy', summary: 'Bonus Action (1/LR or expend die): Learn a creature\'s Immunities, Resistances, and Vulnerabilities.' },
+        { level: 10, name: 'Improved Combat Superiority', summary: 'Superiority Dice increase to d10s (and d12s at Level 18).' },
+        { level: 15, name: 'Relentless', summary: '1/turn use a Maneuver without spending a Superiority Die (rolling a d8 instead).' },
+        { level: 18, name: 'Ultimate Combat Superiority', summary: 'Superiority Dice become d12s.' }
+      ],
+      spells: []
+    },
+    'Champion': {
+      className: 'Fighter',
+      description: 'Paragon of raw martial excellence with expanded critical hits, Heroic Inspiration every turn, and peak athleticism.',
+      features: [
+        { level: 3, name: 'Improved Critical', summary: 'Your attack rolls score a Critical Hit on a 19 or 20.' },
+        { level: 3, name: 'Remarkable Athlete', summary: 'Advantage on Initiative rolls and Athletics checks; move half Speed without Opp. Attacks after scoring a Crit.' },
+        { level: 7, name: 'Additional Fighting Style', summary: 'Gain a second Fighting Style feat of your choice.' },
+        { level: 10, name: 'Heroic Warrior', summary: 'At the start of each combat turn, gain Heroic Inspiration if you don\'t already have it.' },
+        { level: 15, name: 'Superior Critical', summary: 'Your attack rolls score a Critical Hit on an 18, 19, or 20.' },
+        { level: 18, name: 'Survivor', summary: 'Advantage on Death Saves (18–20 counts as 20); while Bloodied, regain 5 + CON mod HP at start of each turn.' }
+      ],
+      spells: []
+    },
+    'Eldritch Knight': {
+      className: 'Fighter',
+      description: 'Spellsword blending Wizard evocation and abjuration magic seamlessly with Extra Attacks and bonded weaponry.',
+      features: [
+        { level: 3, name: 'Spellcasting', summary: 'Cast INT-based Wizard cantrips and prepared spells using 1/3 Caster spell slots.' },
+        { level: 3, name: 'War Bond', summary: 'Bond up to 2 weapons; cannot be disarmed and can summon a bonded weapon as a Bonus Action.' },
+        { level: 7, name: 'War Magic', summary: 'Replace one of your attacks in the Attack action with casting a Wizard cantrip.' },
+        { level: 10, name: 'Eldritch Strike', summary: 'Creatures hit by your weapon have Disadvantage on their next save against a spell you cast.' },
+        { level: 15, name: 'Arcane Charge', summary: 'When you use Action Surge, teleport up to 30 feet before or after the extra action.' },
+        { level: 18, name: 'Improved War Magic', summary: 'Replace two attacks in your Attack action with casting a Level 1 or Level 2 Wizard spell.' }
+      ],
+      spellAbility: 'int',
+      spells: []
+    },
+    'Psi Warrior': {
+      className: 'Fighter',
+      description: 'Focus telekinetic psionic energy into protective fields, forceful strikes, and gravity-defying leaps.',
+      features: [
+        { level: 3, name: 'Psionic Power', summary: 'Pool of Psionic Energy dice (4 d6s -> 12 d12s) for Protective Field, Psionic Strike (+die+INT Force), and Telekinetic Movement.' },
+        { level: 7, name: 'Telekinetic Adept', summary: 'Unlock Psi-Powered Leap (BA Fly speed = 2× Speed for turn) and Telekinetic Thrust (STR save or Prone/push 10 ft).' },
+        { level: 10, name: 'Guarded Mind', summary: 'Resistance to Psychic damage; spend 1 Psionic die at start of turn to end Charmed or Frightened.' },
+        { level: 15, name: 'Bulwark of Force', summary: 'Bonus Action (1/LR or spend die): Grant INT mod allies Half Cover (+2 AC & DEX saves) for 1 min.' },
+        { level: 18, name: 'Telekinetic Master', summary: 'Cast Telekinesis without a slot (1/LR or spend die) and make a BA weapon attack while maintaining it.' }
+      ],
+      spells: []
+    },
+    // --- MONK ---
+    'Warrior of Mercy': {
+      className: 'Monk',
+      description: 'Balance the flow of life and death, mending allies with Hand of Healing and weakening foes with Hand of Harm.',
+      features: [
+        { level: 3, name: 'Hand of Healing', summary: 'Spend 1 Focus (or replace a Flurry strike) to restore 1 Martial Arts die + WIS mod HP.' },
+        { level: 3, name: 'Hand of Harm', summary: '1/turn on Unarmed hit, spend 1 Focus to deal extra 1 Martial Arts die + WIS mod Necrotic damage.' },
+        { level: 3, name: 'Implements of Mercy', summary: 'Proficiency in Insight, Medicine, and Herbalism Kit.' },
+        { level: 6, name: 'Physician\'s Touch', summary: 'Hand of Healing cures conditions; Hand of Harm automatically inflicts Poisoned until end of your next turn.' },
+        { level: 11, name: 'Flurry of Healing and Harm', summary: 'Use Hand of Healing on Flurry strikes and Hand of Harm 1/turn without extra Focus cost (WIS mod/LR).' },
+        { level: 17, name: 'Hand of Ultimate Mercy', summary: 'Action (5 Focus, 1/LR): Return a creature dead <=24 hr to life with 4d10 + WIS mod HP.' }
+      ],
+      spells: []
+    },
+    'Warrior of Shadow': {
+      className: 'Monk',
+      description: 'Strike from magical darkness, teleport between shadows, and cloak yourself in near-total invisibility.',
+      features: [
+        { level: 3, name: 'Shadow Arts', summary: 'Learn Minor Illusion, gain Darkvision 60 ft (+60 ft), and spend 1 Focus to cast Darkness (you can see through your own Darkness).' },
+        { level: 6, name: 'Shadow Step', summary: 'Bonus Action in dim light/darkness: Teleport 60 ft to dim light/darkness with Advantage on next melee attack.' },
+        { level: 11, name: 'Improved Shadow Step', summary: 'Spend 1 Focus to Shadow Step without dim light/darkness requirement and make an Unarmed Strike right after.' },
+        { level: 17, name: 'Cloak of Shadows', summary: 'Magic Action (3 Focus, 1 min): Become Invisible, move through creatures/objects, and use Flurry of Blows without spending Focus.' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 0, name: 'Minor Illusion', notes: 'Shadow Monk · Shadow Arts' },
+        { unlockLevel: 3, level: 2, name: 'Darkness', notes: 'Shadow Monk · 1 Focus, see through' }
+      ]
+    },
+    'Warrior of the Elements': {
+      className: 'Monk',
+      description: 'Infuse unarmed strikes with acid, cold, fire, lightning, or thunder at 15-foot reach and unleash elemental bursts.',
+      features: [
+        { level: 3, name: 'Elemental Attunement', summary: 'Spend 1 Focus (10 min): +10 ft reach on Unarmed Strikes, deal Acid/Cold/Fire/Lightning/Thunder, and push/pull 10 ft (STR save).' },
+        { level: 3, name: 'Manipulate Elements', summary: 'Learn the Elementalism cantrip.' },
+        { level: 6, name: 'Elemental Burst', summary: 'Action (2 Focus): 20 ft sphere within 120 ft deals 3 Martial Arts dice elemental damage (DEX save for half).' },
+        { level: 11, name: 'Stride of the Elements', summary: 'While Elemental Attunement is active, gain Fly and Swim speeds equal to your Speed.' },
+        { level: 17, name: 'Elemental Epitome', summary: 'While attuned, gain elemental Resistance, +20 ft Speed on Step of the Wind (dealing damage as you pass foes), and +1 Martial Arts die 1/turn.' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 0, name: 'Elementalism', notes: 'Elements Monk · Cantrip' }
+      ]
+    },
+    'Warrior of the Open Hand': {
+      className: 'Monk',
+      description: 'Master of martial arts strikes who topples, shoves, and disorients foes with Flurry of Blows.',
+      features: [
+        { level: 3, name: 'Open Hand Technique', summary: 'Flurry of Blows hits can Addle (no Opp. Atks), Push 15 ft (STR save), or Topple Prone (DEX save).' },
+        { level: 6, name: 'Wholeness of Body', summary: 'Bonus Action (WIS mod/LR): Regain 1 Martial Arts die + WIS mod HP.' },
+        { level: 11, name: 'Fleet Step', summary: 'When you take any Bonus Action other than Step of the Wind, you can also use Step of the Wind immediately.' },
+        { level: 17, name: 'Quivering Palm', summary: 'Spend 4 Focus on Unarmed hit to plant lethal vibrations (Action later: CON save for 10d12 Force, half on save).' }
+      ],
+      spells: []
+    },
+    // --- PALADIN ---
+    'Oath of Devotion': {
+      className: 'Paladin',
+      description: 'Classic knight in shining armor whose Sacred Weapon radiates accuracy and protects allies from charm.',
+      features: [
+        { level: 3, name: 'Sacred Weapon', summary: 'Channel Divinity (part of Attack action, 10 min): Add CHA mod to weapon attack rolls, deal Radiant damage, emit bright light.' },
+        { level: 7, name: 'Aura of Devotion', summary: 'You and allies in your Aura of Protection have Immunity to Charmed.' },
+        { level: 15, name: 'Smite of Protection', summary: 'Casting Divine Smite grants you and allies within 30 ft Half Cover (+2 AC & DEX saves) until your next turn.' },
+        { level: 20, name: 'Holy Nimbus', summary: 'Bonus Action (1/LR or Lv 5 slot, 10 min): 30 ft sunlight aura dealing Radiant damage = PB + CHA mod each turn and Adv. vs Fiends/Undead.' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 1, name: 'Protection from Evil and Good', notes: 'Oath of Devotion · Always Prepared' },
+        { unlockLevel: 3, level: 1, name: 'Shield of Faith', notes: 'Oath of Devotion · Always Prepared' },
+        { unlockLevel: 5, level: 2, name: 'Aid', notes: 'Oath of Devotion · Always Prepared' },
+        { unlockLevel: 5, level: 2, name: 'Zone of Truth', notes: 'Oath of Devotion · Always Prepared' },
+        { unlockLevel: 9, level: 3, name: 'Beacon of Hope', notes: 'Oath of Devotion · Always Prepared' },
+        { unlockLevel: 9, level: 3, name: 'Dispel Magic', notes: 'Oath of Devotion · Always Prepared' },
+        { unlockLevel: 13, level: 4, name: 'Freedom of Movement', notes: 'Oath of Devotion · Always Prepared' },
+        { unlockLevel: 13, level: 4, name: 'Guardian of Faith', notes: 'Oath of Devotion · Always Prepared' },
+        { unlockLevel: 17, level: 5, name: 'Commune', notes: 'Oath of Devotion · Always Prepared' },
+        { unlockLevel: 17, level: 5, name: 'Flame Strike', notes: 'Oath of Devotion · Always Prepared' }
+      ]
+    },
+    'Oath of Glory': {
+      className: 'Paladin',
+      description: 'Heroic champion of athletic feats and inspiring courage who bolsters allies\' speed and shields them after Smites.',
+      features: [
+        { level: 3, name: 'Inspiring Smite', summary: 'Channel Divinity (after Divine Smite): Distribute 2d8 + Paladin level Temp HP among allies within 30 ft.' },
+        { level: 3, name: 'Peerless Athlete', summary: 'Channel Divinity (BA, 1 hr): Adv. on Athletics/Acrobatics and +10 ft jump distance.' },
+        { level: 7, name: 'Aura of Alacrity', summary: 'Speed increases by +10 ft; allies starting their turn in your Aura also gain +10 ft Speed.' },
+        { level: 15, name: 'Glorious Defense', summary: 'Reaction (CHA mod/LR): Grant +CHA mod AC to you or ally within 10 ft; if attack misses, make a free counterattack.' },
+        { level: 20, name: 'Living Legend', summary: 'Bonus Action (1/LR or Lv 5 slot, 10 min): Adv. on CHA checks, turn 1 miss into a hit/turn, and reroll failed saves as Reaction.' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 1, name: 'Guiding Bolt', notes: 'Oath of Glory · Always Prepared' },
+        { unlockLevel: 3, level: 1, name: 'Heroism', notes: 'Oath of Glory · Always Prepared' },
+        { unlockLevel: 5, level: 2, name: 'Enhance Ability', notes: 'Oath of Glory · Always Prepared' },
+        { unlockLevel: 5, level: 2, name: 'Magic Weapon', notes: 'Oath of Glory · Always Prepared' },
+        { unlockLevel: 9, level: 3, name: 'Haste', notes: 'Oath of Glory · Always Prepared' },
+        { unlockLevel: 9, level: 3, name: 'Protection from Energy', notes: 'Oath of Glory · Always Prepared' },
+        { unlockLevel: 13, level: 4, name: 'Compulsion', notes: 'Oath of Glory · Always Prepared' },
+        { unlockLevel: 13, level: 4, name: 'Freedom of Movement', notes: 'Oath of Glory · Always Prepared' },
+        { unlockLevel: 17, level: 5, name: 'Legend Lore', notes: 'Oath of Glory · Always Prepared' },
+        { unlockLevel: 17, level: 5, name: 'Yolande\'s Regal Presence', notes: 'Oath of Glory · Always Prepared' }
+      ]
+    },
+    'Oath of the Ancients': {
+      className: 'Paladin',
+      description: 'Fey-touched warden of light and nature who restrains foes with spectral vines and shields allies from spell damage.',
+      features: [
+        { level: 3, name: 'Nature\'s Wrath', summary: 'Channel Divinity (Action): Spectral vines restrain creatures of your choice within 15 ft (STR save).' },
+        { level: 7, name: 'Aura of Warding', summary: 'You and allies in your Aura of Protection have Resistance to Necrotic, Psychic, and Radiant damage.' },
+        { level: 15, name: 'Undying Sentinel', summary: '1/LR when reduced to 0 HP, drop to HP = 3 × Paladin level instead; you no longer age.' },
+        { level: 20, name: 'Elder Champion', summary: 'Bonus Action (1/LR or Lv 5 slot, 1 min): Regain 10 HP/turn, cast Action Paladin spells as BA, and foes in Aura have Disadv. on saves.' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 1, name: 'Ensnaring Strike', notes: 'Oath of the Ancients · Always Prepared' },
+        { unlockLevel: 3, level: 1, name: 'Speak with Animals', notes: 'Oath of the Ancients · Always Prepared' },
+        { unlockLevel: 5, level: 2, name: 'Misty Step', notes: 'Oath of the Ancients · Always Prepared' },
+        { unlockLevel: 5, level: 2, name: 'Moonbeam', notes: 'Oath of the Ancients · Always Prepared' },
+        { unlockLevel: 9, level: 3, name: 'Plant Growth', notes: 'Oath of the Ancients · Always Prepared' },
+        { unlockLevel: 9, level: 3, name: 'Protection from Energy', notes: 'Oath of the Ancients · Always Prepared' },
+        { unlockLevel: 13, level: 4, name: 'Ice Storm', notes: 'Oath of the Ancients · Always Prepared' },
+        { unlockLevel: 13, level: 4, name: 'Stoneskin', notes: 'Oath of the Ancients · Always Prepared' },
+        { unlockLevel: 17, level: 5, name: 'Commune with Nature', notes: 'Oath of the Ancients · Always Prepared' },
+        { unlockLevel: 17, level: 5, name: 'Tree Stride', notes: 'Oath of the Ancients · Always Prepared' }
+      ]
+    },
+    'Oath of Vengeance': {
+      className: 'Paladin',
+      description: 'Relentless hunter of the wicked who locks down sworn enemies with Advantage on attacks and pursuing mobility.',
+      features: [
+        { level: 3, name: 'Vow of Enmity', summary: 'Channel Divinity (part of Attack action, 1 min): Gain Advantage on all attack rolls against a creature within 30 ft (transfer on its death).' },
+        { level: 7, name: 'Relentless Avenger', summary: 'When you hit with an Opportunity Attack, reduce target Speed to 0 and move half your Speed without Opp. Attacks.' },
+        { level: 15, name: 'Soul of Vengeance', summary: 'Reaction: When your Vow of Enmity target makes an attack, make a melee attack against it.' },
+        { level: 20, name: 'Avenging Angel', summary: 'Bonus Action (1/LR or Lv 5 slot, 10 min): 60 ft Fly speed and 30 ft aura frightening foes (WIS save; Adv. on attacks vs frightened).' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 1, name: 'Bane', notes: 'Oath of Vengeance · Always Prepared' },
+        { unlockLevel: 3, level: 1, name: 'Hunter\'s Mark', notes: 'Oath of Vengeance · Always Prepared' },
+        { unlockLevel: 5, level: 2, name: 'Hold Person', notes: 'Oath of Vengeance · Always Prepared' },
+        { unlockLevel: 5, level: 2, name: 'Misty Step', notes: 'Oath of Vengeance · Always Prepared' },
+        { unlockLevel: 9, level: 3, name: 'Haste', notes: 'Oath of Vengeance · Always Prepared' },
+        { unlockLevel: 9, level: 3, name: 'Protection from Energy', notes: 'Oath of Vengeance · Always Prepared' },
+        { unlockLevel: 13, level: 4, name: 'Banishment', notes: 'Oath of Vengeance · Always Prepared' },
+        { unlockLevel: 13, level: 4, name: 'Dimension Door', notes: 'Oath of Vengeance · Always Prepared' },
+        { unlockLevel: 17, level: 5, name: 'Hold Monster', notes: 'Oath of Vengeance · Always Prepared' },
+        { unlockLevel: 17, level: 5, name: 'Scrying', notes: 'Oath of Vengeance · Always Prepared' }
+      ]
+    },
+    // --- RANGER ---
+    'Beast Master': {
+      className: 'Ranger',
+      description: 'Fight side-by-side with a loyal Primal Companion (Beast of the Land, Sea, or Sky) that scales with your level.',
+      features: [
+        { level: 3, name: 'Primal Companion', summary: 'Summon a Beast of the Land, Sea, or Sky; command it with your Bonus Action or by sacrificing one attack.' },
+        { level: 7, name: 'Exceptional Training', summary: 'Bonus Action lets your beast Dash, Disengage, Dodge, or Help; beast attacks can deal Force damage.' },
+        { level: 11, name: 'Bestial Fury', summary: 'Your beast makes two attacks when commanded and benefits from your Hunter\'s Mark extra damage 1/turn.' },
+        { level: 15, name: 'Share Spells', summary: 'Spells you cast targeting yourself also affect your Primal Companion within 30 ft.' }
+      ],
+      spells: []
+    },
+    'Fey Wanderer': {
+      className: 'Ranger',
+      description: 'Touched by Feywild mirth and dread, adding psychic strikes, uncanny charm, and misty fey magic.',
+      features: [
+        { level: 3, name: 'Dreadful Strikes', summary: 'Deal +1d4 Psychic damage (1d6 at Lv 11) to each creature you hit with a weapon (1/creature/turn).' },
+        { level: 3, name: 'Otherworldly Glamour', summary: 'Add your WIS modifier (min +1) to Charisma checks; gain proficiency in Deception, Performance, or Persuasion.' },
+        { level: 7, name: 'Beguiling Twist', summary: 'Advantage vs. Charmed/Frightened; Reaction when someone succeeds vs. Charmed/Frightened to redirect it to another foe.' },
+        { level: 11, name: 'Fey Reinforcements', summary: 'Always have Summon Fey prepared (1 free cast/LR; may cast without Concentration for 1 min).' },
+        { level: 15, name: 'Misty Wanderer', summary: 'Cast Misty Step WIS mod times/LR without a slot and bring one willing adjacent ally along.' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 1, name: 'Charm Person', notes: 'Fey Wanderer · Always Prepared' },
+        { unlockLevel: 5, level: 2, name: 'Misty Step', notes: 'Fey Wanderer · Always Prepared' },
+        { unlockLevel: 9, level: 3, name: 'Summon Fey', notes: 'Fey Wanderer · Always Prepared' },
+        { unlockLevel: 13, level: 4, name: 'Dimension Door', notes: 'Fey Wanderer · Always Prepared' },
+        { unlockLevel: 17, level: 5, name: 'Mislead', notes: 'Fey Wanderer · Always Prepared' }
+      ]
+    },
+    'Gloom Stalker': {
+      className: 'Ranger',
+      description: 'Ambusher of dark caverns who adds WIS to Initiative, turns invisible in darkness, and strikes with dreadful fear.',
+      features: [
+        { level: 3, name: 'Dread Ambusher', summary: 'Add WIS mod to Initiative; +10 ft Speed on Turn 1; WIS mod/LR deal +2d6 Psychic on hit (2d8 at Lv 11) and frighten or splash nearby foe.' },
+        { level: 3, name: 'Umbral Sight', summary: 'Gain Darkvision 60 ft (+60 ft if you have it); you are Invisible to creatures relying on Darkvision to see you.' },
+        { level: 7, name: 'Iron Mind', summary: 'Gain proficiency in Wisdom saving throws (or INT/CHA if already proficient).' },
+        { level: 11, name: 'Stalker\'s Flurry', summary: 'Dreadful Strike increases to 2d8 Psychic and lets you either make an extra attack vs. a second foe or trigger a 10 ft Mass Fear.' },
+        { level: 15, name: 'Shadowy Dodge', summary: 'Reaction when attacked: Impose Disadvantage on the attack roll and teleport up to 30 ft.' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 1, name: 'Disguise Self', notes: 'Gloom Stalker · Always Prepared' },
+        { unlockLevel: 5, level: 2, name: 'Rope Trick', notes: 'Gloom Stalker · Always Prepared' },
+        { unlockLevel: 9, level: 3, name: 'Fear', notes: 'Gloom Stalker · Always Prepared' },
+        { unlockLevel: 13, level: 4, name: 'Greater Invisibility', notes: 'Gloom Stalker · Always Prepared' },
+        { unlockLevel: 17, level: 5, name: 'Seeming', notes: 'Gloom Stalker · Always Prepared' }
+      ]
+    },
+    'Hunter': {
+      className: 'Ranger',
+      description: 'Adaptable monster slayer who learns prey weaknesses and specializes in Colossus Slayer or Horde Breaker strikes.',
+      features: [
+        { level: 3, name: 'Hunter\'s Lore', summary: 'While a creature is marked by Hunter\'s Mark, you know its Immunities, Resistances, and Vulnerabilities.' },
+        { level: 3, name: 'Hunter\'s Prey', summary: 'Choose Colossus Slayer (+1d8 1/turn vs injured foe) or Horde Breaker (extra attack vs adjacent 2nd foe); swappable on rest.' },
+        { level: 7, name: 'Defensive Tactics', summary: 'Choose Escape the Horde (Opp. Atks have Disadv.) or Multiattack Defense (+4 AC vs subsequent hits from same foe).' },
+        { level: 11, name: 'Superior Hunter\'s Prey', summary: '1/turn deal Hunter\'s Mark extra damage to a second creature within 30 ft of your marked target.' },
+        { level: 15, name: 'Superior Hunter\'s Defense', summary: 'Reaction: Gain Resistance to the triggering damage type until end of turn.' }
+      ],
+      spells: []
+    },
+    // --- ROGUE ---
+    'Arcane Trickster': {
+      className: 'Rogue',
+      description: 'Cunning spell-thief combining Wizard illusion and enchantment spells with an invisible Mage Hand for remote larceny.',
+      features: [
+        { level: 3, name: 'Spellcasting', summary: 'Cast INT-based Wizard cantrips (including Mage Hand) and prepared spells using 1/3 Caster spell slots.' },
+        { level: 3, name: 'Mage Hand Legerdemain', summary: 'Make Mage Hand invisible; control it with Cunning Action to pick locks, disarm traps, and pick pockets at range.' },
+        { level: 9, name: 'Magical Ambush', summary: 'If you are Invisible when casting a spell, targets have Disadvantage on their saving throw.' },
+        { level: 13, name: 'Versatile Trickster', summary: 'When you use Trip Cunning Strike, your Mage Hand can also trip a second creature within 5 ft of it.' },
+        { level: 17, name: 'Spell Thief', summary: 'Reaction (1/LR): Negate a spell targeting you (save) and steal it to cast yourself for 8 hours.' }
+      ],
+      spellAbility: 'int',
+      spells: [
+        { unlockLevel: 3, level: 0, name: 'Mage Hand', notes: 'Arcane Trickster · Legerdemain' }
+      ]
+    },
+    'Assassin': {
+      className: 'Rogue',
+      description: 'Lethal infiltrator who wins Initiative, opens combat with devastating ambushes, and masters poisons and disguises.',
+      features: [
+        { level: 3, name: 'Assassinate', summary: 'Adv. on Initiative; on Turn 1, Adv. on attacks vs creatures that haven\'t acted and +Rogue level extra Sneak Attack damage.' },
+        { level: 3, name: 'Assassin\'s Tools', summary: 'Proficiency with Disguise Kit and Poisoner\'s Kit.' },
+        { level: 9, name: 'Infiltration Expertise', summary: 'Create unfailing false identities and mimic speech/handwriting; Steady Aim allows movement.' },
+        { level: 13, name: 'Envenom Weapons', summary: 'Poison Cunning Strike deals an extra 2d6 Poison damage and ignores Poison resistance.' },
+        { level: 17, name: 'Death Strike', summary: 'On Turn 1, Sneak Attack target makes CON save or takes double damage from the attack.' }
+      ],
+      spells: []
+    },
+    'Soulknife': {
+      className: 'Rogue',
+      description: 'Manifest shimmering psychic blades that leave no mark, boost skill checks psionically, and teleport via thrown blades.',
+      features: [
+        { level: 3, name: 'Psionic Power', summary: 'Psionic Energy dice (4 d6s -> 12 d12s) for Psi-Bolstered Knack (add die to failed proficient checks) and Psychic Whispers (telepathy).' },
+        { level: 3, name: 'Psychic Blades', summary: 'Manifest 1d6 Psychic Finesse/Thrown (60/120) blade (Vex) and Bonus Action 1d4 off-hand blade.' },
+        { level: 9, name: 'Soul Blades', summary: 'Homing Strikes (add Psionic die to missed blade attack) and Psychic Teleportation (throw blade & teleport to it).' },
+        { level: 13, name: 'Psychic Veil', summary: 'Action (1/LR or spend die): Become Invisible for 1 hour.' },
+        { level: 17, name: 'Rend Mind', summary: '1/LR (or 3 Psionic dice) on Sneak Attack with Psychic Blade: WIS save or target is Stunned for 1 min.' }
+      ],
+      spells: []
+    },
+    'Thief': {
+      className: 'Rogue',
+      description: 'Nimble burglar and relic-expert who uses magic items with Cunning Action and takes two turns in the opening round.',
+      features: [
+        { level: 3, name: 'Fast Hands', summary: 'Cunning Action can make Sleight of Hand checks, use Thieves\' Tools, or take the Utilize/Magic item action.' },
+        { level: 3, name: 'Second-Story Work', summary: 'Gain a Climb speed equal to Speed; jump distance can use DEX instead of STR.' },
+        { level: 9, name: 'Supreme Sneak', summary: 'Unlock Stealth Attack Cunning Strike (1d6): Stay hidden after attacking if you end turn behind cover/obscurement.' },
+        { level: 13, name: 'Use Magic Device', summary: 'Attune to 4 magic items, chance to avoid expending charges, and use any Spell Scroll.' },
+        { level: 17, name: 'Thief\'s Reflexes', summary: 'Take two turns during the first round of any combat (second turn at Initiative − 10).' }
+      ],
+      spells: []
+    },
+    // --- SORCERER ---
+    'Aberrant Sorcery': {
+      className: 'Sorcerer',
+      description: 'Wield Far Realm psionics with telepathy, subtle psychic casting, and reality-warping eldritch spells.',
+      features: [
+        { level: 3, name: 'Psionic Spells', summary: 'Always have Aberrant psionic spells prepared.' },
+        { level: 3, name: 'Telepathic Speech', summary: 'Bonus Action: Form a telepathic link with a creature within 30 ft for Sorcerer level minutes.' },
+        { level: 6, name: 'Psionic Sorcery', summary: 'Cast Psionic Spells using Sorcery Points equal to spell level (no Verbal/Somatic components).' },
+        { level: 6, name: 'Psychic Defenses', summary: 'Resistance to Psychic damage and Advantage on saves vs. Charmed and Frightened.' },
+        { level: 14, name: 'Revelation in Flesh', summary: 'Spend 1+ Sorcery Points (BA, 10 min) for Fly speed, Swim/water-breathing, See Invisibility, or squeezing through 1-inch gaps.' },
+        { level: 18, name: 'Warping Implosion', summary: 'Action (1/LR or 5 SP): Teleport 120 ft; creatures left within 30 ft take 3d10 Force and are pulled inward (STR save).' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 0, name: 'Mind Sliver', notes: 'Aberrant · Always Prepared' },
+        { unlockLevel: 3, level: 1, name: 'Arms of Hadar', notes: 'Aberrant · Always Prepared' },
+        { unlockLevel: 3, level: 1, name: 'Dissonant Whispers', notes: 'Aberrant · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'Calm Emotions', notes: 'Aberrant · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'Detect Thoughts', notes: 'Aberrant · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Hunger of Hadar', notes: 'Aberrant · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Sending', notes: 'Aberrant · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Evard\'s Black Tentacles', notes: 'Aberrant · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Summon Aberration', notes: 'Aberrant · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Rary\'s Telepathic Bond', notes: 'Aberrant · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Telekinesis', notes: 'Aberrant · Always Prepared' }
+      ]
+    },
+    'Clockwork Sorcery': {
+      className: 'Sorcerer',
+      description: 'Channel the orderly magic of Mechanus to cancel Advantage/Disadvantage, erect protective wards, and restore cosmic balance.',
+      features: [
+        { level: 3, name: 'Clockwork Spells', summary: 'Always have Clockwork order/protection spells prepared.' },
+        { level: 3, name: 'Restore Balance', summary: 'Reaction (PB/LR): Cancel Advantage or Disadvantage on a d20 Test within 60 ft.' },
+        { level: 6, name: 'Bastion of Law', summary: 'Action (1–5 SP): Surround yourself or an ally with d8 damage-reducing ward dice.' },
+        { level: 14, name: 'Trance of Order', summary: 'Bonus Action (1/LR or 5 SP, 1 min): Attack rolls vs. you can\'t have Adv., and treat d20 rolls of 9 or lower as 10.' },
+        { level: 18, name: 'Clockwork Cavalcade', summary: 'Action (1/LR or 7 SP): 30 ft cube restores 100 HP, repairs objects, and ends Level 6 or lower spells.' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 1, name: 'Alarm', notes: 'Clockwork · Always Prepared' },
+        { unlockLevel: 3, level: 1, name: 'Protection from Evil and Good', notes: 'Clockwork · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'Aid', notes: 'Clockwork · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'Lesser Restoration', notes: 'Clockwork · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Dispel Magic', notes: 'Clockwork · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Protection from Energy', notes: 'Clockwork · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Freedom of Movement', notes: 'Clockwork · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Summon Construct', notes: 'Clockwork · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Greater Restoration', notes: 'Clockwork · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Wall of Force', notes: 'Clockwork · Always Prepared' }
+      ]
+    },
+    'Draconic Sorcery': {
+      className: 'Sorcerer',
+      description: 'Innate draconic magic grants scaly resilience (+1 HP/level & 10+DEX+CHA AC), elemental power, and dragon wings.',
+      features: [
+        { level: 3, name: 'Draconic Resilience', summary: '+1 Max HP per Sorcerer level; while unarmored, AC = 10 + DEX + CHA.' },
+        { level: 3, name: 'Draconic Spells', summary: 'Always have Draconic spells prepared.' },
+        { level: 6, name: 'Elemental Affinity', summary: 'Choose Acid, Cold, Fire, Lightning, or Poison: gain Resistance and add CHA mod to one damage roll of matching spells.' },
+        { level: 14, name: 'Dragon Wings', summary: 'Bonus Action (1/LR or 3 SP, 1 hr): Sprout spectral dragon wings granting a 60 ft Fly speed.' },
+        { level: 18, name: 'Dragon Companion', summary: 'Cast Summon Dragon 1/LR without a slot or material components (and without Concentration for 1 min).' }
+      ],
+      hpPerLevel: 1,
+      spells: [
+        { unlockLevel: 3, level: 1, name: 'Alter Self', notes: 'Draconic · Always Prepared' },
+        { unlockLevel: 3, level: 1, name: 'Chromatic Orb', notes: 'Draconic · Always Prepared' },
+        { unlockLevel: 3, level: 1, name: 'Command', notes: 'Draconic · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'Dragon\'s Breath', notes: 'Draconic · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Fear', notes: 'Draconic · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Fly', notes: 'Draconic · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Arcane Eye', notes: 'Draconic · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Charm Monster', notes: 'Draconic · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Legend Lore', notes: 'Draconic · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Summon Dragon', notes: 'Draconic · Always Prepared' }
+      ]
+    },
+    'Wild Magic Sorcery': {
+      className: 'Sorcerer',
+      description: 'Tap unpredictable chaos to bend luck on any roll and trigger thrilling Wild Magic Surges.',
+      features: [
+        { level: 3, name: 'Wild Magic Surge', summary: '1/turn after casting a leveled Sorcerer spell, roll d20 (on a 20, trigger the Wild Magic Surge table).' },
+        { level: 3, name: 'Tides of Chaos', summary: 'Gain Advantage on one d20 Test (1/LR or automatically recharged by triggering a Wild Magic Surge on your next leveled spell).' },
+        { level: 6, name: 'Bend Luck', summary: 'Reaction (1 SP): Add or subtract 1d4 from another creature\'s d20 Test within 60 ft.' },
+        { level: 14, name: 'Controlled Chaos', summary: 'Roll twice on the Wild Magic Surge table and choose either effect.' },
+        { level: 18, name: 'Tamed Surge', summary: '1/LR pick almost any result on the Wild Magic Surge table when casting a Sorcerer spell.' }
+      ],
+      spells: []
+    },
+    // --- WARLOCK ---
+    'Archfey Patron': {
+      className: 'Warlock',
+      description: 'Pact with a whimsical Fey lord granting frequent bonus Misty Steps with taunts, temp HP, and invisibility.',
+      features: [
+        { level: 3, name: 'Archfey Spells', summary: 'Always have Archfey patron spells prepared.' },
+        { level: 3, name: 'Steps of the Fey', summary: 'Cast Misty Step CHA mod times/LR without a slot; apply Refreshing Step (+1d10 Temp HP) or Taunting Step (Disadv. vs others).' },
+        { level: 6, name: 'Misty Escape', summary: 'Reaction when taking damage: Cast Misty Step; unlock Disappearing Step (Invisible) and Dreadful Step (2d10 Psychic).' },
+        { level: 10, name: 'Beguiling Defenses', summary: 'Immunity to Charmed; Reaction on hit to halve damage and deal 2d10 Psychic back (WIS save).' },
+        { level: 14, name: 'Bewitching Magic', summary: 'Immediately cast Misty Step without a slot after casting an Enchantment or Illusion spell with a slot.' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 1, name: 'Calm Emotions', notes: 'Archfey · Always Prepared' },
+        { unlockLevel: 3, level: 1, name: 'Faerie Fire', notes: 'Archfey · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'Misty Step', notes: 'Archfey · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'Phantasmal Force', notes: 'Archfey · Always Prepared' },
+        { unlockLevel: 3, level: 1, name: 'Sleep', notes: 'Archfey · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Blink', notes: 'Archfey · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Plant Growth', notes: 'Archfey · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Dominate Beast', notes: 'Archfey · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Greater Invisibility', notes: 'Archfey · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Dominate Person', notes: 'Archfey · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Seeming', notes: 'Archfey · Always Prepared' }
+      ]
+    },
+    'Celestial Patron': {
+      className: 'Warlock',
+      description: 'Bound to an Upper Planes entity, wielding radiant fire and a Bonus Action pool of healing dice.',
+      features: [
+        { level: 3, name: 'Celestial Spells', summary: 'Always have Celestial patron spells prepared (including Light & Sacred Flame).' },
+        { level: 3, name: 'Healing Light', summary: 'Bonus Action (60 ft): Spend dice from a pool of (1 + Warlock level) d6s to heal an ally (recharges on LR).' },
+        { level: 6, name: 'Radiant Soul', summary: 'Resistance to Radiant damage; 1/turn add CHA mod to one Radiant or Fire spell damage roll.' },
+        { level: 10, name: 'Celestial Resilience', summary: 'After a Short or Long Rest, gain Warlock level + CHA mod Temp HP (and up to 5 allies gain half level + CHA).' },
+        { level: 14, name: 'Searing Vengeance', summary: '1/LR when you or an ally within 60 ft makes a Death Save, restore half max HP, stand up, and sear nearby foes for 2d8 + CHA Radiant.' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 0, name: 'Light', notes: 'Celestial · Always Prepared' },
+        { unlockLevel: 3, level: 0, name: 'Sacred Flame', notes: 'Celestial · Always Prepared' },
+        { unlockLevel: 3, level: 1, name: 'Cure Wounds', notes: 'Celestial · Always Prepared' },
+        { unlockLevel: 3, level: 1, name: 'Guiding Bolt', notes: 'Celestial · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'Aid', notes: 'Celestial · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'Lesser Restoration', notes: 'Celestial · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Daylight', notes: 'Celestial · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Revivify', notes: 'Celestial · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Guardian of Faith', notes: 'Celestial · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Wall of Fire', notes: 'Celestial · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Greater Restoration', notes: 'Celestial · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Summon Celestial', notes: 'Celestial · Always Prepared' }
+      ]
+    },
+    'Fiend Patron': {
+      className: 'Warlock',
+      description: 'Infernal pact fueling Temp HP on kills, hellfire spells, dark luck, and banishment through the Lower Planes.',
+      features: [
+        { level: 3, name: 'Dark One\'s Blessing', summary: 'When you reduce a foe to 0 HP (or a foe dies within 10 ft), gain CHA mod + Warlock level Temp HP.' },
+        { level: 3, name: 'Fiend Spells', summary: 'Always have Fiend patron spells prepared.' },
+        { level: 6, name: 'Dark One\'s Own Luck', summary: 'Add 1d10 to an ability check or saving throw (CHA mod uses/LR).' },
+        { level: 10, name: 'Fiendish Resilience', summary: 'After a Short or Long Rest, choose any damage type except Force to gain Resistance to it.' },
+        { level: 14, name: 'Hurl Through Hell', summary: '1/LR (or expend Pact slot) on hit: Target makes CHA save or vanishes through the Lower Planes taking 8d10 Psychic.' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 1, name: 'Burning Hands', notes: 'Fiend · Always Prepared' },
+        { unlockLevel: 3, level: 1, name: 'Command', notes: 'Fiend · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'Scorching Ray', notes: 'Fiend · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'Suggestion', notes: 'Fiend · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Fireball', notes: 'Fiend · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Stinking Cloud', notes: 'Fiend · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Fire Shield', notes: 'Fiend · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Wall of Fire', notes: 'Fiend · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Geas', notes: 'Fiend · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Insect Plague', notes: 'Fiend · Always Prepared' }
+      ]
+    },
+    'Great Old One Patron': {
+      className: 'Warlock',
+      description: 'Eldritch pact granting telepathy, silent psychic spellcasting, hexed foes, and an aberrant thrall.',
+      features: [
+        { level: 3, name: 'Awakened Mind', summary: 'Bonus Action: Form a 30 ft telepathic link with a creature for Warlock level minutes.' },
+        { level: 3, name: 'Great Old One Spells', summary: 'Always have Great Old One patron spells prepared.' },
+        { level: 3, name: 'Psychic Spells', summary: 'Swap Warlock spell damage to Psychic; cast Enchantment/Illusion Warlock spells without Verbal or Somatic components.' },
+        { level: 6, name: 'Clairvoyant Combatant', summary: 'Target of Awakened Mind makes WIS save or suffers Disadvantage on attacks vs. you while you have Adv. vs. it (1/SR or LR).' },
+        { level: 10, name: 'Eldritch Hex', summary: 'Always have Hex prepared; hexed target also has Disadvantage on saving throws with the chosen ability.' },
+        { level: 10, name: 'Thought Shield', summary: 'Thoughts cannot be read; Resistance to Psychic damage and reflect Psychic damage back at attackers.' },
+        { level: 14, name: 'Create Thrall', summary: 'Cast Summon Aberration without Concentration (1 min) and it deals extra Psychic damage to your hexed target.' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 1, name: 'Dissonant Whispers', notes: 'Great Old One · Always Prepared' },
+        { unlockLevel: 3, level: 1, name: 'Tasha\'s Hideous Laughter', notes: 'Great Old One · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'Detect Thoughts', notes: 'Great Old One · Always Prepared' },
+        { unlockLevel: 3, level: 2, name: 'Phantasmal Force', notes: 'Great Old One · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Clairvoyance', notes: 'Great Old One · Always Prepared' },
+        { unlockLevel: 5, level: 3, name: 'Hunger of Hadar', notes: 'Great Old One · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Confusion', notes: 'Great Old One · Always Prepared' },
+        { unlockLevel: 7, level: 4, name: 'Summon Aberration', notes: 'Great Old One · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Modify Memory', notes: 'Great Old One · Always Prepared' },
+        { unlockLevel: 9, level: 5, name: 'Telekinesis', notes: 'Great Old One · Always Prepared' }
+      ]
+    },
+    // --- WIZARD ---
+    'Abjurer': {
+      className: 'Wizard',
+      description: 'Protective arcanist who maintains an Arcane Ward absorbing hits, projects it to allies, and excels at Counterspell.',
+      features: [
+        { level: 3, name: 'Abjuration Savant', summary: 'Add 2 free Abjuration spells to your spellbook now, plus 1 free Abjuration spell whenever you unlock a new spell level.' },
+        { level: 3, name: 'Arcane Ward', summary: 'Casting Abjuration spells creates/recharges a magical ward with Max HP = 2 × Wizard level + INT mod.' },
+        { level: 6, name: 'Projected Ward', summary: 'Reaction: Use your Arcane Ward to absorb damage dealt to an ally within 30 ft.' },
+        { level: 10, name: 'Spell Breaker', summary: 'Always have Counterspell & Dispel Magic prepared; cast Dispel Magic as BA and add PB to its ability checks.' },
+        { level: 14, name: 'Spell Resistance', summary: 'Advantage on saving throws against spells and Resistance to all spell damage.' }
+      ],
+      spells: [
+        { unlockLevel: 10, level: 3, name: 'Counterspell', notes: 'Abjurer · Spell Breaker (Always Prepared)' },
+        { unlockLevel: 10, level: 3, name: 'Dispel Magic', notes: 'Abjurer · Spell Breaker (Always Prepared)' }
+      ]
+    },
+    'Diviner': {
+      className: 'Wizard',
+      description: 'Seer of fate who replaces crucial d20 rolls with pre-rolled Portent dice and recovers slots when casting divinations.',
+      features: [
+        { level: 3, name: 'Divination Savant', summary: 'Add 2 free Divination spells to your spellbook now, plus 1 free Divination spell per new spell level.' },
+        { level: 3, name: 'Portent', summary: 'After a Long Rest, roll 2 d20s (3 at Lv 14) and substitute them for any d20 Test you can see before the roll.' },
+        { level: 6, name: 'Expert Divination', summary: 'Casting a Level 2+ Divination spell regains one expended lower-level spell slot (max Lv 5).' },
+        { level: 10, name: 'The Third Eye', summary: 'Bonus Action (1/SR or LR): Gain Darkvision 120 ft, Greater Comprehension, or See Invisibility.' },
+        { level: 14, name: 'Greater Portent', summary: 'Roll 3 Portent d20s instead of 2 after a Long Rest.' }
+      ],
+      spells: []
+    },
+    'Evoker': {
+      className: 'Wizard',
+      description: 'Master of explosive elemental blasts who sculpts spells safely around allies and maximizes devastating damage.',
+      features: [
+        { level: 3, name: 'Evocation Savant', summary: 'Add 2 free Evocation spells to your spellbook now, plus 1 free Evocation spell per new spell level.' },
+        { level: 3, name: 'Potent Cantrip', summary: 'Creatures that succeed on saves against your cantrips (or are missed by your cantrip attacks) still take half damage.' },
+        { level: 6, name: 'Sculpt Spells', summary: 'Protect 1 + spell level allies from your Evocation area spells (auto-succeed save, take 0 damage).' },
+        { level: 10, name: 'Empowered Evocation', summary: 'Add your INT modifier to one damage roll of any Wizard Evocation spell you cast.' },
+        { level: 14, name: 'Overchannel', summary: 'Deal maximum damage with a Level 1–5 Wizard spell (1st use/LR free; subsequent uses deal self-Necrotic damage).' }
+      ],
+      spells: []
+    },
+    'Illusionist': {
+      className: 'Wizard',
+      description: 'Master of phantasms who upgrades Minor Illusion, casts silent illusions, and weaves solid reality from shadow.',
+      features: [
+        { level: 3, name: 'Illusion Savant', summary: 'Add 2 free Illusion spells to your spellbook now, plus 1 free Illusion spell per new spell level.' },
+        { level: 3, name: 'Improved Illusions', summary: 'Cast Illusion spells without Verbal components (+60 ft range); Minor Illusion creates both sound and image simultaneously.' },
+        { level: 6, name: 'Phantasmal Creatures', summary: 'Always have Summon Beast & Summon Fey prepared; may cast each 1/LR as an Illusion without a slot.' },
+        { level: 10, name: 'Illusory Self', summary: 'Reaction (1/SR or LR or Lv 2+ slot): Create an illusory double causing an incoming attack to miss.' },
+        { level: 14, name: 'Illusory Reality', summary: 'Bonus Action: Make one inanimate, nonmagical object inside an Illusion spell physically real for 1 minute.' }
+      ],
+      spells: [
+        { unlockLevel: 3, level: 0, name: 'Minor Illusion', notes: 'Illusionist · Improved Illusions' },
+        { unlockLevel: 6, level: 2, name: 'Summon Beast', notes: 'Illusionist · Phantasmal Creatures' },
+        { unlockLevel: 6, level: 3, name: 'Summon Fey', notes: 'Illusionist · Phantasmal Creatures' }
+      ]
+    }
+  };
+
+  function getSubclassFeaturesForLevel(subclassName, level) {
+    const sub = SUBCLASS_DATA[subclassName];
+    if (!sub || !Array.isArray(sub.features)) return [];
+    const lvl = Math.max(1, Math.min(20, parseInt(level, 10) || 1));
+    return sub.features.filter(f => f.level <= lvl);
+  }
+
+  function getSubclassSpellsForLevel(subclassName, level) {
+    const sub = SUBCLASS_DATA[subclassName];
+    if (!sub || !Array.isArray(sub.spells)) return [];
+    const lvl = Math.max(1, Math.min(20, parseInt(level, 10) || 1));
+    return sub.spells.filter(sp => sp.unlockLevel <= lvl);
+  }
+
   // 2024 PHB Utility, Healing, Defense & Control Spells (combined with COMBAT_SPELLS for Class Spell Lists)
   const UTILITY_SPELLS = [
     // Cantrips (Level 0)
@@ -2055,6 +2886,10 @@ window.DND2024 = (function () {
         abilityBase: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
         abilityBonus: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
         appliedClass: '',
+        appliedSubclass: '',
+        appliedSubclassFeatureLine: '',
+        appliedSubclassHpBonus: 0,
+        appliedSubclassSpellAbil: false,
         appliedSpecies: '',
         appliedBackground: '',
         appliedBgAbilities: null,
@@ -2237,12 +3072,16 @@ window.DND2024 = (function () {
         saveDC: (raw.spells && raw.spells.saveDC) ?? null,
         attackBonus: (raw.spells && raw.spells.attackBonus) ?? null,
         slots: createEmptySlots(),
-        list: Array.isArray(raw.spells && raw.spells.list) ? raw.spells.list.map(s => ({
-          name: s.name || '',
-          level: Number(s.level) || 0,
-          prepared: !!s.prepared,
-          notes: s.notes || ''
-        })) : []
+        list: Array.isArray(raw.spells && raw.spells.list) ? raw.spells.list.map(s => {
+          const sp = {
+            name: s.name || '',
+            level: Number(s.level) || 0,
+            prepared: !!s.prepared,
+            notes: s.notes || ''
+          };
+          if (s.autoSource) sp.autoSource = s.autoSource;
+          return sp;
+        }) : []
       },
       inventory: {
         coins: Object.assign({}, def.inventory.coins, (raw.inventory && raw.inventory.coins) || {}),
@@ -2284,6 +3123,7 @@ window.DND2024 = (function () {
       return found || clean;
     };
     merged.identity.class = matchKey(CLASSES, merged.identity.class);
+    merged.identity.subclass = matchKey(SUBCLASS_DATA, merged.identity.subclass);
     merged.identity.species = matchKey(SPECIES, merged.identity.species);
     merged.identity.background = matchKey(BACKGROUNDS, merged.identity.background);
 
@@ -2315,6 +3155,7 @@ window.DND2024 = (function () {
     POINT_BUY_BUDGET,
     CLASSES,
     CLASS_FEATURES,
+    SUBCLASS_DATA,
     SPECIES,
     BACKGROUNDS,
     ORIGIN_FEATS,
@@ -2336,6 +3177,8 @@ window.DND2024 = (function () {
     formatMod,
     calcProficiencyBonus,
     getClassFeaturesForLevel,
+    getSubclassFeaturesForLevel,
+    getSubclassSpellsForLevel,
     getClassScalingInfo,
     getClassSlotsForLevel,
     getAvailableClassSpells,

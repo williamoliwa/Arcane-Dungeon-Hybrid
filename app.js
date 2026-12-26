@@ -1174,6 +1174,13 @@
       if (btn) btn.hidden = !hasClsDef;
     });
 
+    // Show Subclass Notes button next to Subclass & in top bar whenever a 2024 Subclass is selected
+    const hasSubDef = !!D.SUBCLASS_DATA[state.identity.subclass];
+    ['p1-subclass-notes-btn', 'm-subclass-notes-btn', 'd-subclass-notes-btn', 'util-subclass-notes-btn'].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) btn.hidden = !hasSubDef;
+    });
+
     // Show Origin Notes button next to Background (Origin) & in top bar whenever a 2024 Origin is selected
     const hasBgDef = !!D.BACKGROUNDS[state.identity.background];
     ['p1-bg-notes-btn', 'm-bg-notes-btn', 'd-bg-notes-btn', 'util-bg-notes-btn'].forEach(id => {
@@ -1292,6 +1299,7 @@
     if (classChanged) {
       const validSubs = (newClsDef && newClsDef.subclasses) ? newClsDef.subclasses : [];
       if (state.identity.subclass && !validSubs.includes(state.identity.subclass)) {
+        syncSubclassToSheet('');
         state.identity.subclass = '';
       }
       if (!newClsDef) {
@@ -1347,6 +1355,109 @@
     persistState();
     renderAll();
     return statLineApplied;
+  }
+
+  function syncSubclassToSheet(subName) {
+    const prevApplied = state.meta.appliedSubclass || '';
+    const prevSubDef = D.SUBCLASS_DATA[prevApplied];
+    const newSubDef = D.SUBCLASS_DATA[subName];
+    const lvl = Math.max(1, Math.min(20, parseInt(state.identity.level, 10) || 1));
+
+    // 1. Update Class Features box with level-applicable subclass features
+    const oldSubLine = state.meta.appliedSubclassFeatureLine || '';
+    const unlockedFeats = newSubDef ? D.getSubclassFeaturesForLevel(subName, lvl) : [];
+    const newSubLine = unlockedFeats.length > 0
+      ? `${subName}: ${unlockedFeats.map(f => `${f.name} (Lv ${f.level})`).join(', ')}`
+      : '';
+    state.features.classFeatures = replaceAutoLine(state.features.classFeatures, oldSubLine, newSubLine);
+    state.meta.appliedSubclassFeatureLine = newSubLine;
+
+    // 2. Sync Always Prepared Subclass Spells for current level
+    state.spells.list = (state.spells.list || []).filter(sp => !(sp && sp.autoSource === 'subclassSpell'));
+    if (newSubDef) {
+      const unlockedSpells = D.getSubclassSpellsForLevel(subName, lvl);
+      const existingNames = new Set(state.spells.list.map(s => String(s.name || '').trim().toLowerCase()));
+      unlockedSpells.forEach(sp => {
+        if (!existingNames.has(sp.name.toLowerCase())) {
+          state.spells.list.push({
+            name: sp.name,
+            level: Number(sp.level) || 0,
+            prepared: true,
+            notes: sp.notes || subName,
+            autoSource: 'subclassSpell'
+          });
+          existingNames.add(sp.name.toLowerCase());
+        }
+      });
+    }
+
+    // 3. Subclass Spellcasting Ability & 1/3-Caster Spell Slots (Eldritch Knight / Arcane Trickster)
+    if (state.meta.appliedSubclassSpellAbil && (!newSubDef || !newSubDef.spellAbility || lvl < 3)) {
+      const clsDef = D.CLASSES[state.identity.class];
+      state.spells.spellcastingAbility = (clsDef && clsDef.spellAbility) || '';
+      state.meta.appliedSubclassSpellAbil = false;
+    }
+    if (newSubDef && newSubDef.spellAbility && lvl >= 3) {
+      state.spells.spellcastingAbility = newSubDef.spellAbility;
+      state.meta.appliedSubclassSpellAbil = true;
+      const thirdArr = D.THIRD_CASTER_SLOTS[lvl] || [];
+      for (let i = 1; i <= 9; i++) {
+        const curSlot = state.spells.slots[String(i)] || { max: 0, used: 0 };
+        state.spells.slots[String(i)] = {
+          max: thirdArr[i - 1] || 0,
+          used: Math.min(curSlot.used || 0, thirdArr[i - 1] || 0)
+        };
+      }
+    }
+
+    // 4. Subclass Armor / Weapon Proficiencies (e.g., College of Valor at Lv 3+)
+    if (prevSubDef && prevSubDef.armorProf) {
+      prevSubDef.armorProf.split(',').forEach(tok => {
+        state.proficiencies.armor = replaceCommaToken(state.proficiencies.armor, tok.trim(), '');
+      });
+    }
+    if (prevSubDef && prevSubDef.weaponProf) {
+      prevSubDef.weaponProf.split(',').forEach(tok => {
+        state.proficiencies.weapons = replaceCommaToken(state.proficiencies.weapons, tok.trim(), '');
+      });
+    }
+    if (newSubDef && lvl >= 3) {
+      if (newSubDef.armorProf) {
+        newSubDef.armorProf.split(',').forEach(tok => {
+          state.proficiencies.armor = replaceCommaToken(state.proficiencies.armor, '', tok.trim());
+        });
+      }
+      if (newSubDef.weaponProf) {
+        newSubDef.weaponProf.split(',').forEach(tok => {
+          state.proficiencies.weapons = replaceCommaToken(state.proficiencies.weapons, '', tok.trim());
+        });
+      }
+    }
+
+    // 5. Subclass HP-per-level bonus (Draconic Sorcery: +1 HP/level at Lv 3+)
+    const oldSubHp = Number(state.meta.appliedSubclassHpBonus) || 0;
+    if (oldSubHp > 0) {
+      const wasFull = state.combat.hp.current === state.combat.hp.max;
+      state.combat.hp.max = Math.max(1, (Number(state.combat.hp.max) || 1) - oldSubHp);
+      if (wasFull) state.combat.hp.current = state.combat.hp.max;
+      state.meta.appliedSubclassHpBonus = 0;
+    }
+    if (newSubDef && newSubDef.hpPerLevel && lvl >= 3) {
+      const addHp = newSubDef.hpPerLevel * lvl;
+      const wasFull = state.combat.hp.current === state.combat.hp.max;
+      state.combat.hp.max = (Number(state.combat.hp.max) || 0) + addHp;
+      if (wasFull) state.combat.hp.current = state.combat.hp.max;
+      state.meta.appliedSubclassHpBonus = addHp;
+    }
+
+    state.meta.appliedSubclass = newSubDef ? subName : '';
+  }
+
+  function applySubclassSelection(newSub) {
+    state.identity.subclass = newSub;
+    syncSubclassToSheet(newSub);
+    persistState();
+    renderAll();
   }
 
   function applySpeciesSelection(newSpecies, applyDefaults) {
@@ -1746,6 +1857,115 @@
     document.getElementById('class-notes-modal').hidden = false;
   }
 
+  function renderSubclassModalContent() {
+    const subName = state.identity.subclass;
+    const subDef = D.SUBCLASS_DATA[subName];
+    if (!subDef) return false;
+
+    const lvl = Math.max(1, Math.min(20, parseInt(state.identity.level, 10) || 1));
+    const clsName = state.identity.class || subDef.className || '';
+    const unlockedFeats = D.getSubclassFeaturesForLevel(subName, lvl);
+    const allFeats = subDef.features || [];
+    const upcomingFeats = allFeats.filter(f => f.level > lvl);
+
+    document.getElementById('subclass-modal-title').textContent = `${subName} — Level ${lvl}`;
+    document.getElementById('subclass-modal-subtitle').textContent =
+      `${clsName} Subclass (2024 Rules)${lvl < 3 ? ' · Subclass features unlock at Level 3' : ''}`;
+    document.getElementById('subclass-modal-desc').textContent = subDef.description || '';
+
+    // Features section (unlocked for current level, plus upcoming preview)
+    let featsBody = '';
+    if (unlockedFeats.length === 0) {
+      featsBody = `<div class="d-hint" style="margin-bottom:6px;">No subclass features unlocked yet at Level ${lvl} (unlocks at Level 3). Preview of upcoming features:</div>`;
+    } else {
+      featsBody = unlockedFeats.map(f => `
+        <div class="class-feat-row${f.level === lvl ? ' is-current-lvl' : ''}">
+          <span class="class-feat-lvl">Lv ${f.level}</span>
+          <strong>${escapeAttr(f.name)}:</strong> ${escapeAttr(f.summary)}
+        </div>
+      `).join('');
+    }
+    if (upcomingFeats.length > 0) {
+      const upHtml = upcomingFeats.map(f => `
+        <div class="class-feat-row" style="opacity:0.65;">
+          <span class="class-feat-lvl">Lv ${f.level}</span>
+          <strong>${escapeAttr(f.name)}:</strong> ${escapeAttr(f.summary)}
+        </div>
+      `).join('');
+      featsBody += (unlockedFeats.length > 0
+        ? `<div class="class-spell-grp-hdr" style="margin-top:6px;">Upcoming Features</div>${upHtml}`
+        : upHtml);
+    }
+
+    document.getElementById('subclass-modal-features-wrap').innerHTML = `
+      <div class="class-section-hdr">
+        <span>Subclass Features (Level ${lvl})</span>
+        <span class="d-hint">${unlockedFeats.length} / ${allFeats.length} unlocked</span>
+      </div>
+      <div class="class-features-list">${featsBody}</div>
+    `;
+
+    // Subclass Spells section
+    const unlockedSpells = D.getSubclassSpellsForLevel(subName, lvl);
+    const allSubSpells = subDef.spells || [];
+    const spellsWrap = document.getElementById('subclass-modal-spells-wrap');
+    if (allSubSpells.length === 0) {
+      // Check if 1/3 caster (Eldritch Knight / Arcane Trickster)
+      if (subDef.spellAbility) {
+        const slotInfo = D.getClassSlotsForLevel(state);
+        const pills = slotInfo.slots
+          .map((cnt, i) => cnt > 0 ? `<span class="class-slot-pill">Lv ${i + 1}: ${cnt}</span>` : '')
+          .filter(Boolean).join('');
+        spellsWrap.innerHTML = `
+          <div class="class-section-hdr">
+            <span>1/3-Caster Wizard Spellcasting (${subDef.spellAbility.toUpperCase()})</span>
+            ${lvl >= 3 ? '<button type="button" class="inline-add-btn" data-action="apply-class-slots">Apply Slots</button>' : ''}
+          </div>
+          ${lvl >= 3
+            ? `<div class="class-slots-pills">${pills}</div><div class="d-hint d-mt-xs">Open <strong>Class Notes</strong> to browse and prepare all available Wizard spells for Level ${lvl}.</div>`
+            : `<div class="d-hint">1/3-Caster Wizard Spellcasting unlocks at Level 3.</div>`}
+        `;
+        spellsWrap.hidden = false;
+      } else {
+        spellsWrap.innerHTML = '';
+        spellsWrap.hidden = true;
+      }
+    } else {
+      const preparedNames = new Set((state.spells.list || []).map(s => String(s.name || '').trim().toLowerCase()));
+      const spellRows = allSubSpells.map(sp => {
+        const unlocked = sp.unlockLevel <= lvl;
+        const added = preparedNames.has(sp.name.toLowerCase());
+        const lvlTag = sp.level === 0 ? 'Cantrip' : `Lv ${sp.level}`;
+        return `
+          <div class="class-spell-row"${unlocked ? '' : ' style="opacity:0.58;"'}>
+            <div class="class-spell-info">
+              <span class="class-feat-lvl">Lv ${sp.unlockLevel}</span>
+              <strong>${escapeAttr(sp.name)}</strong>
+              <span class="class-spell-notes">(${lvlTag}) ${escapeAttr(sp.notes || '')}</span>
+            </div>
+            ${unlocked
+              ? `<button type="button" class="class-spell-add-btn${added ? ' is-added' : ''}" data-add-subclass-spell="${escapeAttr(sp.name)}" data-add-subclass-spell-lvl="${sp.level}" data-add-subclass-spell-notes="${escapeAttr(sp.notes || subName)}" ${added ? 'disabled' : ''}>${added ? 'Prepared' : '+ Prepare'}</button>`
+              : `<span class="d-hint">Unlocks Lv ${sp.unlockLevel}</span>`}
+          </div>
+        `;
+      }).join('');
+      spellsWrap.innerHTML = `
+        <div class="class-section-hdr">
+          <span>Subclass Spells (${unlockedSpells.length} / ${allSubSpells.length} unlocked)</span>
+          <span class="d-hint">Auto-added to Prepared Spells</span>
+        </div>
+        <div class="class-spells-groups">${spellRows}</div>
+      `;
+      spellsWrap.hidden = false;
+    }
+    return true;
+  }
+
+  function openSubclassModal() {
+    if (!renderSubclassModalContent()) return;
+    document.getElementById('subclass-notes-modal').hidden = false;
+  }
+
   function updateWeaponPreview() {
     const sel = document.getElementById('d-weapon-preset');
     const prev = document.getElementById('d-weapon-preview');
@@ -1924,8 +2144,14 @@
         state.meta.appliedBgInitBonus = nextPb;
       }
     }
+    // Keep Subclass features, always-prepared spells, 1/3-caster slots & Draconic HP synced on level change
+    if (state.identity.subclass && D.SUBCLASS_DATA[state.identity.subclass]) {
+      syncSubclassToSheet(state.identity.subclass);
+    }
     persistState();
     syncBoundInputs(skipEl);
+    renderSpells();
+    renderSpellSlots();
     updateDerivedUI();
   }
 
@@ -2636,6 +2862,29 @@
         return;
       }
 
+      // Open Subclass Notes Modal
+      if (target.closest('[data-action="open-subclass-modal"]')) {
+        openSubclassModal();
+        return;
+      }
+
+      // Add a subclass spell from Subclass Notes Modal to Prepared Spells
+      const addSubSpBtn = target.closest('[data-add-subclass-spell]');
+      if (addSubSpBtn) {
+        const spName = addSubSpBtn.getAttribute('data-add-subclass-spell');
+        const spLvl = Number(addSubSpBtn.getAttribute('data-add-subclass-spell-lvl')) || 0;
+        const spNotes = addSubSpBtn.getAttribute('data-add-subclass-spell-notes') || '';
+        const exists = state.spells.list.some(s => String(s.name || '').trim().toLowerCase() === spName.toLowerCase());
+        if (!exists) {
+          state.spells.list.push({ name: spName, level: spLvl, prepared: true, notes: spNotes, autoSource: 'subclassSpell' });
+          persistState();
+          renderSpells();
+          renderSubclassModalContent();
+          showToast(`Added ${spName} to Prepared Spells`);
+        }
+        return;
+      }
+
       // Open Class Notes Modal (Features by level, Spell Slots, PB, Available Spells)
       if (target.closest('[data-action="open-class-modal"]')) {
         openClassModal();
@@ -2754,7 +3003,29 @@
         document.getElementById('attack-notes-modal').hidden = true;
         document.getElementById('origin-notes-modal').hidden = true;
         document.getElementById('class-notes-modal').hidden = true;
+        document.getElementById('subclass-notes-modal').hidden = true;
       }
+    });
+
+    // Subclass Notes Modal Close & Sync
+    const subclassModal = document.getElementById('subclass-notes-modal');
+    document.getElementById('btn-close-subclass-modal').addEventListener('click', () => {
+      subclassModal.hidden = true;
+    });
+    document.getElementById('btn-x-subclass-modal').addEventListener('click', () => {
+      subclassModal.hidden = true;
+    });
+    subclassModal.addEventListener('click', (e) => {
+      if (e.target === subclassModal) subclassModal.hidden = true;
+    });
+    document.getElementById('btn-sync-subclass').addEventListener('click', () => {
+      const subName = state.identity.subclass;
+      if (!D.SUBCLASS_DATA[subName]) return;
+      syncSubclassToSheet(subName);
+      persistState();
+      renderAll();
+      renderSubclassModalContent();
+      showToast(`Synced ${subName} features & spells for Level ${state.identity.level}`);
     });
 
     // Class Notes Modal Close & Sync Features to Sheet
@@ -2900,10 +3171,8 @@
         : (val ? `Class set to ${val} (defaults applied)` : 'Class & subclass cleared'));
     });
     bindDesktopSelectWithCustom('p1-subclass', (val) => {
-      state.identity.subclass = val;
-      persistState();
-      syncBoundInputs();
-      updateDerivedUI();
+      applySubclassSelection(val);
+      showToast(val ? `Subclass set to ${val} (features & spells updated for Lv ${state.identity.level})` : 'Subclass cleared');
     });
     bindDesktopSelectWithCustom('p1-species', (val) => {
       const filled = applySpeciesSelection(val, true);
@@ -2929,10 +3198,8 @@
         : (val ? `Class set to ${val} (defaults applied)` : 'Class & subclass cleared'));
     });
     bindSelectWithCustom('m-subclass-select', 'm-subclass-custom', (val) => {
-      state.identity.subclass = val;
-      persistState();
-      syncBoundInputs();
-      updateDerivedUI();
+      applySubclassSelection(val);
+      showToast(val ? `Subclass set to ${val} (features & spells updated for Lv ${state.identity.level})` : 'Subclass cleared');
     });
     bindSelectWithCustom('m-species-select', 'm-species-custom', (val) => {
       const filled = applySpeciesSelection(val, true);
@@ -2968,10 +3235,8 @@
     });
 
     document.getElementById('d-subclass-preset').addEventListener('change', function () {
-      state.identity.subclass = this.value;
-      persistState();
-      syncBoundInputs();
-      updateDerivedUI();
+      applySubclassSelection(this.value);
+      showToast(this.value ? `Subclass set to ${this.value} (Lv ${state.identity.level} features & spells synced)` : 'Subclass cleared');
     });
 
     document.getElementById('d-species-preset').addEventListener('change', function () {
