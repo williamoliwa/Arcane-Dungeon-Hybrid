@@ -2275,6 +2275,18 @@ window.DND2024 = (function () {
       }
     }
 
+    // Normalize casing/whitespace for known 2024 Classes, Species & Backgrounds from older saves
+    const matchKey = (dict, val) => {
+      const clean = String(val || '').trim();
+      if (!clean) return '';
+      if (dict[clean]) return clean;
+      const found = Object.keys(dict).find(k => k.toLowerCase() === clean.toLowerCase());
+      return found || clean;
+    };
+    merged.identity.class = matchKey(CLASSES, merged.identity.class);
+    merged.identity.species = matchKey(SPECIES, merged.identity.species);
+    merged.identity.background = matchKey(BACKGROUNDS, merged.identity.background);
+
     // Clamp level and ability scores sensibly
     merged.identity.level = Math.max(1, Math.min(20, parseInt(merged.identity.level, 10) || 1));
     ABILITIES.forEach(a => {

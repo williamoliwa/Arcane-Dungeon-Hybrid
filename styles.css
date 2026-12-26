@@ -128,6 +128,14 @@ button {
   background: #f6e7e5;
 }
 
+.util-btn-notes {
+  background: var(--paper-band);
+}
+
+.util-btn-notes[hidden] {
+  display: none;
+}
+
 /* ==========================================================================
    DESKTOP SHEET CONTAINER & TWO US LETTER PAGES (8.5in x 11in)
    ========================================================================== */
@@ -329,20 +337,20 @@ input[type="number"] {
 
 .bg-notes-btn {
   border: 1px solid var(--ink);
-  background: var(--paper-band);
-  color: var(--ink);
-  font-size: 7.5px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 8px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   line-height: 1;
-  padding: 2.5px 4px;
+  padding: 3px 5px;
   border-radius: 2px;
   flex-shrink: 0;
 }
 
 .bg-notes-btn:hover {
-  background: var(--ink);
+  background: #3d3831;
   color: var(--paper);
 }
 
@@ -1139,11 +1147,11 @@ option.armor-opt-unprof {
   background: #f5efe0;
 }
 
-.col-atk-name { width: 25%; }
-.col-atk-hit { width: 12%; text-align: center; }
-.col-atk-dmg { width: 23%; }
-.col-atk-mastery { width: 13%; }
-.col-atk-props { width: 19%; }
+.col-atk-name { width: 24%; }
+.col-atk-hit { width: 11%; text-align: center; }
+.col-atk-dmg { width: 22%; }
+.col-atk-mastery { width: 15%; }
+.col-atk-props { width: 20%; }
 .col-atk-actions { width: 34px; text-align: right; }
 
 .atk-name-select {
