@@ -50,10 +50,13 @@
         </div>
         <div class="p1-meta-grid">
           <div class="meta-cell">
-            <select id="p1-class-select" class="sheet-select meta-input p1-preset-select" aria-label="Class"></select>
-            <div class="p1-custom-wrap" id="p1-class-custom-wrap" hidden>
-              <input type="text" id="p1-class-custom" class="sheet-input meta-input" data-bind="identity.class" placeholder="Custom class" aria-label="Custom Class">
-              <button type="button" class="p1-back-select-btn no-print" data-back-select="p1-class" title="Switch back to 2024 preset list">▾</button>
+            <div class="bg-select-row">
+              <select id="p1-class-select" class="sheet-select meta-input p1-preset-select" aria-label="Class"></select>
+              <div class="p1-custom-wrap" id="p1-class-custom-wrap" hidden>
+                <input type="text" id="p1-class-custom" class="sheet-input meta-input" data-bind="identity.class" placeholder="Custom class" aria-label="Custom Class">
+                <button type="button" class="p1-back-select-btn no-print" data-back-select="p1-class" title="Switch back to 2024 preset list">▾</button>
+              </div>
+              <button type="button" id="p1-class-notes-btn" class="bg-notes-btn no-print" data-action="open-class-modal" title="View Class Features, Spell Slots, PB &amp; Available Spells for your level" hidden>Notes</button>
             </div>
             <div class="field-caption">Class</div>
           </div>
@@ -564,7 +567,10 @@
         </div>
         <div class="m-identity-grid">
           <div class="m-id-field">
-            <span>Class</span>
+            <div class="m-id-label-row">
+              <span>Class</span>
+              <button type="button" id="m-class-notes-btn" class="m-bg-notes-btn" data-action="open-class-modal" hidden>Notes</button>
+            </div>
             <select id="m-class-select" aria-label="Class"></select>
             <input type="text" id="m-class-custom" class="m-custom-input" data-bind="identity.class" placeholder="Custom class" hidden>
           </div>
@@ -923,7 +929,10 @@
             <select id="d-class-preset" class="d-select"></select>
             <input type="text" class="d-input" data-bind="identity.class" placeholder="Custom class">
           </div>
-          <button type="button" id="btn-apply-class" class="d-btn-secondary d-mt-xs">Apply Class Saves, Hit Die, Training &amp; L1 Features</button>
+          <div class="d-dual d-mt-xs">
+            <button type="button" id="btn-apply-class" class="d-btn-secondary">Apply Class Defaults</button>
+            <button type="button" id="d-class-notes-btn" class="d-btn-secondary" data-action="open-class-modal" hidden>Read Class Notes</button>
+          </div>
         </div>
 
         <div class="d-group">
@@ -1157,6 +1166,29 @@
       <button type="button" class="d-btn-primary" id="btn-drawer-done">Done</button>
     </div>
   </aside>
+
+  <!-- CLASS FEATURES, SPELL SLOTS & SPELLS MODAL (Hidden on Print) -->
+  <div id="class-notes-modal" class="modal-overlay no-print" hidden role="dialog" aria-modal="true" aria-labelledby="class-modal-title">
+    <div class="modal-box modal-box-xl">
+      <div class="class-modal-top">
+        <div>
+          <h3 id="class-modal-title" class="modal-title">Class Reference</h3>
+          <div id="class-modal-subtitle" class="d-hint"></div>
+        </div>
+        <button type="button" id="btn-x-class-modal" class="drawer-close" aria-label="Close Class Notes">&times;</button>
+      </div>
+
+      <div id="class-modal-stats" class="class-modal-stats"></div>
+      <div id="class-modal-slots-wrap" class="class-modal-section"></div>
+      <div id="class-modal-features-wrap" class="class-modal-section"></div>
+      <div id="class-modal-spells-wrap" class="class-modal-section" hidden></div>
+
+      <div class="modal-actions">
+        <button type="button" id="btn-sync-class-features" class="d-btn-secondary">Sync Features to Sheet</button>
+        <button type="button" id="btn-close-class-modal" class="d-btn-primary">Close</button>
+      </div>
+    </div>
+  </div>
 
   <!-- BACKGROUND (ORIGIN) DESCRIPTION & BONUSES MODAL (Hidden on Print) -->
   <div id="origin-notes-modal" class="modal-overlay no-print" hidden role="dialog" aria-modal="true" aria-labelledby="origin-modal-title">

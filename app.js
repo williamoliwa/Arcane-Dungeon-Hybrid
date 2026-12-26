@@ -1167,6 +1167,13 @@
     syncMobileSelectWithCustom('m-background-select', 'm-background-custom', state.identity.background, bgNames);
     syncMobileSelectWithCustom('m-alignment-select', 'm-alignment-custom', state.identity.alignment, D.ALIGNMENTS);
 
+    // Show Class Notes button next to Class whenever a 2024 Class is selected
+    const hasClsDef = !!D.CLASSES[state.identity.class];
+    ['p1-class-notes-btn', 'm-class-notes-btn', 'd-class-notes-btn'].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) btn.hidden = !hasClsDef;
+    });
+
     // Show Origin Notes button next to Background (Origin) whenever a 2024 Origin is selected
     const hasBgDef = !!D.BACKGROUNDS[state.identity.background];
     ['p1-bg-notes-btn', 'm-bg-notes-btn', 'd-bg-notes-btn'].forEach(id => {
@@ -1597,6 +1604,146 @@
   function openOriginModal() {
     if (!renderOriginModalContent()) return;
     document.getElementById('origin-notes-modal').hidden = false;
+  }
+
+  function renderClassModalContent() {
+    const clsName = state.identity.class;
+    const clsDef = D.CLASSES[clsName];
+    if (!clsDef) return false;
+
+    const lvl = Math.max(1, Math.min(20, parseInt(state.identity.level, 10) || 1));
+    const pb = D.calcProficiencyBonus(lvl);
+    const sub = state.identity.subclass || '';
+    const scalingInfo = D.getClassScalingInfo(clsName, lvl);
+    const savesStr = (clsDef.saves || []).map(k => k.toUpperCase()).join(', ');
+
+    document.getElementById('class-modal-title').textContent =
+      `${clsName}${sub ? ` (${sub})` : ''} — Level ${lvl}`;
+    document.getElementById('class-modal-subtitle').textContent =
+      `Saves: ${savesStr} · Armor: ${clsDef.armorProf} · Weapons: ${clsDef.weaponProf}${scalingInfo ? ` · ${scalingInfo}` : ''}`;
+
+    // Core Level Stat Chips (Level, Proficiency Bonus, Hit Die, Spell Save DC / Attack)
+    const slotInfo = D.getClassSlotsForLevel(state);
+    const spellAbil = D.getCharacterSpellAbility(state);
+    const isCaster = slotInfo.casterType !== 'none';
+    const spellMod = D.calcModifier(state.abilities[spellAbil] ?? 10);
+    const saveDC = 8 + pb + spellMod;
+    const spellAtk = D.formatMod(pb + spellMod);
+
+    const chips = [
+      { lbl: 'Level', val: String(lvl) },
+      { lbl: 'Proficiency Bonus', val: D.formatMod(pb) },
+      { lbl: 'Hit Dice', val: `${lvl}${clsDef.hitDie}` }
+    ];
+    if (isCaster) {
+      chips.push({ lbl: `Spell Save DC (${spellAbil.toUpperCase()})`, val: String(saveDC) });
+      chips.push({ lbl: 'Spell Attack', val: spellAtk });
+    }
+    document.getElementById('class-modal-stats').innerHTML = chips.map(ch => `
+      <div class="class-stat-chip">
+        <span class="class-stat-chip-lbl">${escapeAttr(ch.lbl)}</span>
+        <span class="class-stat-chip-val">${escapeAttr(ch.val)}</span>
+      </div>
+    `).join('');
+
+    // Spell Slots Section
+    const slotsWrap = document.getElementById('class-modal-slots-wrap');
+    if (slotInfo.casterType === 'none') {
+      slotsWrap.innerHTML = `
+        <div class="class-section-hdr"><span>Spell Slots (Level ${lvl})</span></div>
+        <div class="d-hint">No spell slots for ${escapeAttr(clsName)}${sub ? ` (${escapeAttr(sub)})` : ''} at Level ${lvl}.</div>
+      `;
+    } else {
+      const pills = [];
+      if (slotInfo.casterType === 'pact' && slotInfo.pactSlot) {
+        pills.push(`<span class="class-slot-pill">Pact Slots: ${slotInfo.pactSlot.count} × Level ${slotInfo.pactSlot.level} (Short Rest)</span>`);
+        slotInfo.arcanumLevels.forEach(al => {
+          pills.push(`<span class="class-slot-pill">Mystic Arcanum: Lv ${al} (1/LR)</span>`);
+        });
+      } else {
+        slotInfo.slots.forEach((cnt, idx) => {
+          if (cnt > 0) {
+            pills.push(`<span class="class-slot-pill">Lv ${idx + 1}: ${cnt}</span>`);
+          }
+        });
+      }
+      slotsWrap.innerHTML = `
+        <div class="class-section-hdr">
+          <span>Spell Slots (Level ${lvl})</span>
+          <button type="button" class="inline-add-btn" data-action="apply-class-slots">Apply Slots to Sheet</button>
+        </div>
+        <div class="class-slots-pills">${pills.join('')}</div>
+      `;
+    }
+
+    // Class Features Applicable Up To Current Level
+    const feats = D.getClassFeaturesForLevel(clsName, lvl);
+    const featsHtml = feats.map(f => `
+      <div class="class-feat-row${f.level === lvl ? ' is-current-lvl' : ''}">
+        <span class="class-feat-lvl">Lv ${f.level}</span>
+        <strong>${escapeAttr(f.name)}:</strong> ${escapeAttr(f.summary)}
+      </div>
+    `).join('');
+    document.getElementById('class-modal-features-wrap').innerHTML = `
+      <div class="class-section-hdr">
+        <span>Class Features (Levels 1–${lvl})</span>
+        <span class="d-hint">${feats.length} unlocked</span>
+      </div>
+      <div class="class-features-list">${featsHtml}</div>
+    `;
+
+    // Available Spells Based on Class & Current Level
+    const availSpells = D.getAvailableClassSpells(state);
+    const spellsWrap = document.getElementById('class-modal-spells-wrap');
+    if (availSpells.length === 0) {
+      spellsWrap.innerHTML = '';
+      spellsWrap.hidden = true;
+    } else {
+      const preparedNames = new Set((state.spells.list || []).map(s => String(s.name || '').trim().toLowerCase()));
+      const byLevel = new Map();
+      availSpells.forEach(sp => {
+        if (!byLevel.has(sp.level)) byLevel.set(sp.level, []);
+        byLevel.get(sp.level).push(sp);
+      });
+
+      const groupsHtml = Array.from(byLevel.entries()).map(([spLvl, list]) => {
+        const hdr = spLvl === 0 ? 'Cantrips (Level 0)' : `Level ${spLvl} Spells`;
+        const rows = list.map(sp => {
+          const added = preparedNames.has(sp.name.toLowerCase());
+          return `
+            <div class="class-spell-row">
+              <div class="class-spell-info">
+                <strong>${escapeAttr(sp.name)}</strong>
+                <span class="class-spell-notes">${escapeAttr(sp.notes || '')}</span>
+              </div>
+              <button type="button" class="class-spell-add-btn${added ? ' is-added' : ''}" data-add-class-spell="${escapeAttr(sp.name)}" data-add-class-spell-lvl="${sp.level}" data-add-class-spell-notes="${escapeAttr(sp.notes || '')}" ${added ? 'disabled' : ''}>${added ? 'Added' : '+ Prepare'}</button>
+            </div>
+          `;
+        }).join('');
+        return `
+          <div>
+            <div class="class-spell-grp-hdr">${hdr}</div>
+            <div class="class-spell-rows">${rows}</div>
+          </div>
+        `;
+      }).join('');
+
+      spellsWrap.innerHTML = `
+        <div class="class-section-hdr">
+          <span>Available Spells (Up to Level ${lvl})</span>
+          <span class="d-hint">${availSpells.length} spells</span>
+        </div>
+        <div class="class-spells-groups">${groupsHtml}</div>
+      `;
+      spellsWrap.hidden = false;
+    }
+
+    return true;
+  }
+
+  function openClassModal() {
+    if (!renderClassModalContent()) return;
+    document.getElementById('class-notes-modal').hidden = false;
   }
 
   function updateWeaponPreview() {
@@ -2489,6 +2636,41 @@
         return;
       }
 
+      // Open Class Notes Modal (Features by level, Spell Slots, PB, Available Spells)
+      if (target.closest('[data-action="open-class-modal"]')) {
+        openClassModal();
+        return;
+      }
+
+      // Apply exact class spell slots for current level from Class Notes Modal
+      if (target.closest('[data-action="apply-class-slots"]')) {
+        const slotInfo = D.getClassSlotsForLevel(state);
+        for (let i = 1; i <= 9; i++) {
+          state.spells.slots[String(i)] = { max: slotInfo.slots[i - 1] || 0, used: 0 };
+        }
+        persistState();
+        renderSpellSlots();
+        showToast(`Applied Level ${state.identity.level} ${state.identity.class} spell slots`);
+        return;
+      }
+
+      // Add spell directly from Class Notes Modal to Prepared Spells list
+      const addClsSpBtn = target.closest('[data-add-class-spell]');
+      if (addClsSpBtn) {
+        const spName = addClsSpBtn.getAttribute('data-add-class-spell');
+        const spLvl = Number(addClsSpBtn.getAttribute('data-add-class-spell-lvl')) || 0;
+        const spNotes = addClsSpBtn.getAttribute('data-add-class-spell-notes') || '';
+        const exists = state.spells.list.some(s => String(s.name || '').trim().toLowerCase() === spName.toLowerCase());
+        if (!exists) {
+          state.spells.list.push({ name: spName, level: spLvl, prepared: true, notes: spNotes });
+          persistState();
+          renderSpells();
+          renderClassModalContent();
+          showToast(`Added ${spName} to Prepared Spells`);
+        }
+        return;
+      }
+
       // Open Background (Origin) Description & Bonuses Modal
       if (target.closest('[data-action="open-origin-modal"]')) {
         openOriginModal();
@@ -2571,7 +2753,30 @@
         document.getElementById('confirm-modal').hidden = true;
         document.getElementById('attack-notes-modal').hidden = true;
         document.getElementById('origin-notes-modal').hidden = true;
+        document.getElementById('class-notes-modal').hidden = true;
       }
+    });
+
+    // Class Notes Modal Close & Sync Features to Sheet
+    const classModal = document.getElementById('class-notes-modal');
+    document.getElementById('btn-close-class-modal').addEventListener('click', () => {
+      classModal.hidden = true;
+    });
+    document.getElementById('btn-x-class-modal').addEventListener('click', () => {
+      classModal.hidden = true;
+    });
+    classModal.addEventListener('click', (e) => {
+      if (e.target === classModal) classModal.hidden = true;
+    });
+    document.getElementById('btn-sync-class-features').addEventListener('click', () => {
+      const clsName = state.identity.class;
+      const lvl = Math.max(1, Math.min(20, parseInt(state.identity.level, 10) || 1));
+      const feats = D.getClassFeaturesForLevel(clsName, lvl);
+      if (feats.length === 0) return;
+      state.features.classFeatures = feats.map(f => `Lv ${f.level} · ${f.name}: ${f.summary}`).join('\n');
+      persistState();
+      syncBoundInputs();
+      showToast(`Synced ${feats.length} ${clsName} features (Lv 1–${lvl}) to sheet`);
     });
 
     // Origin Notes Modal Close

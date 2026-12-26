@@ -701,6 +701,412 @@ window.DND2024 = (function () {
     { id: 'plate', name: 'Plate (18, STR 15, Stealth Disadv.)', shortName: 'Plate', gearName: 'Plate Armor', weight: 65, group: 'heavy', category: 'heavy', base: 18, dexCap: 0, strReq: 15, stealthDisadv: true, profReq: 'heavy', classReq: null }
   ];
 
+  // 2024 PHB Level 1–20 Class Feature Progressions
+  const CLASS_FEATURES = {
+    Barbarian: [
+      { level: 1, name: 'Rage', summary: 'Bonus Action: Resistance to Bludgeoning/Piercing/Slashing, bonus Rage Damage on STR attacks, Adv. on STR checks/saves.' },
+      { level: 1, name: 'Unarmored Defense', summary: 'While not wearing armor, AC = 10 + DEX + CON (may use a Shield).' },
+      { level: 1, name: 'Weapon Mastery', summary: 'Use Mastery properties of 2 Melee weapons (scales to 4 at higher levels).' },
+      { level: 2, name: 'Danger Sense', summary: 'Advantage on DEX saving throws unless Incapacitated.' },
+      { level: 2, name: 'Reckless Attack', summary: 'Gain Advantage on STR attacks this turn; attacks against you have Advantage until your next turn.' },
+      { level: 3, name: 'Barbarian Subclass', summary: 'Choose your Primal Path (Berserker, Wild Heart, World Tree, or Zealot).' },
+      { level: 3, name: 'Primal Knowledge', summary: 'Gain 1 extra Barbarian skill; while Raging, may use STR for Acrobatics, Intimidation, Perception, Stealth, or Survival.' },
+      { level: 4, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 5, name: 'Extra Attack', summary: 'Attack twice whenever you take the Attack action on your turn.' },
+      { level: 5, name: 'Fast Movement', summary: 'Speed increases by 10 ft while not wearing Heavy armor.' },
+      { level: 6, name: 'Subclass Feature', summary: 'Gain your Level 6 Barbarian Subclass feature.' },
+      { level: 7, name: 'Feral Instinct', summary: 'Advantage on Initiative rolls.' },
+      { level: 7, name: 'Instinctive Pounce', summary: 'Move up to half your Speed when you enter a Rage.' },
+      { level: 8, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 9, name: 'Brutal Strike', summary: 'Forgo Reckless Attack Advantage on one attack to add +1d10 damage and apply Forceful or Hamstring Blow.' },
+      { level: 10, name: 'Subclass Feature', summary: 'Gain your Level 10 Barbarian Subclass feature.' },
+      { level: 11, name: 'Relentless Rage', summary: 'If you drop to 0 HP while Raging, DC 10 CON save to drop to HP = 2 × Barbarian level instead.' },
+      { level: 12, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 13, name: 'Improved Brutal Strike', summary: 'Unlock Staggering Blow and Sundering Blow Brutal Strike options.' },
+      { level: 14, name: 'Subclass Feature', summary: 'Gain your Level 14 Barbarian Subclass feature.' },
+      { level: 15, name: 'Persistent Rage', summary: 'Regain all expended Rages on Initiative (1/LR); Rage lasts 10 minutes without upkeep.' },
+      { level: 16, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 17, name: 'Improved Brutal Strike', summary: 'Brutal Strike bonus damage increases to +2d10 and you can apply two effects.' },
+      { level: 18, name: 'Indomitable Might', summary: 'If your total for a STR check or STR save is less than your STR score, use your STR score instead.' },
+      { level: 19, name: 'Epic Boon', summary: 'Gain an Epic Boon feat or another feat of your choice.' },
+      { level: 20, name: 'Primal Champion', summary: 'STR and CON increase by +4 (up to a maximum of 25).' }
+    ],
+    Bard: [
+      { level: 1, name: 'Bardic Inspiration', summary: 'Bonus Action: Grant an ally within 60 ft an Inspiration die (CHA mod uses/LR; scales d6 -> d12).' },
+      { level: 1, name: 'Spellcasting', summary: 'Cast CHA-based Bard cantrips and prepared spells using Full Caster spell slots.' },
+      { level: 2, name: 'Expertise', summary: 'Double Proficiency Bonus for 2 proficient skills.' },
+      { level: 2, name: 'Jack of All Trades', summary: 'Add half your Proficiency Bonus (rounded down) to ability checks without proficiency.' },
+      { level: 3, name: 'Bard Subclass', summary: 'Choose your Bard College (Dance, Glamour, Lore, or Valor).' },
+      { level: 4, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 5, name: 'Font of Inspiration', summary: 'Regain all Bardic Inspiration uses on a Short or Long Rest; may expend a spell slot for a use.' },
+      { level: 6, name: 'Subclass Feature', summary: 'Gain your Level 6 Bard Subclass feature.' },
+      { level: 7, name: 'Countercharm', summary: 'Reaction: Grant an ally within 30 ft a reroll with Advantage vs. Charmed or Frightened.' },
+      { level: 8, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 9, name: 'Expertise', summary: 'Double Proficiency Bonus for 2 additional proficient skills.' },
+      { level: 10, name: 'Magical Secrets', summary: 'Prepare spells from the Bard, Cleric, Druid, and Wizard spell lists.' },
+      { level: 12, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 14, name: 'Subclass Feature', summary: 'Gain your Level 14 Bard Subclass feature.' },
+      { level: 16, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 18, name: 'Superior Inspiration', summary: 'If you roll Initiative with fewer than 2 Bardic Inspiration uses, regain uses until you have 2.' },
+      { level: 19, name: 'Epic Boon', summary: 'Gain an Epic Boon feat or another feat of your choice.' },
+      { level: 20, name: 'Words of Creation', summary: 'Always have Power Word Heal and Power Word Kill prepared; can target a second creature within 10 ft.' }
+    ],
+    Cleric: [
+      { level: 1, name: 'Spellcasting', summary: 'Cast WIS-based Cleric cantrips and prepared spells using Full Caster spell slots.' },
+      { level: 1, name: 'Divine Order', summary: 'Choose Protector (Heavy Armor & Martial Weapons) or Thaumaturge (+1 Cantrip & +WIS to Arcana/Religion).' },
+      { level: 2, name: 'Channel Divinity', summary: 'Use Divine Spark (heal/radiant dmg) or Turn Undead (2 uses/SR or LR; scales up at Lv 6 & 18).' },
+      { level: 3, name: 'Cleric Subclass', summary: 'Choose your Divine Domain (Life, Light, Trickery, or War).' },
+      { level: 4, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 5, name: 'Sear Undead', summary: 'Turn Undead also deals Radiant damage equal to WIS mod d8s.' },
+      { level: 6, name: 'Subclass Feature', summary: 'Gain your Level 6 Divine Domain feature.' },
+      { level: 7, name: 'Blessed Strikes', summary: 'Choose Divine Strike (+1d8 Radiant/Necrotic on weapon hit) or Potent Spellcasting (+WIS mod to cantrip damage).' },
+      { level: 8, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 10, name: 'Divine Intervention', summary: 'Cast any Cleric spell of Level 5 or lower as an action without a slot or material components (1/LR).' },
+      { level: 12, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 14, name: 'Improved Blessed Strikes', summary: 'Divine Strike increases to +2d8, or Potent Spellcasting grants Temp HP = 2 × WIS mod.' },
+      { level: 16, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 17, name: 'Subclass Feature', summary: 'Gain your Level 17 Divine Domain feature.' },
+      { level: 19, name: 'Epic Boon', summary: 'Gain an Epic Boon feat or another feat of your choice.' },
+      { level: 20, name: 'Greater Divine Intervention', summary: 'May use Divine Intervention to cast Wish (recharges in 2d4 Long Rests).' }
+    ],
+    Druid: [
+      { level: 1, name: 'Spellcasting', summary: 'Cast WIS-based Druid cantrips and prepared spells using Full Caster spell slots.' },
+      { level: 1, name: 'Druidic', summary: 'Know the secret Druidic language and always have Speak with Animals prepared.' },
+      { level: 1, name: 'Primal Order', summary: 'Choose Magician (+1 Cantrip & +WIS to Arcana/Nature) or Warden (Medium Armor & Martial Weapons).' },
+      { level: 2, name: 'Wild Shape', summary: 'Bonus Action: Transform into a known Beast form (2 uses; regain 1/SR, all/LR).' },
+      { level: 2, name: 'Wild Companion', summary: 'Expend a slot or Wild Shape use to cast Find Familiar (Fey spirit).' },
+      { level: 3, name: 'Druid Subclass', summary: 'Choose your Druid Circle (Land, Moon, Sea, or Stars).' },
+      { level: 4, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 5, name: 'Wild Resurgence', summary: '1/turn convert a spell slot into a Wild Shape use, or 1/LR convert Wild Shape into a Lv 1 slot.' },
+      { level: 6, name: 'Subclass Feature', summary: 'Gain your Level 6 Druid Circle feature.' },
+      { level: 7, name: 'Elemental Fury', summary: 'Choose Potent Spellcasting (+WIS to cantrip damage) or Primal Strike (+1d8 Cold/Fire/Lightning/Thunder on weapon/Beast hit).' },
+      { level: 8, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 10, name: 'Subclass Feature', summary: 'Gain your Level 10 Druid Circle feature.' },
+      { level: 12, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 14, name: 'Subclass Feature', summary: 'Gain your Level 14 Druid Circle feature.' },
+      { level: 15, name: 'Improved Elemental Fury', summary: 'Potent Spellcasting adds +300 ft range to cantrips, or Primal Strike increases to +2d8.' },
+      { level: 16, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 18, name: 'Beast Spells', summary: 'Cast Druid spells while in Wild Shape.' },
+      { level: 19, name: 'Epic Boon', summary: 'Gain an Epic Boon feat or another feat of your choice.' },
+      { level: 20, name: 'Archdruid', summary: 'Evergreen Wild Shape (regain 1 use on Initiative if 0), Nature Magician, and Longevity.' }
+    ],
+    Fighter: [
+      { level: 1, name: 'Fighting Style', summary: 'Gain a Fighting Style feat (Archery, Defense, Dueling, Great Weapon Fighting, Protection, Two-Weapon Fighting, etc.).' },
+      { level: 1, name: 'Second Wind', summary: 'Bonus Action: Regain 1d10 + Fighter level HP (2 uses; scales to 4; regain 1/SR, all/LR).' },
+      { level: 1, name: 'Weapon Mastery', summary: 'Use Mastery properties of 3 Simple or Martial weapons (scales to 6).' },
+      { level: 2, name: 'Action Surge', summary: 'Take one additional action on your turn (1/SR or LR; 2 uses at Lv 17; no Magic action).' },
+      { level: 2, name: 'Tactical Mind', summary: 'On a failed ability check, expend a Second Wind use to add 1d10 (kept if still fails).' },
+      { level: 3, name: 'Fighter Subclass', summary: 'Choose your Martial Archetype (Battle Master, Champion, Eldritch Knight, or Psi Warrior).' },
+      { level: 4, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 5, name: 'Extra Attack', summary: 'Attack twice whenever you take the Attack action on your turn.' },
+      { level: 5, name: 'Tactical Shift', summary: 'When you use Second Wind, move up to half your Speed without provoking Opportunity Attacks.' },
+      { level: 6, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 7, name: 'Subclass Feature', summary: 'Gain your Level 7 Fighter Subclass feature.' },
+      { level: 8, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 9, name: 'Indomitable', summary: 'Reroll a failed saving throw with a bonus equal to your Fighter level (1/LR; scales to 3).' },
+      { level: 9, name: 'Tactical Master', summary: 'Replace a weapon\'s Mastery property with Push, Sap, or Slow on an attack.' },
+      { level: 10, name: 'Subclass Feature', summary: 'Gain your Level 10 Fighter Subclass feature.' },
+      { level: 11, name: 'Two Extra Attacks', summary: 'Attack three times whenever you take the Attack action.' },
+      { level: 12, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 13, name: 'Studied Attacks', summary: 'When you miss a creature with an attack roll, gain Advantage on your next attack against it before the end of your next turn.' },
+      { level: 14, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 15, name: 'Subclass Feature', summary: 'Gain your Level 15 Fighter Subclass feature.' },
+      { level: 16, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 18, name: 'Subclass Feature', summary: 'Gain your Level 18 Fighter Subclass feature.' },
+      { level: 19, name: 'Epic Boon', summary: 'Gain an Epic Boon feat or another feat of your choice.' },
+      { level: 20, name: 'Three Extra Attacks', summary: 'Attack four times whenever you take the Attack action.' }
+    ],
+    Monk: [
+      { level: 1, name: 'Martial Arts', summary: 'Use DEX for Unarmed/Monk weapons, roll Martial Arts die (d6 -> d12), and make 1 Bonus Action Unarmed Strike.' },
+      { level: 1, name: 'Unarmored Defense', summary: 'While wearing no armor and no Shield, AC = 10 + DEX + WIS.' },
+      { level: 2, name: 'Monk\'s Focus', summary: 'Gain Focus Points equal to Monk level (recharge on SR/LR) for Flurry of Blows, Patient Defense, and Step of the Wind.' },
+      { level: 2, name: 'Unarmored Movement', summary: 'Speed increases by +10 ft (+15 at Lv 6, +20 at Lv 10, +25 at Lv 14, +30 at Lv 18) while unarmored.' },
+      { level: 2, name: 'Uncanny Metabolism', summary: '1/LR on Initiative, regain all Focus Points and heal 1 Martial Arts die + Monk level.' },
+      { level: 3, name: 'Deflect Attacks', summary: 'Reaction: Reduce Bludgeoning/Piercing/Slashing damage by 1d10 + DEX + Monk level; spend 1 Focus to redirect.' },
+      { level: 3, name: 'Monk Subclass', summary: 'Choose your Warrior Tradition (Mercy, Shadow, Elements, or Open Hand).' },
+      { level: 4, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 4, name: 'Slow Fall', summary: 'Reaction: Reduce falling damage by 5 × Monk level.' },
+      { level: 5, name: 'Extra Attack', summary: 'Attack twice whenever you take the Attack action.' },
+      { level: 5, name: 'Stunning Strike', summary: '1/turn spend 1 Focus on a melee hit; target makes CON save or is Stunned (halved speed & Adv. vs it on pass).' },
+      { level: 6, name: 'Empowered Strikes', summary: 'Unarmed Strikes can deal Force damage instead of Bludgeoning.' },
+      { level: 6, name: 'Subclass Feature', summary: 'Gain your Level 6 Monk Subclass feature.' },
+      { level: 7, name: 'Evasion', summary: 'Take no damage on successful DEX saves for half damage, and half damage on failures.' },
+      { level: 8, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 9, name: 'Acrobatic Movement', summary: 'Move along vertical surfaces and across liquids while unarmored.' },
+      { level: 10, name: 'Heightened Focus', summary: 'Flurry of Blows makes 3 strikes; Patient Defense grants Temp HP; Step of the Wind carries a willing ally.' },
+      { level: 10, name: 'Self-Restoration', summary: 'End Charmed, Frightened, or Poisoned at end of turn; no need for food/water.' },
+      { level: 11, name: 'Subclass Feature', summary: 'Gain your Level 11 Monk Subclass feature.' },
+      { level: 12, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 13, name: 'Deflect Energy', summary: 'Deflect Attacks now works against any damage type.' },
+      { level: 14, name: 'Disciplined Survivor', summary: 'Proficiency in all saving throws; spend 1 Focus to reroll a failed save.' },
+      { level: 15, name: 'Perfect Focus', summary: 'Regain Focus Points up to 4 when rolling Initiative with fewer than 4.' },
+      { level: 16, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 17, name: 'Subclass Feature', summary: 'Gain your Level 17 Monk Subclass feature.' },
+      { level: 18, name: 'Superior Defense', summary: 'Spend 3 Focus for Resistance to all damage except Force for 1 minute.' },
+      { level: 19, name: 'Epic Boon', summary: 'Gain an Epic Boon feat or another feat of your choice.' },
+      { level: 20, name: 'Body and Mind', summary: 'DEX and WIS increase by +4 (up to a maximum of 25).' }
+    ],
+    Paladin: [
+      { level: 1, name: 'Lay on Hands', summary: 'Bonus Action: Healing pool equal to 5 × Paladin level (also spend 5 HP to cure Poisoned).' },
+      { level: 1, name: 'Spellcasting', summary: 'Cast CHA-based Paladin prepared spells starting at Level 1 (2024 Half Caster slots).' },
+      { level: 1, name: 'Weapon Mastery', summary: 'Use Mastery properties of 2 weapons you are proficient with.' },
+      { level: 2, name: 'Fighting Style', summary: 'Gain a Fighting Style feat or Blessed Warrior (2 Cleric cantrips).' },
+      { level: 2, name: 'Paladin\'s Smite', summary: 'Always have Divine Smite prepared and can cast it once per Long Rest without a spell slot.' },
+      { level: 3, name: 'Channel Divinity', summary: 'Use Divine Sense or Subclass Channel Divinity (2 uses; regain 1/SR, all/LR).' },
+      { level: 3, name: 'Paladin Subclass', summary: 'Swear your Sacred Oath (Devotion, Glory, Ancients, or Vengeance).' },
+      { level: 4, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 5, name: 'Extra Attack', summary: 'Attack twice whenever you take the Attack action.' },
+      { level: 5, name: 'Faithful Steed', summary: 'Always have Find Steed prepared and can cast it 1/LR without a spell slot.' },
+      { level: 6, name: 'Aura of Protection', summary: 'You and allies within 10 ft add your CHA modifier (min +1) to all saving throws.' },
+      { level: 7, name: 'Subclass Feature', summary: 'Gain your Level 7 Sacred Oath feature.' },
+      { level: 8, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 9, name: 'Abjure Foes', summary: 'Channel Divinity: Up to CHA mod creatures within 60 ft make WIS save or are Frightened for 1 minute.' },
+      { level: 10, name: 'Aura of Courage', summary: 'You and allies in your Aura of Protection have Immunity to Frightened.' },
+      { level: 11, name: 'Radiant Strikes', summary: 'Melee weapon & Unarmed hits deal an extra +1d8 Radiant damage.' },
+      { level: 12, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 14, name: 'Restoring Touch', summary: 'Spend 5 Lay on Hands HP to remove Blinded, Charmed, Deafened, Frightened, Paralyzed, or Stunned.' },
+      { level: 15, name: 'Subclass Feature', summary: 'Gain your Level 15 Sacred Oath feature.' },
+      { level: 16, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 18, name: 'Aura Expansion', summary: 'Your Aura of Protection expands to 30 feet.' },
+      { level: 19, name: 'Epic Boon', summary: 'Gain an Epic Boon feat or another feat of your choice.' },
+      { level: 20, name: 'Subclass Feature', summary: 'Gain your Level 20 Sacred Oath capstone.' }
+    ],
+    Ranger: [
+      { level: 1, name: 'Spellcasting', summary: 'Cast WIS-based Ranger prepared spells starting at Level 1 (2024 Half Caster slots).' },
+      { level: 1, name: 'Favored Enemy', summary: 'Always have Hunter\'s Mark prepared and cast it free without a slot (2 uses/LR, scaling up to 6).' },
+      { level: 1, name: 'Weapon Mastery', summary: 'Use Mastery properties of 2 weapons you are proficient with.' },
+      { level: 2, name: 'Deft Explorer', summary: 'Gain Expertise in 1 proficient skill and learn 2 additional languages.' },
+      { level: 2, name: 'Fighting Style', summary: 'Gain a Fighting Style feat or Druidic Warrior (2 Druid cantrips).' },
+      { level: 3, name: 'Ranger Subclass', summary: 'Choose your Ranger Conclave (Beast Master, Fey Wanderer, Gloom Stalker, or Hunter).' },
+      { level: 4, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 5, name: 'Extra Attack', summary: 'Attack twice whenever you take the Attack action.' },
+      { level: 6, name: 'Roving', summary: 'Speed increases by +10 ft (while not in Heavy armor), plus Climb and Swim speeds equal to your Speed.' },
+      { level: 7, name: 'Subclass Feature', summary: 'Gain your Level 7 Ranger Subclass feature.' },
+      { level: 8, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 9, name: 'Expertise', summary: 'Gain Expertise in 2 additional proficient skills.' },
+      { level: 10, name: 'Tireless', summary: 'Action: Gain Temp HP = 1d8 + WIS mod (WIS mod uses/LR); lose 1 Exhaustion on Short Rest.' },
+      { level: 11, name: 'Subclass Feature', summary: 'Gain your Level 11 Ranger Subclass feature.' },
+      { level: 12, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 13, name: 'Relentless Hunter', summary: 'Taking damage cannot break your Concentration on Hunter\'s Mark.' },
+      { level: 14, name: 'Nature\'s Veil', summary: 'Bonus Action: Become Invisible until the end of your next turn (WIS mod uses/LR).' },
+      { level: 15, name: 'Subclass Feature', summary: 'Gain your Level 15 Ranger Subclass feature.' },
+      { level: 16, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 17, name: 'Precise Hunter', summary: 'Advantage on attack rolls against the creature currently marked by your Hunter\'s Mark.' },
+      { level: 18, name: 'Feral Senses', summary: 'Gain Blindsight out to 30 feet.' },
+      { level: 19, name: 'Epic Boon', summary: 'Gain an Epic Boon feat or another feat of your choice.' },
+      { level: 20, name: 'Foe Slayer', summary: 'Your Hunter\'s Mark extra damage die increases from d6 to d10.' }
+    ],
+    Rogue: [
+      { level: 1, name: 'Expertise', summary: 'Double Proficiency Bonus for 2 proficient skills.' },
+      { level: 1, name: 'Sneak Attack', summary: '1/turn deal extra d6 damage (scales 1d6 -> 10d6) with Finesse/Ranged weapon when you have Advantage or an adjacent ally.' },
+      { level: 1, name: 'Thieves\' Cant', summary: 'Know Thieves\' Cant plus 1 additional language.' },
+      { level: 1, name: 'Weapon Mastery', summary: 'Use Mastery properties of 2 weapons you are proficient with.' },
+      { level: 2, name: 'Cunning Action', summary: 'Bonus Action: Dash, Disengage, or Hide.' },
+      { level: 3, name: 'Rogue Subclass', summary: 'Choose your Roguish Archetype (Arcane Trickster, Assassin, Soulknife, or Thief).' },
+      { level: 3, name: 'Steady Aim', summary: 'Bonus Action (if you haven\'t moved): Gain Advantage on your next attack roll this turn; Speed becomes 0.' },
+      { level: 4, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 5, name: 'Cunning Strike', summary: 'Trade Sneak Attack dice to apply Poison (1d6), Trip (1d6), or Withdraw (1d6).' },
+      { level: 5, name: 'Uncanny Dodge', summary: 'Reaction: Halve the damage of an attack that hits you from an attacker you can see.' },
+      { level: 6, name: 'Expertise', summary: 'Double Proficiency Bonus for 2 additional proficient skills.' },
+      { level: 7, name: 'Evasion', summary: 'Take no damage on successful DEX saves for half damage, and half damage on failures.' },
+      { level: 7, name: 'Reliable Talent', summary: 'Treat any d20 roll of 9 or lower as a 10 on proficient ability/tool checks.' },
+      { level: 8, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 9, name: 'Subclass Feature', summary: 'Gain your Level 9 Rogue Subclass feature.' },
+      { level: 10, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 11, name: 'Improved Cunning Strike', summary: 'Use up to two Cunning Strike effects on the same Sneak Attack.' },
+      { level: 12, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 13, name: 'Subclass Feature', summary: 'Gain your Level 13 Rogue Subclass feature.' },
+      { level: 14, name: 'Devious Strikes', summary: 'Unlock Daze (2d6), Knock Out (6d6), and Obscure (3d6) Cunning Strike options.' },
+      { level: 15, name: 'Slippery Mind', summary: 'Gain proficiency in Wisdom and Charisma saving throws.' },
+      { level: 16, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 17, name: 'Subclass Feature', summary: 'Gain your Level 17 Rogue Subclass feature.' },
+      { level: 18, name: 'Elusive', summary: 'No attack roll has Advantage against you unless you are Incapacitated.' },
+      { level: 19, name: 'Epic Boon', summary: 'Gain an Epic Boon feat or another feat of your choice.' },
+      { level: 20, name: 'Stroke of Luck', summary: '1/SR or LR: Turn a failed d20 Test into a natural 20.' }
+    ],
+    Sorcerer: [
+      { level: 1, name: 'Spellcasting', summary: 'Cast CHA-based Sorcerer cantrips and prepared spells using Full Caster spell slots.' },
+      { level: 1, name: 'Innate Sorcery', summary: 'Bonus Action (2/LR): For 1 minute, +1 Sorcerer Spell Save DC and Advantage on Sorcerer spell attacks.' },
+      { level: 2, name: 'Font of Magic', summary: 'Gain Sorcery Points equal to Sorcerer level; convert between Sorcery Points and spell slots.' },
+      { level: 2, name: 'Metamagic', summary: 'Choose 2 Metamagic options (Quickened, Twinned, Subtle, Empowered, Careful, etc.) to modify spells.' },
+      { level: 3, name: 'Sorcerer Subclass', summary: 'Choose your Sorcerous Origin (Aberrant, Clockwork, Draconic, or Wild Magic).' },
+      { level: 4, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 5, name: 'Sorcerous Restoration', summary: '1/LR on a Short Rest, regain Sorcery Points up to half your Sorcerer level.' },
+      { level: 6, name: 'Subclass Feature', summary: 'Gain your Level 6 Sorcerer Subclass feature.' },
+      { level: 7, name: 'Sorcery Incarnate', summary: 'Spend 2 Sorcery Points to activate Innate Sorcery; use up to 2 Metamagic options per spell while active.' },
+      { level: 8, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 10, name: 'Metamagic', summary: 'Learn 2 additional Metamagic options.' },
+      { level: 12, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 14, name: 'Subclass Feature', summary: 'Gain your Level 14 Sorcerer Subclass feature.' },
+      { level: 16, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 17, name: 'Metamagic', summary: 'Learn 2 additional Metamagic options.' },
+      { level: 18, name: 'Subclass Feature', summary: 'Gain your Level 18 Sorcerer Subclass feature.' },
+      { level: 19, name: 'Epic Boon', summary: 'Gain an Epic Boon feat or another feat of your choice.' },
+      { level: 20, name: 'Arcane Apotheosis', summary: 'While Innate Sorcery is active, use 1 Metamagic option each turn without spending Sorcery Points.' }
+    ],
+    Warlock: [
+      { level: 1, name: 'Eldritch Invocations', summary: 'Gain 1 Invocation (scales to 10 by Lv 18), including Pact of the Blade/Chain/Tome or Agonizing Blast.' },
+      { level: 1, name: 'Pact Magic', summary: 'Cast CHA-based Warlock spells with Pact Slots that all cast at max Pact level and recharge on a Short Rest.' },
+      { level: 2, name: 'Magical Cunning', summary: '1/LR (1-minute rite): Regain half your maximum Pact Magic spell slots (rounded up).' },
+      { level: 3, name: 'Warlock Subclass', summary: 'Choose your Otherworldly Patron (Archfey, Celestial, Fiend, or Great Old One).' },
+      { level: 4, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 6, name: 'Subclass Feature', summary: 'Gain your Level 6 Patron feature.' },
+      { level: 8, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 9, name: 'Contact Patron', summary: 'Always have Contact Other Plane prepared and cast it 1/LR without a slot (auto-succeeds).' },
+      { level: 10, name: 'Subclass Feature', summary: 'Gain your Level 10 Patron feature.' },
+      { level: 11, name: 'Mystic Arcanum (Level 6)', summary: 'Choose one Level 6 Warlock spell to cast 1/LR without a spell slot.' },
+      { level: 12, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 13, name: 'Mystic Arcanum (Level 7)', summary: 'Choose one Level 7 Warlock spell to cast 1/LR without a spell slot.' },
+      { level: 14, name: 'Subclass Feature', summary: 'Gain your Level 14 Patron feature.' },
+      { level: 15, name: 'Mystic Arcanum (Level 8)', summary: 'Choose one Level 8 Warlock spell to cast 1/LR without a spell slot.' },
+      { level: 16, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 17, name: 'Mystic Arcanum (Level 9)', summary: 'Choose one Level 9 Warlock spell to cast 1/LR without a spell slot.' },
+      { level: 19, name: 'Epic Boon', summary: 'Gain an Epic Boon feat or another feat of your choice.' },
+      { level: 20, name: 'Eldritch Master', summary: 'Magical Cunning now restores all expended Pact Magic spell slots.' }
+    ],
+    Wizard: [
+      { level: 1, name: 'Spellcasting', summary: 'Cast INT-based Wizard cantrips and prepared spellbook spells using Full Caster spell slots.' },
+      { level: 1, name: 'Ritual Adept', summary: 'Cast any Ritual spell in your spellbook as a Ritual without preparing it.' },
+      { level: 1, name: 'Arcane Recovery', summary: '1/LR on a Short Rest, recover spell slots with combined levels up to half your Wizard level (rounded up, max Lv 5).' },
+      { level: 2, name: 'Scholar', summary: 'Gain Expertise in one academic skill (Arcana, History, Investigation, Medicine, Nature, or Religion).' },
+      { level: 3, name: 'Wizard Subclass', summary: 'Choose your Arcane Tradition (Abjurer, Diviner, Evoker, or Illusionist).' },
+      { level: 4, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 5, name: 'Memorize Spell', summary: 'On a Short Rest, swap 1 prepared Wizard spell with another from your spellbook.' },
+      { level: 6, name: 'Subclass Feature', summary: 'Gain your Level 6 Wizard Subclass feature.' },
+      { level: 8, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 10, name: 'Subclass Feature', summary: 'Gain your Level 10 Wizard Subclass feature.' },
+      { level: 12, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 14, name: 'Subclass Feature', summary: 'Gain your Level 14 Wizard Subclass feature.' },
+      { level: 16, name: 'Ability Score Improvement', summary: 'Gain a General Feat or increase ability scores by +2 total.' },
+      { level: 18, name: 'Spell Mastery', summary: 'Cast one chosen Level 1 and one chosen Level 2 Wizard spell at will without expending spell slots.' },
+      { level: 19, name: 'Epic Boon', summary: 'Gain an Epic Boon feat or another feat of your choice.' },
+      { level: 20, name: 'Signature Spells', summary: 'Always have two chosen Level 3 spells prepared; cast each 1/SR or LR without a spell slot.' }
+    ]
+  };
+
+  // 2024 PHB Utility, Healing, Defense & Control Spells (combined with COMBAT_SPELLS for Class Spell Lists)
+  const UTILITY_SPELLS = [
+    // Cantrips (Level 0)
+    { name: 'Dancing Lights', level: 0, classes: ['Bard', 'Sorcerer', 'Wizard'], notes: '120 ft, C, 4 glowing lights' },
+    { name: 'Druidcraft', level: 0, classes: ['Druid'], notes: '30 ft, Nature sensory/weather' },
+    { name: 'Guidance', level: 0, classes: ['Cleric', 'Druid'], notes: 'Touch, C, +1d4 to chosen skill' },
+    { name: 'Light', level: 0, classes: ['Bard', 'Cleric', 'Sorcerer', 'Wizard'], notes: 'Touch, 20 ft bright light (1 hr)' },
+    { name: 'Mage Hand', level: 0, classes: ['Bard', 'Sorcerer', 'Warlock', 'Wizard'], notes: '30 ft, Spectral hand (10 lb)' },
+    { name: 'Mending', level: 0, classes: ['Bard', 'Cleric', 'Druid', 'Sorcerer', 'Wizard'], notes: 'Touch, Repair small break' },
+    { name: 'Message', level: 0, classes: ['Bard', 'Druid', 'Sorcerer', 'Wizard'], notes: '120 ft, Whisper reply' },
+    { name: 'Minor Illusion', level: 0, classes: ['Bard', 'Sorcerer', 'Warlock', 'Wizard'], notes: '30 ft, Sound or 5 ft image' },
+    { name: 'Prestidigitation', level: 0, classes: ['Bard', 'Sorcerer', 'Warlock', 'Wizard'], notes: '10 ft, Minor magical tricks' },
+    { name: 'Resistance', level: 0, classes: ['Cleric', 'Druid'], notes: 'Touch, C, -1d4 damage type 1/turn' },
+    { name: 'Spare the Dying', level: 0, classes: ['Cleric', 'Druid'], notes: '15 ft, Stabilize 0 HP creature' },
+    { name: 'Thaumaturgy', level: 0, classes: ['Cleric'], notes: '30 ft, Booming voice / tremors' },
+    // Level 1
+    { name: 'Alarm', level: 1, classes: ['Ranger', 'Wizard'], notes: '30 ft, R, 8 hr ward' },
+    { name: 'Bane', level: 1, classes: ['Bard', 'Cleric', 'Warlock'], notes: '30 ft, C, -1d4 atks/saves' },
+    { name: 'Bless', level: 1, classes: ['Cleric', 'Paladin'], notes: '30 ft, C, +1d4 atks/saves (3 allies)' },
+    { name: 'Charm Person', level: 1, classes: ['Bard', 'Druid', 'Sorcerer', 'Warlock', 'Wizard'], notes: '30 ft, WIS Save, Charmed 1 hr' },
+    { name: 'Command', level: 1, classes: ['Bard', 'Cleric', 'Paladin'], notes: '60 ft, WIS Save, 1-word order' },
+    { name: 'Comprehend Languages', level: 1, classes: ['Bard', 'Sorcerer', 'Warlock', 'Wizard'], notes: 'Self, R, 1 hr' },
+    { name: 'Cure Wounds', level: 1, classes: ['Bard', 'Cleric', 'Druid', 'Paladin', 'Ranger'], notes: 'Touch, Heal 2d8 + mod' },
+    { name: 'Detect Magic', level: 1, classes: ['Bard', 'Cleric', 'Druid', 'Paladin', 'Ranger', 'Sorcerer', 'Warlock', 'Wizard'], notes: 'Self, R, C, 30 ft aura' },
+    { name: 'Disguise Self', level: 1, classes: ['Bard', 'Sorcerer', 'Wizard'], notes: 'Self, 1 hr illusion' },
+    { name: 'Entangle', level: 1, classes: ['Druid', 'Ranger'], notes: '90 ft, C, 20 ft sq, STR Restrained' },
+    { name: 'Faerie Fire', level: 1, classes: ['Bard', 'Druid'], notes: '60 ft, C, 20 ft cube, Adv. on atks' },
+    { name: 'Feather Fall', level: 1, classes: ['Bard', 'Sorcerer', 'Wizard'], notes: 'Reaction, 60 ft, Slow fall' },
+    { name: 'Find Familiar', level: 1, classes: ['Wizard'], notes: '10 ft, R, Summon spirit familiar' },
+    { name: 'Fog Cloud', level: 1, classes: ['Druid', 'Ranger', 'Sorcerer', 'Wizard'], notes: '120 ft, C, 20 ft Heavily Obscured' },
+    { name: 'Goodberry', level: 1, classes: ['Druid', 'Ranger'], notes: '10 berries (1 HP & nourishment)' },
+    { name: 'Grease', level: 1, classes: ['Sorcerer', 'Wizard'], notes: '60 ft, 10 ft sq, DEX Prone' },
+    { name: 'Healing Word', level: 1, classes: ['Bard', 'Cleric', 'Druid'], notes: 'BA, 60 ft, Heal 2d4 + mod' },
+    { name: 'Heroism', level: 1, classes: ['Bard', 'Paladin'], notes: 'Touch, C, Immune Frightened + Temp HP' },
+    { name: 'Identify', level: 1, classes: ['Bard', 'Wizard'], notes: 'Touch, R, Learn magic properties' },
+    { name: 'Jump', level: 1, classes: ['Druid', 'Ranger', 'Sorcerer', 'Wizard'], notes: 'BA, Touch, Jump 30 ft for 10 ft move' },
+    { name: 'Longstrider', level: 1, classes: ['Bard', 'Druid', 'Ranger', 'Wizard'], notes: 'Touch, +10 ft Speed (1 hr)' },
+    { name: 'Mage Armor', level: 1, classes: ['Sorcerer', 'Wizard'], notes: 'Touch, AC = 13 + DEX (8 hr)' },
+    { name: 'Protection from Evil and Good', level: 1, classes: ['Cleric', 'Druid', 'Paladin', 'Warlock', 'Wizard'], notes: 'Touch, C, Disadv. vs extraplanar' },
+    { name: 'Sanctuary', level: 1, classes: ['Cleric'], notes: 'BA, 30 ft, WIS Save to attack target' },
+    { name: 'Shield', level: 1, classes: ['Sorcerer', 'Wizard'], notes: 'Reaction, +5 AC until next turn' },
+    { name: 'Shield of Faith', level: 1, classes: ['Cleric', 'Paladin'], notes: 'BA, 60 ft, C, +2 AC' },
+    { name: 'Sleep', level: 1, classes: ['Bard', 'Sorcerer', 'Wizard'], notes: '60 ft, C, WIS Save, Incapacitated/Unconscious' },
+    { name: 'Speak with Animals', level: 1, classes: ['Bard', 'Druid', 'Ranger', 'Warlock'], notes: 'Self, R, 10 min' },
+    // Level 2
+    { name: 'Aid', level: 2, classes: ['Bard', 'Cleric', 'Druid', 'Paladin', 'Ranger'], notes: '30 ft, +5 Max & Current HP (3 allies, 8 hr)' },
+    { name: 'Augury', level: 2, classes: ['Cleric', 'Druid', 'Wizard'], notes: 'Self, R, Weal or Woe omen' },
+    { name: 'Blur', level: 2, classes: ['Sorcerer', 'Wizard'], notes: 'Self, C, Attacks have Disadvantage' },
+    { name: 'Darkness', level: 2, classes: ['Sorcerer', 'Warlock', 'Wizard'], notes: '60 ft, C, 15 ft magical darkness' },
+    { name: 'Enhance Ability', level: 2, classes: ['Bard', 'Cleric', 'Druid', 'Ranger', 'Sorcerer', 'Wizard'], notes: 'Touch, C, Adv. on chosen ability checks' },
+    { name: 'Find Steed', level: 2, classes: ['Paladin'], notes: '30 ft, Summon Otherworldly Steed' },
+    { name: 'Hold Person', level: 2, classes: ['Bard', 'Cleric', 'Druid', 'Sorcerer', 'Warlock', 'Wizard'], notes: '60 ft, C, WIS Save, Paralyzed' },
+    { name: 'Invisibility', level: 2, classes: ['Bard', 'Sorcerer', 'Warlock', 'Wizard'], notes: 'Touch, C, Invisible (1 hr)' },
+    { name: 'Lesser Restoration', level: 2, classes: ['Bard', 'Cleric', 'Druid', 'Paladin', 'Ranger'], notes: 'BA, Touch, End Blinded/Deafened/Paralyzed/Poisoned' },
+    { name: 'Mirror Image', level: 2, classes: ['Bard', 'Sorcerer', 'Warlock', 'Wizard'], notes: 'Self, 3 illusory duplicates' },
+    { name: 'Misty Step', level: 2, classes: ['Sorcerer', 'Warlock', 'Wizard'], notes: 'BA, Teleport 30 ft' },
+    { name: 'Pass without Trace', level: 2, classes: ['Druid', 'Ranger'], notes: 'Self, C, +10 Stealth aura (30 ft)' },
+    { name: 'Prayer of Healing', level: 2, classes: ['Cleric', 'Paladin'], notes: '10 min, Short Rest benefits + 2d8 HP' },
+    { name: 'Silence', level: 2, classes: ['Bard', 'Cleric', 'Ranger'], notes: '120 ft, R, C, 20 ft silent sphere' },
+    { name: 'Suggestion', level: 2, classes: ['Bard', 'Sorcerer', 'Warlock', 'Wizard'], notes: '30 ft, C, WIS Save, Follow command' },
+    { name: 'Web', level: 2, classes: ['Sorcerer', 'Wizard'], notes: '60 ft, C, 20 ft cube, DEX Restrained' },
+    // Level 3
+    { name: 'Aura of Vitality', level: 3, classes: ['Cleric', 'Druid', 'Paladin'], notes: 'Self, C, BA heal 2d6 (30 ft)' },
+    { name: 'Counterspell', level: 3, classes: ['Sorcerer', 'Warlock', 'Wizard'], notes: 'Reaction, 60 ft, CON Save to interrupt spell' },
+    { name: 'Dispel Magic', level: 3, classes: ['Bard', 'Cleric', 'Druid', 'Paladin', 'Ranger', 'Sorcerer', 'Warlock', 'Wizard'], notes: '120 ft, End magical effects' },
+    { name: 'Fear', level: 3, classes: ['Bard', 'Sorcerer', 'Warlock', 'Wizard'], notes: '30 ft cone, C, WIS Save, Frightened/Flee' },
+    { name: 'Fly', level: 3, classes: ['Sorcerer', 'Warlock', 'Wizard'], notes: 'Touch, C, 60 ft Fly Speed (10 min)' },
+    { name: 'Haste', level: 3, classes: ['Sorcerer', 'Wizard'], notes: '30 ft, C, 2× Speed, +2 AC, extra action' },
+    { name: 'Hypnotic Pattern', level: 3, classes: ['Bard', 'Sorcerer', 'Warlock', 'Wizard'], notes: '120 ft, C, 30 ft cube, WIS Charmed/Incap.' },
+    { name: 'Leomund\'s Tiny Hut', level: 3, classes: ['Bard', 'Wizard'], notes: 'Self, R, 10 ft protective dome (8 hr)' },
+    { name: 'Mass Healing Word', level: 3, classes: ['Bard', 'Cleric'], notes: 'BA, 60 ft, Heal 6 allies 2d4 + mod' },
+    { name: 'Revivify', level: 3, classes: ['Cleric', 'Druid', 'Paladin', 'Ranger'], notes: 'Touch, Return creature dead <=1 min to 1 HP' },
+    { name: 'Slow', level: 3, classes: ['Bard', 'Sorcerer', 'Wizard'], notes: '120 ft, C, 6 targets, WIS -2 AC/halved speed' },
+    // Level 4
+    { name: 'Aura of Purity', level: 4, classes: ['Cleric', 'Paladin'], notes: 'Self, C, 30 ft Poison res & Adv. vs conditions' },
+    { name: 'Banishment', level: 4, classes: ['Cleric', 'Paladin', 'Sorcerer', 'Warlock', 'Wizard'], notes: '30 ft, C, CHA Save, Banish 1 min' },
+    { name: 'Death Ward', level: 4, classes: ['Cleric', 'Paladin'], notes: 'Touch, Drop to 1 HP instead of 0 (8 hr)' },
+    { name: 'Dimension Door', level: 4, classes: ['Bard', 'Sorcerer', 'Warlock', 'Wizard'], notes: 'Teleport 500 ft (+1 willing ally)' },
+    { name: 'Freedom of Movement', level: 4, classes: ['Bard', 'Cleric', 'Druid', 'Ranger'], notes: 'Touch, Ignore difficult terrain/restraint (1 hr)' },
+    { name: 'Greater Invisibility', level: 4, classes: ['Bard', 'Sorcerer', 'Wizard'], notes: 'Touch, C, Stay invisible while attacking' },
+    { name: 'Polymorph', level: 4, classes: ['Bard', 'Druid', 'Sorcerer', 'Wizard'], notes: '60 ft, C, WIS Save, Transform into Beast' },
+    // Level 5
+    { name: 'Circle of Power', level: 5, classes: ['Cleric', 'Paladin', 'Wizard'], notes: 'Self, C, 30 ft Adv. vs spells & Evasion' },
+    { name: 'Greater Restoration', level: 5, classes: ['Bard', 'Cleric', 'Druid', 'Paladin', 'Ranger'], notes: 'Touch, Remove curse/exhaustion/petrification' },
+    { name: 'Hold Monster', level: 5, classes: ['Bard', 'Sorcerer', 'Warlock', 'Wizard'], notes: '90 ft, C, WIS Save, Paralyze any creature' },
+    { name: 'Mass Cure Wounds', level: 5, classes: ['Bard', 'Cleric', 'Druid'], notes: '60 ft, Heal 6 allies 5d8 + mod' },
+    { name: 'Raise Dead', level: 5, classes: ['Bard', 'Cleric', 'Paladin'], notes: '1 hr, Return creature dead <=10 days to life' },
+    { name: 'Scrying', level: 5, classes: ['Bard', 'Cleric', 'Druid', 'Warlock', 'Wizard'], notes: '10 min, C, Observe distant creature' },
+    { name: 'Teleportation Circle', level: 5, classes: ['Bard', 'Sorcerer', 'Warlock', 'Wizard'], notes: '1 min, Portal to permanent sigil circle' },
+    { name: 'Wall of Force', level: 5, classes: ['Wizard'], notes: '120 ft, C, Indestructible force wall/dome' },
+    // Level 6–9
+    { name: 'Globe of Invulnerability', level: 6, classes: ['Sorcerer', 'Wizard'], notes: 'Self, C, Block Lv 1–5 spells (10 ft)' },
+    { name: 'Heal', level: 6, classes: ['Cleric', 'Druid'], notes: '60 ft, Restore 70 HP + end conditions' },
+    { name: 'Heroes\' Feast', level: 6, classes: ['Bard', 'Cleric', 'Druid'], notes: '10 min, Immunity Poison/Frightened + 2d10 Max HP' },
+    { name: 'Mass Suggestion', level: 6, classes: ['Bard', 'Sorcerer', 'Warlock', 'Wizard'], notes: '60 ft, 12 creatures, WIS Save (24 hr)' },
+    { name: 'True Seeing', level: 6, classes: ['Bard', 'Cleric', 'Sorcerer', 'Warlock', 'Wizard'], notes: 'Touch, Truesight 120 ft (1 hr)' },
+    { name: 'Forcecage', level: 7, classes: ['Bard', 'Warlock', 'Wizard'], notes: '100 ft, C, 20 ft magical prison' },
+    { name: 'Plane Shift', level: 7, classes: ['Cleric', 'Druid', 'Sorcerer', 'Warlock', 'Wizard'], notes: 'Touch, Transport up to 8 to another plane' },
+    { name: 'Regenerate', level: 7, classes: ['Bard', 'Cleric', 'Druid'], notes: 'Touch, Heal 4d8+15 + 1 HP/turn (1 hr)' },
+    { name: 'Resurrection', level: 7, classes: ['Bard', 'Cleric'], notes: '1 hr, Return creature dead <=100 years' },
+    { name: 'Teleport', level: 7, classes: ['Bard', 'Sorcerer', 'Wizard'], notes: '10 ft, Instant travel anywhere on plane' },
+    { name: 'Dominate Monster', level: 8, classes: ['Bard', 'Sorcerer', 'Warlock', 'Wizard'], notes: '60 ft, C, WIS Save, Control creature' },
+    { name: 'Holy Aura', level: 8, classes: ['Cleric'], notes: 'Self, C, 30 ft Adv. on saves & Disadv. on foes' },
+    { name: 'Maze', level: 8, classes: ['Wizard'], notes: '60 ft, C, Banish to labyrinth (no initial save)' },
+    { name: 'Mind Blank', level: 8, classes: ['Bard', 'Wizard'], notes: 'Touch, Immune Psychic/Charmed/divination (24 hr)' },
+    { name: 'Foresight', level: 9, classes: ['Bard', 'Druid', 'Warlock', 'Wizard'], notes: 'Touch, 8 hr Adv. on d20 Tests & Disadv. vs you' },
+    { name: 'Mass Heal', level: 9, classes: ['Cleric'], notes: '60 ft, Restore 700 HP split among creatures' },
+    { name: 'True Polymorph', level: 9, classes: ['Bard', 'Warlock', 'Wizard'], notes: '30 ft, C, Transform creature/object' },
+    { name: 'True Resurrection', level: 9, classes: ['Cleric', 'Druid'], notes: '1 hr, Restore creature dead <=200 years' },
+    { name: 'Wish', level: 9, classes: ['Sorcerer', 'Wizard'], notes: 'Duplicate any Lv 1–8 spell or reshape reality' }
+  ];
+
+  // 2024 PHB Third-Caster Spell Slots (Eldritch Knight / Arcane Trickster, Lv 3–20)
+  const THIRD_CASTER_SLOTS = {
+    1:[0,0,0,0,0,0,0,0,0], 2:[0,0,0,0,0,0,0,0,0],
+    3:[2,0,0,0,0,0,0,0,0], 4:[3,0,0,0,0,0,0,0,0], 5:[3,0,0,0,0,0,0,0,0],
+    6:[3,0,0,0,0,0,0,0,0], 7:[4,2,0,0,0,0,0,0,0], 8:[4,2,0,0,0,0,0,0,0],
+    9:[4,2,0,0,0,0,0,0,0], 10:[4,3,0,0,0,0,0,0,0], 11:[4,3,0,0,0,0,0,0,0],
+    12:[4,3,0,0,0,0,0,0,0], 13:[4,3,2,0,0,0,0,0,0], 14:[4,3,2,0,0,0,0,0,0],
+    15:[4,3,2,0,0,0,0,0,0], 16:[4,3,3,0,0,0,0,0,0], 17:[4,3,3,0,0,0,0,0,0],
+    18:[4,3,3,0,0,0,0,0,0], 19:[4,3,3,1,0,0,0,0,0], 20:[4,3,3,1,0,0,0,0,0]
+  };
+
   // 2024 PHB Spell Slot Progression
   const FULL_CASTER_SLOTS = {
     1: [2,0,0,0,0,0,0,0,0], 2: [3,0,0,0,0,0,0,0,0], 3: [4,2,0,0,0,0,0,0,0],
@@ -756,6 +1162,184 @@ window.DND2024 = (function () {
   function calcProficiencyBonus(level) {
     const lvl = Math.max(1, Math.min(20, parseInt(level, 10) || 1));
     return Math.ceil(lvl / 4) + 1;
+  }
+
+  function getClassFeaturesForLevel(className, level) {
+    const list = CLASS_FEATURES[className];
+    if (!Array.isArray(list)) return [];
+    const lvl = Math.max(1, Math.min(20, parseInt(level, 10) || 1));
+    return list.filter(f => f.level <= lvl);
+  }
+
+  function getClassScalingInfo(className, level) {
+    const lvl = Math.max(1, Math.min(20, parseInt(level, 10) || 1));
+    switch (className) {
+      case 'Barbarian': {
+        const rages = lvl >= 17 ? 6 : lvl >= 12 ? 5 : lvl >= 6 ? 4 : lvl >= 3 ? 3 : 2;
+        const rageDmg = lvl >= 16 ? '+4' : lvl >= 9 ? '+3' : '+2';
+        const masteries = lvl >= 10 ? 4 : lvl >= 4 ? 3 : 2;
+        return `Rages: ${rages}/LR · Rage Damage: ${rageDmg} · Weapon Masteries: ${masteries}`;
+      }
+      case 'Bard': {
+        const die = lvl >= 15 ? 'd12' : lvl >= 10 ? 'd10' : lvl >= 5 ? 'd8' : 'd6';
+        const cantrips = lvl >= 10 ? 4 : lvl >= 4 ? 3 : 2;
+        return `Bardic Inspiration: ${die} · Cantrips: ${cantrips}`;
+      }
+      case 'Cleric': {
+        const cd = lvl >= 18 ? 4 : lvl >= 6 ? 3 : lvl >= 2 ? 2 : 0;
+        const cantrips = lvl >= 10 ? 5 : lvl >= 4 ? 4 : 3;
+        return `Channel Divinity: ${cd} · Cantrips: ${cantrips}`;
+      }
+      case 'Druid': {
+        const ws = lvl >= 17 ? 4 : lvl >= 6 ? 3 : lvl >= 2 ? 2 : 0;
+        const cantrips = lvl >= 10 ? 4 : lvl >= 4 ? 3 : 2;
+        return `Wild Shapes: ${ws} · Cantrips: ${cantrips}`;
+      }
+      case 'Fighter': {
+        const sw = lvl >= 10 ? 4 : lvl >= 4 ? 3 : 2;
+        const masteries = lvl >= 16 ? 6 : lvl >= 10 ? 5 : lvl >= 4 ? 4 : 3;
+        const attacks = lvl >= 20 ? 4 : lvl >= 11 ? 3 : lvl >= 5 ? 2 : 1;
+        return `Second Winds: ${sw} · Weapon Masteries: ${masteries} · Attacks/Action: ${attacks}`;
+      }
+      case 'Monk': {
+        const die = lvl >= 17 ? 'd12' : lvl >= 11 ? 'd10' : lvl >= 5 ? 'd8' : 'd6';
+        const focus = lvl >= 2 ? lvl : 0;
+        const move = lvl >= 18 ? '+30 ft' : lvl >= 14 ? '+25 ft' : lvl >= 10 ? '+20 ft' : lvl >= 6 ? '+15 ft' : lvl >= 2 ? '+10 ft' : '+0 ft';
+        return `Martial Arts Die: ${die} · Focus Points: ${focus} · Unarmored Movement: ${move}`;
+      }
+      case 'Paladin': {
+        const cd = lvl >= 11 ? 3 : lvl >= 3 ? 2 : 0;
+        return `Lay on Hands Pool: ${lvl * 5} HP · Channel Divinity: ${cd} · Weapon Masteries: 2`;
+      }
+      case 'Ranger': {
+        const hm = lvl >= 17 ? 6 : lvl >= 13 ? 5 : lvl >= 9 ? 4 : lvl >= 5 ? 3 : 2;
+        return `Free Hunter's Marks: ${hm}/LR · Weapon Masteries: 2`;
+      }
+      case 'Rogue': {
+        const sa = Math.ceil(lvl / 2);
+        return `Sneak Attack: ${sa}d6 · Weapon Masteries: 2`;
+      }
+      case 'Sorcerer': {
+        const sp = lvl >= 2 ? lvl : 0;
+        const cantrips = lvl >= 10 ? 6 : lvl >= 4 ? 5 : 4;
+        return `Sorcery Points: ${sp} · Cantrips: ${cantrips}`;
+      }
+      case 'Warlock': {
+        const inv = lvl >= 18 ? 10 : lvl >= 15 ? 9 : lvl >= 12 ? 8 : lvl >= 9 ? 7 : lvl >= 7 ? 6 : lvl >= 5 ? 5 : lvl >= 2 ? 3 : 1;
+        const cantrips = lvl >= 10 ? 4 : lvl >= 4 ? 3 : 2;
+        return `Eldritch Invocations: ${inv} · Cantrips: ${cantrips}`;
+      }
+      case 'Wizard': {
+        const cantrips = lvl >= 10 ? 5 : lvl >= 4 ? 4 : 3;
+        return `Arcane Recovery: up to ${Math.ceil(lvl / 2)} slot lvls · Cantrips: ${cantrips}`;
+      }
+      default:
+        return '';
+    }
+  }
+
+  function getClassSlotsForLevel(char) {
+    const clsName = (char.identity && char.identity.class) || '';
+    const subLower = ((char.identity && char.identity.subclass) || '').toLowerCase();
+    const lvl = Math.max(1, Math.min(20, parseInt(char.identity && char.identity.level, 10) || 1));
+    const clsDef = CLASSES[clsName];
+    const empty = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+
+    if (clsDef && clsDef.casterType === 'full') {
+      const slots = (FULL_CASTER_SLOTS[lvl] || empty).slice();
+      return { casterType: 'full', slots, pactSlot: null, arcanumLevels: [] };
+    }
+    if (clsDef && clsDef.casterType === 'half') {
+      const slots = (HALF_CASTER_SLOTS[lvl] || empty).slice();
+      return { casterType: 'half', slots, pactSlot: null, arcanumLevels: [] };
+    }
+    if (clsDef && clsDef.casterType === 'pact') {
+      const pact = PACT_MAGIC_SLOTS[lvl] || { level: 1, count: 1 };
+      const slots = empty.slice();
+      slots[pact.level - 1] = pact.count;
+      const arcanum = [];
+      if (lvl >= 11) arcanum.push(6);
+      if (lvl >= 13) arcanum.push(7);
+      if (lvl >= 15) arcanum.push(8);
+      if (lvl >= 17) arcanum.push(9);
+      return { casterType: 'pact', slots, pactSlot: pact, arcanumLevels: arcanum };
+    }
+    if ((subLower.includes('eldritch knight') || subLower.includes('arcane trickster')) && lvl >= 3) {
+      const slots = (THIRD_CASTER_SLOTS[lvl] || empty).slice();
+      return { casterType: 'third', slots, pactSlot: null, arcanumLevels: [] };
+    }
+    return { casterType: 'none', slots: empty, pactSlot: null, arcanumLevels: [] };
+  }
+
+  function getAvailableClassSpells(char) {
+    const clsName = (char.identity && char.identity.class) || '';
+    const subLower = ((char.identity && char.identity.subclass) || '').toLowerCase();
+    const lvl = Math.max(1, Math.min(20, parseInt(char.identity && char.identity.level, 10) || 1));
+    const clsDef = CLASSES[clsName];
+    const originText = ((char.features && char.features.originFeats) || '').toLowerCase();
+
+    const allowed = {};
+    const allowClass = (cName, maxLvl, includeCantrips) => {
+      if (!allowed[cName]) allowed[cName] = { maxLvl: -1, cantrips: false };
+      if (maxLvl > allowed[cName].maxLvl) allowed[cName].maxLvl = maxLvl;
+      if (includeCantrips) allowed[cName].cantrips = true;
+    };
+
+    if (clsDef) {
+      if (clsDef.casterType === 'full') {
+        allowClass(clsName, Math.min(9, Math.ceil(lvl / 2)), true);
+      } else if (clsDef.casterType === 'half') {
+        allowClass(clsName, Math.min(5, Math.ceil(lvl / 4)), false);
+      } else if (clsDef.casterType === 'pact') {
+        let maxPact = (PACT_MAGIC_SLOTS[lvl] && PACT_MAGIC_SLOTS[lvl].level) || 1;
+        if (lvl >= 17) maxPact = 9;
+        else if (lvl >= 15) maxPact = 8;
+        else if (lvl >= 13) maxPact = 7;
+        else if (lvl >= 11) maxPact = 6;
+        allowClass(clsName, maxPact, true);
+      }
+    }
+
+    if ((subLower.includes('eldritch knight') || subLower.includes('arcane trickster')) && lvl >= 3) {
+      const thirdSlots = THIRD_CASTER_SLOTS[lvl] || [];
+      let thirdMax = 1;
+      thirdSlots.forEach((cnt, idx) => { if (cnt > 0) thirdMax = idx + 1; });
+      allowClass('Wizard', thirdMax, true);
+    }
+
+    if (originText.includes('magic initiate (wizard)')) allowClass('Wizard', 1, true);
+    if (originText.includes('magic initiate (cleric)')) allowClass('Cleric', 1, true);
+    if (originText.includes('magic initiate (druid)')) allowClass('Druid', 1, true);
+
+    // Merge COMBAT_SPELLS + UTILITY_SPELLS without duplicates
+    const seen = new Set();
+    const combined = [];
+    COMBAT_SPELLS.forEach(sp => {
+      if (!seen.has(sp.name)) {
+        seen.add(sp.name);
+        combined.push({
+          name: sp.name,
+          level: sp.level,
+          classes: sp.classes,
+          notes: `${sp.damage} ${sp.damageType} · ${sp.properties}`
+        });
+      }
+    });
+    UTILITY_SPELLS.forEach(sp => {
+      if (!seen.has(sp.name)) {
+        seen.add(sp.name);
+        combined.push(sp);
+      }
+    });
+
+    return combined
+      .filter(sp => sp.classes.some(cName => {
+        const rule = allowed[cName];
+        if (!rule) return false;
+        if (sp.level === 0) return rule.cantrips;
+        return sp.level <= rule.maxLvl;
+      }))
+      .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
   }
 
   function getArmorDef(armorId) {
@@ -1212,7 +1796,9 @@ window.DND2024 = (function () {
     // 2024 Third-Caster Subclasses (Eldritch Knight & Arcane Trickster)
     if (subLower.includes('eldritch knight') || subLower.includes('arcane trickster')) {
       if (level >= 3) {
-        const thirdMax = Math.min(4, Math.ceil((level - 1) / 6));
+        const thirdSlots = THIRD_CASTER_SLOTS[level] || [];
+        let thirdMax = 1;
+        thirdSlots.forEach((cnt, idx) => { if (cnt > 0) thirdMax = idx + 1; });
         allowClass('Wizard', thirdMax, true);
       }
     }
@@ -1716,6 +2302,7 @@ window.DND2024 = (function () {
     POINT_BUY_COSTS,
     POINT_BUY_BUDGET,
     CLASSES,
+    CLASS_FEATURES,
     SPECIES,
     BACKGROUNDS,
     ORIGIN_FEATS,
@@ -1724,16 +2311,22 @@ window.DND2024 = (function () {
     getWeaponPropertyDescriptions,
     WEAPONS,
     COMBAT_SPELLS,
+    UTILITY_SPELLS,
     SHIELD_WEIGHT,
     ARMOR_GROUPS,
     ARMOR_TYPES,
     FULL_CASTER_SLOTS,
     HALF_CASTER_SLOTS,
+    THIRD_CASTER_SLOTS,
     PACT_MAGIC_SLOTS,
     ALIGNMENTS,
     calcModifier,
     formatMod,
     calcProficiencyBonus,
+    getClassFeaturesForLevel,
+    getClassScalingInfo,
+    getClassSlotsForLevel,
+    getAvailableClassSpells,
     getArmorDef,
     getArmorProficiencies,
     getArmorEligibility,
