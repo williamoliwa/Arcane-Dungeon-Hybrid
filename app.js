@@ -1181,6 +1181,13 @@
       if (btn) btn.hidden = !hasSubDef;
     });
 
+    // Show Species Notes button next to Species whenever a 2024 Species is selected
+    const hasSpDef = !!D.SPECIES[state.identity.species];
+    ['p1-species-notes-btn', 'm-species-notes-btn', 'd-species-notes-btn'].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) btn.hidden = !hasSpDef;
+    });
+
     // Show Origin Notes button next to Background (Origin) whenever a 2024 Origin is selected
     const hasBgDef = !!D.BACKGROUNDS[state.identity.background];
     ['p1-bg-notes-btn', 'm-bg-notes-btn', 'd-bg-notes-btn'].forEach(id => {
@@ -1709,6 +1716,59 @@
       <button type="button" class="origin-choice-btn${curMode === 'A' ? ' is-active' : ''}" data-origin-equip="A">Option A: Starting Gear + ${bgDef.gold} GP</button>
       <button type="button" class="origin-choice-btn${curMode === 'B' ? ' is-active' : ''}" data-origin-equip="B">Option B: 50 GP Only</button>
     `;
+
+    // If Origin grants Magic Initiate (Cleric / Druid / Wizard), show eligible Cantrips & Lv 1 spells with Info buttons
+    const originSpellsWrap = document.getElementById('origin-modal-spells-wrap');
+    if (originSpellsWrap) {
+      const miMatch = String(bgDef.feat || '').match(/Magic Initiate \((Cleric|Druid|Wizard)\)/i);
+      if (miMatch) {
+        const miClass = miMatch[1];
+        const seen = new Set();
+        const miSpells = [];
+        (D.COMBAT_SPELLS || []).forEach(s => {
+          if (s.level <= 1 && s.classes.includes(miClass) && !seen.has(s.name)) {
+            seen.add(s.name);
+            miSpells.push({ name: s.name, level: s.level, notes: `${s.damage} ${s.damageType}` });
+          }
+        });
+        (D.UTILITY_SPELLS || []).forEach(s => {
+          if (s.level <= 1 && s.classes.includes(miClass) && !seen.has(s.name)) {
+            seen.add(s.name);
+            miSpells.push({ name: s.name, level: s.level, notes: s.notes || '' });
+          }
+        });
+        miSpells.sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
+        const preparedNames = new Set((state.spells.list || []).map(s => String(s.name || '').trim().toLowerCase()));
+        const rowsHtml = miSpells.map(sp => {
+          const added = preparedNames.has(sp.name.toLowerCase());
+          const tag = sp.level === 0 ? 'Cantrip' : 'Lv 1';
+          return `
+            <div class="class-spell-row">
+              <div class="class-spell-info">
+                <span class="class-feat-lvl">${tag}</span>
+                <strong>${escapeAttr(sp.name)}</strong>
+                <span class="class-spell-notes">${escapeAttr(sp.notes)}</span>
+              </div>
+              <div class="class-spell-actions">
+                <button type="button" class="class-spell-add-btn${added ? ' is-added' : ''}" data-add-modal-spell="${escapeAttr(sp.name)}" data-add-modal-spell-lvl="${sp.level}" data-add-modal-spell-notes="Magic Initiate (${escapeAttr(miClass)})" data-add-modal-source="origin" ${added ? 'disabled' : ''}>${added ? 'Added' : '+ Prepare'}</button>
+                <button type="button" class="spell-desc-btn" data-open-spell-info="${escapeAttr(sp.name)}" title="Read ${escapeAttr(sp.name)} description">Info</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        originSpellsWrap.innerHTML = `
+          <div class="class-section-hdr">
+            <span>Magic Initiate (${escapeAttr(miClass)}) Spells</span>
+            <span class="d-hint">Pick 2 Cantrips + 1 Lv 1</span>
+          </div>
+          <div class="class-spells-groups">${rowsHtml}</div>
+        `;
+        originSpellsWrap.hidden = false;
+      } else {
+        originSpellsWrap.innerHTML = '';
+        originSpellsWrap.hidden = true;
+      }
+    }
     return true;
   }
 
@@ -1827,7 +1887,10 @@
                 <strong>${escapeAttr(sp.name)}</strong>
                 <span class="class-spell-notes">${escapeAttr(sp.notes || '')}</span>
               </div>
-              <button type="button" class="class-spell-add-btn${added ? ' is-added' : ''}" data-add-class-spell="${escapeAttr(sp.name)}" data-add-class-spell-lvl="${sp.level}" data-add-class-spell-notes="${escapeAttr(sp.notes || '')}" ${added ? 'disabled' : ''}>${added ? 'Added' : '+ Prepare'}</button>
+              <div class="class-spell-actions">
+                <button type="button" class="class-spell-add-btn${added ? ' is-added' : ''}" data-add-class-spell="${escapeAttr(sp.name)}" data-add-class-spell-lvl="${sp.level}" data-add-class-spell-notes="${escapeAttr(sp.notes || '')}" ${added ? 'disabled' : ''}>${added ? 'Added' : '+ Prepare'}</button>
+                <button type="button" class="spell-desc-btn" data-open-spell-info="${escapeAttr(sp.name)}" title="Read ${escapeAttr(sp.name)} description">Info</button>
+              </div>
             </div>
           `;
         }).join('');
@@ -1943,9 +2006,12 @@
               <strong>${escapeAttr(sp.name)}</strong>
               <span class="class-spell-notes">(${lvlTag}) ${escapeAttr(sp.notes || '')}</span>
             </div>
-            ${unlocked
-              ? `<button type="button" class="class-spell-add-btn${added ? ' is-added' : ''}" data-add-subclass-spell="${escapeAttr(sp.name)}" data-add-subclass-spell-lvl="${sp.level}" data-add-subclass-spell-notes="${escapeAttr(sp.notes || subName)}" ${added ? 'disabled' : ''}>${added ? 'Prepared' : '+ Prepare'}</button>`
-              : `<span class="d-hint">Unlocks Lv ${sp.unlockLevel}</span>`}
+            <div class="class-spell-actions">
+              ${unlocked
+                ? `<button type="button" class="class-spell-add-btn${added ? ' is-added' : ''}" data-add-subclass-spell="${escapeAttr(sp.name)}" data-add-subclass-spell-lvl="${sp.level}" data-add-subclass-spell-notes="${escapeAttr(sp.notes || subName)}" ${added ? 'disabled' : ''}>${added ? 'Prepared' : '+ Prepare'}</button>`
+                : `<span class="d-hint">Unlocks Lv ${sp.unlockLevel}</span>`}
+              <button type="button" class="spell-desc-btn" data-open-spell-info="${escapeAttr(sp.name)}" title="Read ${escapeAttr(sp.name)} description">Info</button>
+            </div>
           </div>
         `;
       }).join('');
@@ -1964,6 +2030,109 @@
   function openSubclassModal() {
     if (!renderSubclassModalContent()) return;
     document.getElementById('subclass-notes-modal').hidden = false;
+  }
+
+  function renderSpeciesModalContent() {
+    const spName = state.identity.species;
+    const spDef = D.SPECIES[spName];
+    if (!spDef) return false;
+
+    const lvl = Math.max(1, Math.min(20, parseInt(state.identity.level, 10) || 1));
+    document.getElementById('species-modal-title').textContent = `${spName} — 2024 Species`;
+    document.getElementById('species-modal-subtitle').textContent = `Humanoid · Level ${lvl}`;
+    document.getElementById('species-modal-desc').textContent = spDef.description || '';
+
+    const chips = [
+      { lbl: 'Size', val: spDef.size || 'Medium' },
+      { lbl: 'Speed', val: `${spDef.speed || 30} ft` },
+      { lbl: 'Darkvision', val: spDef.darkvision || 'None' }
+    ];
+    document.getElementById('species-modal-stats').innerHTML = chips.map(ch => `
+      <div class="class-stat-chip">
+        <span class="class-stat-chip-lbl">${escapeAttr(ch.lbl)}</span>
+        <span class="class-stat-chip-val">${escapeAttr(ch.val)}</span>
+      </div>
+    `).join('');
+
+    const traits = Array.isArray(spDef.traitList) ? spDef.traitList : [];
+    const traitsHtml = traits.map(t => {
+      const unlocked = (t.level || 1) <= lvl;
+      return `
+        <div class="class-feat-row${(t.level || 1) === lvl && lvl > 1 ? ' is-current-lvl' : ''}"${unlocked ? '' : ' style="opacity:0.6;"'}>
+          <span class="class-feat-lvl">Lv ${t.level || 1}</span>
+          <strong>${escapeAttr(t.name)}:</strong> ${escapeAttr(t.summary)}
+        </div>
+      `;
+    }).join('');
+    document.getElementById('species-modal-traits-wrap').innerHTML = `
+      <div class="class-section-hdr">
+        <span>Species Traits</span>
+        <span class="d-hint">${traits.filter(t => (t.level || 1) <= lvl).length} / ${traits.length} unlocked</span>
+      </div>
+      <div class="class-features-list">${traitsHtml || '<div class="d-hint">No preset traits.</div>'}</div>
+    `;
+
+    const allSpSpells = Array.isArray(spDef.spells) ? spDef.spells : [];
+    const spSpellsWrap = document.getElementById('species-modal-spells-wrap');
+    if (allSpSpells.length === 0) {
+      spSpellsWrap.innerHTML = '';
+      spSpellsWrap.hidden = true;
+    } else {
+      const preparedNames = new Set((state.spells.list || []).map(s => String(s.name || '').trim().toLowerCase()));
+      const rows = allSpSpells.map(sp => {
+        const unlocked = sp.unlockLevel <= lvl;
+        const added = preparedNames.has(sp.name.toLowerCase());
+        const lvlTag = sp.level === 0 ? 'Cantrip' : `Lv ${sp.level}`;
+        return `
+          <div class="class-spell-row"${unlocked ? '' : ' style="opacity:0.58;"'}>
+            <div class="class-spell-info">
+              <span class="class-feat-lvl">Lv ${sp.unlockLevel}</span>
+              <strong>${escapeAttr(sp.name)}</strong>
+              <span class="class-spell-notes">(${lvlTag}) ${escapeAttr(sp.notes || '')}</span>
+            </div>
+            <div class="class-spell-actions">
+              ${unlocked
+                ? `<button type="button" class="class-spell-add-btn${added ? ' is-added' : ''}" data-add-modal-spell="${escapeAttr(sp.name)}" data-add-modal-spell-lvl="${sp.level}" data-add-modal-spell-notes="${escapeAttr(sp.notes || spName)}" data-add-modal-source="species" ${added ? 'disabled' : ''}>${added ? 'Prepared' : '+ Prepare'}</button>`
+                : `<span class="d-hint">Unlocks Lv ${sp.unlockLevel}</span>`}
+              <button type="button" class="spell-desc-btn" data-open-spell-info="${escapeAttr(sp.name)}" title="Read ${escapeAttr(sp.name)} description">Info</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      spSpellsWrap.innerHTML = `
+        <div class="class-section-hdr">
+          <span>Innate Species Spells</span>
+          <span class="d-hint">${allSpSpells.filter(s => s.unlockLevel <= lvl).length} / ${allSpSpells.length} unlocked</span>
+        </div>
+        <div class="class-spells-groups">${rows}</div>
+      `;
+      spSpellsWrap.hidden = false;
+    }
+    return true;
+  }
+
+  function openSpeciesModal() {
+    if (!renderSpeciesModalContent()) return;
+    document.getElementById('species-notes-modal').hidden = false;
+  }
+
+  function openSpellInfoModal(spellName) {
+    const details = D.getSpellDetails ? D.getSpellDetails(spellName) : null;
+    if (!details) {
+      showToast(`No description found for "${spellName}"`);
+      return;
+    }
+    const lvlLabel = details.level === 0 ? 'Cantrip' : `Level ${details.level}`;
+    document.getElementById('spell-info-title').textContent = details.name;
+    document.getElementById('spell-info-sub').textContent = `${lvlLabel} · ${details.school}`;
+    document.getElementById('spell-info-meta').innerHTML = `
+      <div><strong>Casting Time:</strong> ${escapeAttr(details.castingTime)}</div>
+      <div><strong>Range:</strong> ${escapeAttr(details.range)}</div>
+      <div><strong>Components:</strong> ${escapeAttr(details.components)}</div>
+      <div><strong>Duration:</strong> ${escapeAttr(details.duration)}</div>
+    `;
+    document.getElementById('spell-info-desc').textContent = details.description;
+    document.getElementById('spell-info-modal').hidden = false;
   }
 
   function updateWeaponPreview() {
@@ -2862,6 +3031,38 @@
         return;
       }
 
+      // Open Individual Spell Description Modal (from Class, Subclass, Species, or Origin Notes modals)
+      const spellInfoBtn = target.closest('[data-open-spell-info]');
+      if (spellInfoBtn) {
+        openSpellInfoModal(spellInfoBtn.getAttribute('data-open-spell-info'));
+        return;
+      }
+
+      // Add a spell from Species or Origin Notes Modal to Prepared Spells
+      const addModalSpBtn = target.closest('[data-add-modal-spell]');
+      if (addModalSpBtn) {
+        const spName = addModalSpBtn.getAttribute('data-add-modal-spell');
+        const spLvl = Number(addModalSpBtn.getAttribute('data-add-modal-spell-lvl')) || 0;
+        const spNotes = addModalSpBtn.getAttribute('data-add-modal-spell-notes') || '';
+        const src = addModalSpBtn.getAttribute('data-add-modal-source');
+        const exists = state.spells.list.some(s => String(s.name || '').trim().toLowerCase() === spName.toLowerCase());
+        if (!exists) {
+          state.spells.list.push({ name: spName, level: spLvl, prepared: true, notes: spNotes });
+          persistState();
+          renderSpells();
+          if (src === 'species') renderSpeciesModalContent();
+          if (src === 'origin') renderOriginModalContent();
+          showToast(`Added ${spName} to Prepared Spells`);
+        }
+        return;
+      }
+
+      // Open Species Notes Modal
+      if (target.closest('[data-action="open-species-modal"]')) {
+        openSpeciesModal();
+        return;
+      }
+
       // Open Subclass Notes Modal
       if (target.closest('[data-action="open-subclass-modal"]')) {
         openSubclassModal();
@@ -2998,13 +3199,50 @@
           el.click();
         }
       } else if (e.key === 'Escape') {
+        const spellInfoModal = document.getElementById('spell-info-modal');
+        if (spellInfoModal && !spellInfoModal.hidden) {
+          spellInfoModal.hidden = true;
+          return;
+        }
         closeDrawer();
         document.getElementById('confirm-modal').hidden = true;
         document.getElementById('attack-notes-modal').hidden = true;
         document.getElementById('origin-notes-modal').hidden = true;
         document.getElementById('class-notes-modal').hidden = true;
         document.getElementById('subclass-notes-modal').hidden = true;
+        document.getElementById('species-notes-modal').hidden = true;
       }
+    });
+
+    // Individual Spell Description Modal Close
+    const spellInfoModal = document.getElementById('spell-info-modal');
+    document.getElementById('btn-close-spell-info').addEventListener('click', () => {
+      spellInfoModal.hidden = true;
+    });
+    document.getElementById('btn-x-spell-info').addEventListener('click', () => {
+      spellInfoModal.hidden = true;
+    });
+    spellInfoModal.addEventListener('click', (e) => {
+      if (e.target === spellInfoModal) spellInfoModal.hidden = true;
+    });
+
+    // Species Notes Modal Close & Sync
+    const speciesModal = document.getElementById('species-notes-modal');
+    document.getElementById('btn-close-species-modal').addEventListener('click', () => {
+      speciesModal.hidden = true;
+    });
+    document.getElementById('btn-x-species-modal').addEventListener('click', () => {
+      speciesModal.hidden = true;
+    });
+    speciesModal.addEventListener('click', (e) => {
+      if (e.target === speciesModal) speciesModal.hidden = true;
+    });
+    document.getElementById('btn-sync-species').addEventListener('click', () => {
+      const spName = state.identity.species;
+      if (!D.SPECIES[spName]) return;
+      applySpeciesSelection(spName, true);
+      renderSpeciesModalContent();
+      showToast(`Synced ${spName} speed (${state.combat.speed} ft) & traits`);
     });
 
     // Subclass Notes Modal Close & Sync

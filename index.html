@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <title>D&amp;D 2024 Character Sheet &amp; Builder</title>
-  <link rel="stylesheet" href="styles.css?v=20261226-5">
+  <link rel="stylesheet" href="styles.css?v=20261227-1">
 </head>
 <body>
   <!-- Hidden File Inputs -->
@@ -77,10 +77,13 @@
             <div class="field-caption">Level</div>
           </div>
           <div class="meta-cell">
-            <select id="p1-species-select" class="sheet-select meta-input p1-preset-select" aria-label="Species"></select>
-            <div class="p1-custom-wrap" id="p1-species-custom-wrap" hidden>
-              <input type="text" id="p1-species-custom" class="sheet-input meta-input" data-bind="identity.species" placeholder="Custom species" aria-label="Custom Species">
-              <button type="button" class="p1-back-select-btn no-print" data-back-select="p1-species" title="Switch back to 2024 preset list">▾</button>
+            <div class="bg-select-row">
+              <select id="p1-species-select" class="sheet-select meta-input p1-preset-select" aria-label="Species"></select>
+              <div class="p1-custom-wrap" id="p1-species-custom-wrap" hidden>
+                <input type="text" id="p1-species-custom" class="sheet-input meta-input" data-bind="identity.species" placeholder="Custom species" aria-label="Custom Species">
+                <button type="button" class="p1-back-select-btn no-print" data-back-select="p1-species" title="Switch back to 2024 preset list">▾</button>
+              </div>
+              <button type="button" id="p1-species-notes-btn" class="bg-notes-btn no-print" data-action="open-species-modal" title="View Species Traits &amp; Innate Spells" hidden>Notes</button>
             </div>
             <div class="field-caption">Species</div>
           </div>
@@ -587,7 +590,10 @@
             <input type="text" id="m-subclass-custom" class="m-custom-input" data-bind="identity.subclass" placeholder="Custom subclass" hidden>
           </div>
           <div class="m-id-field">
-            <span>Species</span>
+            <div class="m-id-label-row">
+              <span>Species</span>
+              <button type="button" id="m-species-notes-btn" class="m-bg-notes-btn" data-action="open-species-modal" hidden>Notes</button>
+            </div>
             <select id="m-species-select" aria-label="Species"></select>
             <input type="text" id="m-species-custom" class="m-custom-input" data-bind="identity.species" placeholder="Custom species" hidden>
           </div>
@@ -957,7 +963,10 @@
             <select id="d-species-preset" class="d-select"></select>
             <input type="text" class="d-input" data-bind="identity.species" placeholder="Custom species">
           </div>
-          <button type="button" id="btn-apply-species" class="d-btn-secondary d-mt-xs">Apply Species Speed &amp; Traits</button>
+          <div class="d-dual d-mt-xs">
+            <button type="button" id="btn-apply-species" class="d-btn-secondary">Apply Speed &amp; Traits</button>
+            <button type="button" id="d-species-notes-btn" class="d-btn-secondary" data-action="open-species-modal" hidden>Read Species Notes</button>
+          </div>
         </div>
 
         <div class="d-group">
@@ -1175,6 +1184,29 @@
     </div>
   </aside>
 
+  <!-- SPECIES TRAITS & SPELLS MODAL (Hidden on Print) -->
+  <div id="species-notes-modal" class="modal-overlay no-print" hidden role="dialog" aria-modal="true" aria-labelledby="species-modal-title">
+    <div class="modal-box modal-box-xl">
+      <div class="class-modal-top">
+        <div>
+          <h3 id="species-modal-title" class="modal-title">Species Reference</h3>
+          <div id="species-modal-subtitle" class="d-hint"></div>
+        </div>
+        <button type="button" id="btn-x-species-modal" class="drawer-close" aria-label="Close Species Notes">&times;</button>
+      </div>
+
+      <p id="species-modal-desc" class="origin-modal-desc"></p>
+      <div id="species-modal-stats" class="class-modal-stats"></div>
+      <div id="species-modal-traits-wrap" class="class-modal-section"></div>
+      <div id="species-modal-spells-wrap" class="class-modal-section" hidden></div>
+
+      <div class="modal-actions">
+        <button type="button" id="btn-sync-species" class="d-btn-secondary">Sync Species to Sheet</button>
+        <button type="button" id="btn-close-species-modal" class="d-btn-primary">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- SUBCLASS FEATURES & SPELLS MODAL (Hidden on Print) -->
   <div id="subclass-notes-modal" class="modal-overlay no-print" hidden role="dialog" aria-modal="true" aria-labelledby="subclass-modal-title">
     <div class="modal-box modal-box-xl">
@@ -1234,6 +1266,7 @@
         <div class="d-label">Starting Equipment Option</div>
         <div id="origin-modal-equip-btns" class="origin-choice-row"></div>
       </div>
+      <div id="origin-modal-spells-wrap" class="class-modal-section" hidden></div>
       <div class="modal-actions">
         <button type="button" id="btn-close-origin-modal" class="d-btn-primary">Close</button>
       </div>
@@ -1273,10 +1306,29 @@
     </div>
   </div>
 
+  <!-- INDIVIDUAL SPELL DESCRIPTION MODAL (Stacks cleanly over Class/Subclass/Species/Origin Modals) -->
+  <div id="spell-info-modal" class="modal-overlay modal-overlay-top no-print" hidden role="dialog" aria-modal="true" aria-labelledby="spell-info-title">
+    <div class="modal-box modal-box-wide">
+      <div class="class-modal-top">
+        <div>
+          <h3 id="spell-info-title" class="modal-title">Spell Name</h3>
+          <div id="spell-info-sub" class="d-hint"></div>
+        </div>
+        <button type="button" id="btn-x-spell-info" class="drawer-close" aria-label="Close Spell Description">&times;</button>
+      </div>
+      <div id="spell-info-meta" class="spell-info-meta"></div>
+      <p id="spell-info-desc" class="origin-modal-desc"></p>
+      <div class="modal-actions">
+        <button type="button" id="btn-close-spell-info" class="d-btn-primary">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST NOTIFICATION (Hidden on Print) -->
   <div id="toast" class="toast no-print" role="status" aria-live="polite" hidden></div>
 
-  <script src="data.js?v=20261226-5"></script>
-  <script src="app.js?v=20261226-5"></script>
+  <script src="data.js?v=20261227-1"></script>
+  <script src="spells_db.js?v=20261227-1"></script>
+  <script src="app.js?v=20261227-1"></script>
 </body>
 </html>

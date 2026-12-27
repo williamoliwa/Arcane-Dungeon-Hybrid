@@ -182,59 +182,231 @@ window.DND2024 = (function () {
   const SPECIES = {
     Aasimar: {
       speed: 30,
-      traits: 'Celestial Resistance (Necrotic, Radiant); Darkvision (60 ft); Healing Hands; Light Bearer (Light cantrip); Celestial Revelation (Lv 3)'
+      size: 'Medium or Small',
+      darkvision: '60 ft',
+      description: 'Mortals who carry a spark of the Upper Planes within their souls, wielding celestial light, healing touch, and angelic transformations.',
+      traits: 'Celestial Resistance (Necrotic, Radiant); Darkvision (60 ft); Healing Hands; Light Bearer (Light cantrip); Celestial Revelation (Lv 3)',
+      traitList: [
+        { level: 1, name: 'Celestial Resistance', summary: 'Resistance to Necrotic damage and Radiant damage.' },
+        { level: 1, name: 'Darkvision', summary: 'See in dim light and darkness out to 60 feet.' },
+        { level: 1, name: 'Healing Hands', summary: 'Magic Action (1/LR): Touch a creature to restore a number of d4s equal to your Proficiency Bonus.' },
+        { level: 1, name: 'Light Bearer', summary: 'You know the Light cantrip (CHA-based).' },
+        { level: 3, name: 'Celestial Revelation', summary: 'Bonus Action (1/LR, 1 min): Choose Heavenly Wings (Fly speed), Inner Radiance (radiant aura), or Necrotic Shroud (frighten foes); add PB bonus Radiant/Necrotic damage 1/turn.' }
+      ],
+      spells: [
+        { unlockLevel: 1, level: 0, name: 'Light', notes: 'Aasimar · Light Bearer' }
+      ]
     },
     Dragonborn: {
       speed: 30,
-      traits: 'Draconic Ancestry; Breath Weapon; Damage Resistance; Darkvision (60 ft); Draconic Flight (Lv 5)'
+      size: 'Medium',
+      darkvision: '60 ft',
+      description: 'Descendants of dragons who inherit draconic scales, elemental resistance, a devastating Breath Weapon, and spectral dragon wings at Level 5.',
+      traits: 'Draconic Ancestry; Breath Weapon; Damage Resistance; Darkvision (60 ft); Draconic Flight (Lv 5)',
+      traitList: [
+        { level: 1, name: 'Draconic Ancestry', summary: 'Choose a dragon lineage (Black/Acid, Blue/Lightning, Brass/Fire, Bronze/Lightning, Copper/Acid, Gold/Fire, Green/Poison, Red/Fire, Silver/Cold, White/Cold).' },
+        { level: 1, name: 'Breath Weapon', summary: 'Replace one Attack (PB/LR): 15 ft cone or 30 ft line; DEX save (DC 8 + CON + PB) for 1d10 elemental damage (scales to 2d10 Lv 5, 3d10 Lv 11, 4d10 Lv 17).' },
+        { level: 1, name: 'Damage Resistance', summary: 'Resistance to the damage type determined by your Draconic Ancestry.' },
+        { level: 1, name: 'Darkvision', summary: 'See in dim light and darkness out to 60 feet.' },
+        { level: 5, name: 'Draconic Flight', summary: 'Bonus Action (1/LR, 10 min): Sprout spectral wings granting a Fly speed equal to your Speed.' }
+      ],
+      spells: []
     },
     Drow: {
       speed: 30,
-      traits: 'Darkvision (120 ft); Drow Lineage (Dancing Lights cantrip, Faerie Fire Lv 3, Darkness Lv 5); Fey Ancestry (adv. vs Charmed); Keen Senses (Insight, Perception, or Survival); Trance (4 hr long rest)'
+      size: 'Medium',
+      darkvision: '120 ft',
+      description: 'Elves shaped by the Underdark with superior 120-foot Darkvision and innate shadow-and-faerie magic.',
+      traits: 'Darkvision (120 ft); Drow Lineage (Dancing Lights cantrip, Faerie Fire Lv 3, Darkness Lv 5); Fey Ancestry (adv. vs Charmed); Keen Senses (Insight, Perception, or Survival); Trance (4 hr long rest)',
+      traitList: [
+        { level: 1, name: 'Superior Darkvision', summary: 'See in dim light and darkness out to 120 feet.' },
+        { level: 1, name: 'Drow Lineage', summary: 'Know Dancing Lights; unlock Faerie Fire at Lv 3 and Darkness at Lv 5 (1 free cast/LR each, INT/WIS/CHA).' },
+        { level: 1, name: 'Fey Ancestry', summary: 'Advantage on saving throws to avoid or end the Charmed condition.' },
+        { level: 1, name: 'Keen Senses', summary: 'Proficiency in Insight, Perception, or Survival.' },
+        { level: 1, name: 'Trance', summary: 'Magic cannot put you to sleep; complete a Long Rest in 4 hours of meditative trance.' }
+      ],
+      spells: [
+        { unlockLevel: 1, level: 0, name: 'Dancing Lights', notes: 'Drow Lineage · Cantrip' },
+        { unlockLevel: 3, level: 1, name: 'Faerie Fire', notes: 'Drow Lineage · 1 free cast/LR' },
+        { unlockLevel: 5, level: 2, name: 'Darkness', notes: 'Drow Lineage · 1 free cast/LR' }
+      ]
     },
     Dwarf: {
       speed: 30,
-      traits: 'Darkvision (120 ft); Dwarven Resilience (Poison resistance, adv. vs Poisoned); Dwarven Toughness (+1 HP/level); Stonecunning (Tremorsense 60 ft)'
+      size: 'Medium',
+      darkvision: '120 ft',
+      description: 'Stout, resilient folk forged of stone and resolve, boasting extra Hit Points every level, poison resistance, and tremorsense through stone.',
+      traits: 'Darkvision (120 ft); Dwarven Resilience (Poison resistance, adv. vs Poisoned); Dwarven Toughness (+1 HP/level); Stonecunning (Tremorsense 60 ft)',
+      traitList: [
+        { level: 1, name: 'Darkvision', summary: 'See in dim light and darkness out to 120 feet.' },
+        { level: 1, name: 'Dwarven Resilience', summary: 'Resistance to Poison damage and Advantage on saves to avoid or end the Poisoned condition.' },
+        { level: 1, name: 'Dwarven Toughness', summary: 'Hit Point maximum increases by +1, and increases by +1 every time you gain a level.' },
+        { level: 1, name: 'Stonecunning', summary: 'Bonus Action (PB/LR, 10 min): Gain Tremorsense out to 60 feet while touching stone.' }
+      ],
+      spells: []
     },
     Elf: {
       speed: 30,
-      traits: 'Darkvision (60 ft); Elven Lineage (Drow/High/Wood); Fey Ancestry (adv. vs Charmed); Keen Senses (Insight, Perception, or Survival); Trance (4 hr long rest)'
+      size: 'Medium',
+      darkvision: '60 ft',
+      description: 'Graceful, long-lived beings touched by the Feywild who meditate in Trance and choose Drow, High Elf, or Wood Elf heritage.',
+      traits: 'Darkvision (60 ft); Elven Lineage (Drow/High/Wood); Fey Ancestry (adv. vs Charmed); Keen Senses (Insight, Perception, or Survival); Trance (4 hr long rest)',
+      traitList: [
+        { level: 1, name: 'Darkvision', summary: 'See in dim light and darkness out to 60 feet (120 ft for Drow).' },
+        { level: 1, name: 'Elven Lineage', summary: 'Choose Drow (Dancing Lights / Faerie Fire / Darkness), High Elf (Prestidigitation / Detect Magic / Misty Step), or Wood Elf (35 ft Speed, Druidcraft / Longstrider / Pass without Trace).' },
+        { level: 1, name: 'Fey Ancestry', summary: 'Advantage on saving throws to avoid or end the Charmed condition.' },
+        { level: 1, name: 'Keen Senses', summary: 'Proficiency in Insight, Perception, or Survival.' },
+        { level: 1, name: 'Trance', summary: 'Magic cannot put you to sleep; complete a Long Rest in 4 hours of meditative trance.' }
+      ],
+      spells: [
+        { unlockLevel: 1, level: 0, name: 'Prestidigitation', notes: 'High Elf Lineage · Swappable on LR' },
+        { unlockLevel: 1, level: 0, name: 'Druidcraft', notes: 'Wood Elf Lineage · Cantrip' },
+        { unlockLevel: 1, level: 0, name: 'Dancing Lights', notes: 'Drow Lineage · Cantrip' }
+      ]
     },
     'Elf (High)': {
       speed: 30,
-      traits: 'Darkvision (60 ft); High Elf Lineage (Prestidigitation cantrip, Detect Magic Lv 3, Misty Step Lv 5); Fey Ancestry (adv. vs Charmed); Keen Senses; Trance (4 hr long rest)'
+      size: 'Medium',
+      darkvision: '60 ft',
+      description: 'Elves steeped in the Feywild\'s arcane currents, wielding a swappable Wizard cantrip along with Detect Magic and Misty Step.',
+      traits: 'Darkvision (60 ft); High Elf Lineage (Prestidigitation cantrip, Detect Magic Lv 3, Misty Step Lv 5); Fey Ancestry (adv. vs Charmed); Keen Senses; Trance (4 hr long rest)',
+      traitList: [
+        { level: 1, name: 'Darkvision', summary: 'See in dim light and darkness out to 60 feet.' },
+        { level: 1, name: 'High Elf Lineage', summary: 'Know Prestidigitation (swappable for any Wizard cantrip on LR); unlock Detect Magic at Lv 3 and Misty Step at Lv 5 (1 free cast/LR each).' },
+        { level: 1, name: 'Fey Ancestry', summary: 'Advantage on saving throws to avoid or end the Charmed condition.' },
+        { level: 1, name: 'Keen Senses', summary: 'Proficiency in Insight, Perception, or Survival.' },
+        { level: 1, name: 'Trance', summary: 'Magic cannot put you to sleep; complete a Long Rest in 4 hours of meditative trance.' }
+      ],
+      spells: [
+        { unlockLevel: 1, level: 0, name: 'Prestidigitation', notes: 'High Elf Lineage · Swappable Wizard cantrip' },
+        { unlockLevel: 3, level: 1, name: 'Detect Magic', notes: 'High Elf Lineage · 1 free cast/LR' },
+        { unlockLevel: 5, level: 2, name: 'Misty Step', notes: 'High Elf Lineage · 1 free cast/LR' }
+      ]
     },
     'Elf (Wood)': {
       speed: 35,
-      traits: 'Darkvision (60 ft); Wood Elf Lineage (Speed 35 ft, Druidcraft cantrip, Longstrider Lv 3, Pass without Trace Lv 5); Fey Ancestry (adv. vs Charmed); Keen Senses; Trance (4 hr long rest)'
+      size: 'Medium',
+      darkvision: '60 ft',
+      description: 'Fleet-footed forest elves with a 35-foot walking speed and innate woodland magic to move swiftly and unseen.',
+      traits: 'Darkvision (60 ft); Wood Elf Lineage (Speed 35 ft, Druidcraft cantrip, Longstrider Lv 3, Pass without Trace Lv 5); Fey Ancestry (adv. vs Charmed); Keen Senses; Trance (4 hr long rest)',
+      traitList: [
+        { level: 1, name: 'Darkvision', summary: 'See in dim light and darkness out to 60 feet.' },
+        { level: 1, name: 'Wood Elf Lineage', summary: 'Speed increases to 35 feet; know Druidcraft; unlock Longstrider at Lv 3 and Pass without Trace at Lv 5 (1 free cast/LR each).' },
+        { level: 1, name: 'Fey Ancestry', summary: 'Advantage on saving throws to avoid or end the Charmed condition.' },
+        { level: 1, name: 'Keen Senses', summary: 'Proficiency in Insight, Perception, or Survival.' },
+        { level: 1, name: 'Trance', summary: 'Magic cannot put you to sleep; complete a Long Rest in 4 hours of meditative trance.' }
+      ],
+      spells: [
+        { unlockLevel: 1, level: 0, name: 'Druidcraft', notes: 'Wood Elf Lineage · Cantrip' },
+        { unlockLevel: 3, level: 1, name: 'Longstrider', notes: 'Wood Elf Lineage · 1 free cast/LR' },
+        { unlockLevel: 5, level: 2, name: 'Pass without Trace', notes: 'Wood Elf Lineage · 1 free cast/LR' }
+      ]
     },
     Gnome: {
       speed: 30,
-      traits: 'Darkvision (60 ft); Gnomish Cunning (adv. on INT, WIS, CHA saves); Gnomish Lineage (Forest or Rock)'
+      size: 'Small',
+      darkvision: '60 ft',
+      description: 'Inventive, magical small folk whose sharp minds resist mental magic and who inherit Forest or Rock Gnome cantrips and tricks.',
+      traits: 'Darkvision (60 ft); Gnomish Cunning (adv. on INT, WIS, CHA saves); Gnomish Lineage (Forest or Rock)',
+      traitList: [
+        { level: 1, name: 'Darkvision', summary: 'See in dim light and darkness out to 60 feet.' },
+        { level: 1, name: 'Gnomish Cunning', summary: 'Advantage on all Intelligence, Wisdom, and Charisma saving throws.' },
+        { level: 1, name: 'Gnomish Lineage', summary: 'Choose Forest Gnome (Minor Illusion + Speak with Animals PB/LR) or Rock Gnome (Mending + Prestidigitation + clockwork devices).' }
+      ],
+      spells: [
+        { unlockLevel: 1, level: 0, name: 'Minor Illusion', notes: 'Forest Gnome Lineage' },
+        { unlockLevel: 1, level: 1, name: 'Speak with Animals', notes: 'Forest Gnome · PB free casts/LR' },
+        { unlockLevel: 1, level: 0, name: 'Mending', notes: 'Rock Gnome Lineage' },
+        { unlockLevel: 1, level: 0, name: 'Prestidigitation', notes: 'Rock Gnome Lineage' }
+      ]
     },
     Goliath: {
       speed: 35,
-      traits: 'Giant Ancestry (Cloud/Fire/Frost/Hill/Stone/Storm); Large Form (Lv 5); Powerful Build'
+      size: 'Medium',
+      darkvision: 'None',
+      description: 'Towering descendants of giants with a 35-foot stride, supernatural Giant Ancestry boons, and the power to grow to Large size at Level 5.',
+      traits: 'Giant Ancestry (Cloud/Fire/Frost/Hill/Stone/Storm); Large Form (Lv 5); Powerful Build',
+      traitList: [
+        { level: 1, name: 'Giant Ancestry', summary: 'PB uses/LR — choose Cloud (BA teleport 30 ft), Fire (+1d10 Fire on hit), Frost (+1d6 Cold & -10 ft speed), Hill (knock Large or smaller Prone), Stone (Reaction reduce dmg by 1d12+CON), or Storm (Reaction 1d8 Thunder).' },
+        { level: 1, name: 'Powerful Build', summary: 'Advantage on saves to end Grappled; count as one size larger for carrying capacity.' },
+        { level: 5, name: 'Large Form', summary: 'Bonus Action (1/LR, 10 min): Become Large size, gain Adv. on STR checks, and +10 ft Speed.' }
+      ],
+      spells: []
     },
     'Half-Elf': {
       speed: 30,
-      traits: ''
+      size: 'Medium',
+      darkvision: 'Custom',
+      description: 'Custom hybrid heritage option (Half-Elf). Customize traits, darkvision, and bonuses directly in the Species Traits box as desired for your table.',
+      traits: '',
+      traitList: [
+        { level: 1, name: 'Custom Heritage', summary: 'No automatic traits applied yet — add any house-rule Half-Elf traits or bonuses in the Species Traits box.' }
+      ],
+      spells: []
     },
     Halfling: {
       speed: 30,
-      traits: 'Brave (adv. vs Frightened); Halfling Nimbleness; Luck (reroll 1s on d20 Tests); Naturally Stealthy'
+      size: 'Small',
+      darkvision: 'None',
+      description: 'Cheerful, nimble wanderers blessed with uncanny Luck that turns natural 1s into second chances and the courage to stand firm against terror.',
+      traits: 'Brave (adv. vs Frightened); Halfling Nimbleness; Luck (reroll 1s on d20 Tests); Naturally Stealthy',
+      traitList: [
+        { level: 1, name: 'Brave', summary: 'Advantage on saving throws to avoid or end the Frightened condition.' },
+        { level: 1, name: 'Halfling Nimbleness', summary: 'Move through the space of any creature that is of a size larger than yours.' },
+        { level: 1, name: 'Luck', summary: 'When you roll a 1 on the d20 of a d20 Test, you can reroll the die and must use the new roll.' },
+        { level: 1, name: 'Naturally Stealthy', summary: 'You can take the Hide action even when obscured only by a creature at least one size larger than you.' }
+      ],
+      spells: []
     },
     Human: {
       speed: 30,
-      traits: 'Resourceful (Heroic Inspiration after Long Rest); Skillful (1 extra Skill proficiency); Versatile (1 extra Origin Feat)'
+      size: 'Medium or Small',
+      darkvision: 'None',
+      description: 'Ambitious, adaptable, and resourceful adventurers who begin every day with Heroic Inspiration, an extra skill, and a bonus Origin Feat.',
+      traits: 'Resourceful (Heroic Inspiration after Long Rest); Skillful (1 extra Skill proficiency); Versatile (1 extra Origin Feat)',
+      traitList: [
+        { level: 1, name: 'Resourceful', summary: 'Gain Heroic Inspiration whenever you finish a Long Rest.' },
+        { level: 1, name: 'Skillful', summary: 'Gain proficiency in one skill of your choice.' },
+        { level: 1, name: 'Versatile', summary: 'Gain an extra Origin Feat of your choice (such as Skilled, Alert, Tough, Lucky, or Magic Initiate).' }
+      ],
+      spells: []
     },
     Orc: {
       speed: 30,
-      traits: 'Adrenaline Rush (Dash as Bonus Action + Temp HP); Darkvision (120 ft); Relentless Endurance (drop to 1 HP instead of 0, 1/LR)'
+      size: 'Medium',
+      darkvision: '120 ft',
+      description: 'Fierce, enduring travelers who surge forward with Adrenaline Rush and refuse to fall when reduced to 0 Hit Points.',
+      traits: 'Adrenaline Rush (Dash as Bonus Action + Temp HP); Darkvision (120 ft); Relentless Endurance (drop to 1 HP instead of 0, 1/LR)',
+      traitList: [
+        { level: 1, name: 'Adrenaline Rush', summary: 'Bonus Action (PB/SR or LR): Take the Dash action and gain Temporary HP equal to your Proficiency Bonus.' },
+        { level: 1, name: 'Darkvision', summary: 'See in dim light and darkness out to 120 feet.' },
+        { level: 1, name: 'Relentless Endurance', summary: '1/LR when reduced to 0 HP (and not killed outright), drop to 1 Hit Point instead.' }
+      ],
+      spells: []
     },
     Tiefling: {
       speed: 30,
-      traits: 'Darkvision (60 ft); Fiendish Legacy (Abyssal/Chthonic/Infernal); Otherworldly Presence (Thaumaturgy cantrip)'
+      size: 'Medium or Small',
+      darkvision: '60 ft',
+      description: 'Lower-Planes-touched mortals carrying Abyssal, Chthonic, or Infernal legacies that grant elemental resistance and innate fiendish spells.',
+      traits: 'Darkvision (60 ft); Fiendish Legacy (Abyssal/Chthonic/Infernal); Otherworldly Presence (Thaumaturgy cantrip)',
+      traitList: [
+        { level: 1, name: 'Darkvision', summary: 'See in dim light and darkness out to 60 feet.' },
+        { level: 1, name: 'Fiendish Legacy', summary: 'Choose Abyssal (Poison res; Poison Spray / Ray of Sickness Lv 3 / Hold Person Lv 5), Chthonic (Necrotic res; Chill Touch / False Life Lv 3 / Ray of Enfeeblement Lv 5), or Infernal (Fire res; Fire Bolt / Hellish Rebuke Lv 3 / Darkness Lv 5).' },
+        { level: 1, name: 'Otherworldly Presence', summary: 'You know the Thaumaturgy cantrip (INT/WIS/CHA).' }
+      ],
+      spells: [
+        { unlockLevel: 1, level: 0, name: 'Thaumaturgy', notes: 'Tiefling · Otherworldly Presence' },
+        { unlockLevel: 1, level: 0, name: 'Fire Bolt', notes: 'Infernal Legacy · Cantrip' },
+        { unlockLevel: 1, level: 0, name: 'Chill Touch', notes: 'Chthonic Legacy · Cantrip' },
+        { unlockLevel: 1, level: 0, name: 'Poison Spray', notes: 'Abyssal Legacy · Cantrip' },
+        { unlockLevel: 3, level: 1, name: 'Hellish Rebuke', notes: 'Infernal Legacy · 1 free cast/LR' },
+        { unlockLevel: 3, level: 1, name: 'False Life', notes: 'Chthonic Legacy · 1 free cast/LR' },
+        { unlockLevel: 3, level: 1, name: 'Ray of Sickness', notes: 'Abyssal Legacy · 1 free cast/LR' },
+        { unlockLevel: 5, level: 2, name: 'Darkness', notes: 'Infernal Legacy · 1 free cast/LR' },
+        { unlockLevel: 5, level: 2, name: 'Ray of Enfeeblement', notes: 'Chthonic Legacy · 1 free cast/LR' },
+        { unlockLevel: 5, level: 2, name: 'Hold Person', notes: 'Abyssal Legacy · 1 free cast/LR' }
+      ]
     }
   };
 
@@ -1815,6 +1987,13 @@ window.DND2024 = (function () {
     return sub.spells.filter(sp => sp.unlockLevel <= lvl);
   }
 
+  function getSpeciesSpellsForLevel(speciesName, level) {
+    const sp = SPECIES[speciesName];
+    if (!sp || !Array.isArray(sp.spells)) return [];
+    const lvl = Math.max(1, Math.min(20, parseInt(level, 10) || 1));
+    return sp.spells.filter(s => s.unlockLevel <= lvl);
+  }
+
   // 2024 PHB Utility, Healing, Defense & Control Spells (combined with COMBAT_SPELLS for Class Spell Lists)
   const UTILITY_SPELLS = [
     // Cantrips (Level 0)
@@ -3179,6 +3358,7 @@ window.DND2024 = (function () {
     getClassFeaturesForLevel,
     getSubclassFeaturesForLevel,
     getSubclassSpellsForLevel,
+    getSpeciesSpellsForLevel,
     getClassScalingInfo,
     getClassSlotsForLevel,
     getAvailableClassSpells,
