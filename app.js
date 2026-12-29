@@ -752,6 +752,7 @@
       const lvlOpts = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'].map(l =>
         `<option value="${l}" ${String(sp.level) === l ? 'selected' : ''}>${l === '0' ? 'C' : l}</option>`
       ).join('');
+      const hasDesc = !!(sp.name && D.getSpellDetails && D.getSpellDetails(sp.name));
       return `
         <tr data-spell-idx="${idx}">
           <td class="text-center">
@@ -762,7 +763,7 @@
           </td>
           <td><input type="text" class="tbl-input" data-spell-field="name" value="${escapeAttr(sp.name)}" placeholder="Spell name"></td>
           <td><input type="text" class="tbl-input" data-spell-field="notes" value="${escapeAttr(sp.notes)}" placeholder="C / R / Range"></td>
-          <td class="no-print"><button type="button" class="row-del-btn" data-del-spell="${idx}" aria-label="Delete Spell">&times;</button></td>
+          <td class="atk-actions-cell no-print"><button type="button" class="atk-notes-btn${hasDesc ? ' has-notes' : ''}" data-open-spell-row-info="${idx}" title="Read ${escapeAttr(sp.name || 'spell')} description" aria-label="Read Spell Description">N</button><button type="button" class="row-del-btn" data-del-spell="${idx}" aria-label="Delete Spell">&times;</button></td>
         </tr>
       `;
     };
@@ -801,6 +802,7 @@
             <div class="m-row-top">
               <button type="button" class="spell-prep-btn ${sp.prepared ? 'is-prepared' : ''}" style="width:20px;height:20px;" data-toggle-spell-prep="${i}" aria-label="Prepared"></button>
               <input type="text" data-spell-field="name" value="${escapeAttr(sp.name)}" placeholder="Spell Name">
+              <button type="button" class="spell-desc-btn" data-open-spell-row-info="${i}" title="Read spell description">Notes</button>
               <button type="button" class="row-del-btn" data-del-spell="${i}" aria-label="Delete">&times;</button>
             </div>
             <div class="m-row-grid">
@@ -1863,55 +1865,6 @@
       <div class="class-features-list">${featsHtml}</div>
     `;
 
-    // Available Spells Based on Class & Current Level
-    const availSpells = D.getAvailableClassSpells(state);
-    const spellsWrap = document.getElementById('class-modal-spells-wrap');
-    if (availSpells.length === 0) {
-      spellsWrap.innerHTML = '';
-      spellsWrap.hidden = true;
-    } else {
-      const preparedNames = new Set((state.spells.list || []).map(s => String(s.name || '').trim().toLowerCase()));
-      const byLevel = new Map();
-      availSpells.forEach(sp => {
-        if (!byLevel.has(sp.level)) byLevel.set(sp.level, []);
-        byLevel.get(sp.level).push(sp);
-      });
-
-      const groupsHtml = Array.from(byLevel.entries()).map(([spLvl, list]) => {
-        const hdr = spLvl === 0 ? 'Cantrips (Level 0)' : `Level ${spLvl} Spells`;
-        const rows = list.map(sp => {
-          const added = preparedNames.has(sp.name.toLowerCase());
-          return `
-            <div class="class-spell-row">
-              <div class="class-spell-info">
-                <strong>${escapeAttr(sp.name)}</strong>
-                <span class="class-spell-notes">${escapeAttr(sp.notes || '')}</span>
-              </div>
-              <div class="class-spell-actions">
-                <button type="button" class="class-spell-add-btn${added ? ' is-added' : ''}" data-add-class-spell="${escapeAttr(sp.name)}" data-add-class-spell-lvl="${sp.level}" data-add-class-spell-notes="${escapeAttr(sp.notes || '')}" ${added ? 'disabled' : ''}>${added ? 'Added' : '+ Prepare'}</button>
-                <button type="button" class="spell-desc-btn" data-open-spell-info="${escapeAttr(sp.name)}" title="Read ${escapeAttr(sp.name)} description">Info</button>
-              </div>
-            </div>
-          `;
-        }).join('');
-        return `
-          <div>
-            <div class="class-spell-grp-hdr">${hdr}</div>
-            <div class="class-spell-rows">${rows}</div>
-          </div>
-        `;
-      }).join('');
-
-      spellsWrap.innerHTML = `
-        <div class="class-section-hdr">
-          <span>Available Spells (Up to Level ${lvl})</span>
-          <span class="d-hint">${availSpells.length} spells</span>
-        </div>
-        <div class="class-spells-groups">${groupsHtml}</div>
-      `;
-      spellsWrap.hidden = false;
-    }
-
     return true;
   }
 
@@ -1985,7 +1938,7 @@
             ${lvl >= 3 ? '<button type="button" class="inline-add-btn" data-action="apply-class-slots">Apply Slots</button>' : ''}
           </div>
           ${lvl >= 3
-            ? `<div class="class-slots-pills">${pills}</div><div class="d-hint d-mt-xs">Open <strong>Class Notes</strong> to browse and prepare all available Wizard spells for Level ${lvl}.</div>`
+            ? `<div class="class-slots-pills">${pills}</div><div class="d-hint d-mt-xs">Click <strong>+ Add Spell</strong> in the Spellcasting box (Page 2) to browse and prepare available Wizard spells for Level ${lvl}.</div>`
             : `<div class="d-hint">1/3-Caster Wizard Spellcasting unlocks at Level 3.</div>`}
         `;
         spellsWrap.hidden = false;
@@ -2116,10 +2069,124 @@
     document.getElementById('species-notes-modal').hidden = false;
   }
 
-  function openSpellInfoModal(spellName) {
+  function renderAddSpellModalContent() {
+    const clsName = state.identity.class || '';
+    const subName = state.identity.subclass || '';
+    const lvl = Math.max(1, Math.min(20, parseInt(state.identity.level, 10) || 1));
+    const searchEl = document.getElementById('add-spell-search');
+    const showAllEl = document.getElementById('add-spell-show-all');
+    const query = (searchEl ? searchEl.value : '').trim().toLowerCase();
+    const showAll = !!(showAllEl && showAllEl.checked);
+
+    let spellPool = [];
+    if (showAll) {
+      spellPool = Object.values(D.SPELL_DETAILS || {}).map(d => ({
+        name: d.name,
+        level: d.level,
+        notes: `${d.castingTime}, ${d.range}${d.duration && d.duration.includes('Concentration') ? ', C' : ''}`
+      })).sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
+    } else {
+      spellPool = D.getAvailableClassSpells(state);
+      // If character has no class spells (e.g. blank sheet or non-caster), show Cantrips & Lv 1+ spells up to level if blank
+      if (spellPool.length === 0 && !clsName) {
+        const maxL = Math.min(9, Math.ceil(lvl / 2));
+        spellPool = Object.values(D.SPELL_DETAILS || {})
+          .filter(d => d.level <= maxL)
+          .map(d => ({
+            name: d.name,
+            level: d.level,
+            notes: `${d.castingTime}, ${d.range}`
+          }))
+          .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
+      }
+    }
+
+    if (query) {
+      spellPool = spellPool.filter(sp => {
+        const det = D.getSpellDetails ? D.getSpellDetails(sp.name) : null;
+        return sp.name.toLowerCase().includes(query) ||
+          String(sp.notes || '').toLowerCase().includes(query) ||
+          (det && det.description.toLowerCase().includes(query));
+      });
+    }
+
+    const titleEl = document.getElementById('add-spell-modal-title');
+    const subEl = document.getElementById('add-spell-modal-subtitle');
+    if (showAll) {
+      titleEl.textContent = 'All 2024 Spells';
+      subEl.textContent = `Showing all ${spellPool.length} spells in the 2024 reference list`;
+    } else if (clsName) {
+      titleEl.textContent = `Available Spells — ${clsName}${subName ? ` (${subName})` : ''} Lv ${lvl}`;
+      subEl.textContent = spellPool.length > 0
+        ? `${spellPool.length} spells available for your class, origin & level`
+        : `No class spells unlocked for ${clsName} at Level ${lvl}. Check "All 2024 Spells" or add a custom spell below.`;
+    } else {
+      titleEl.textContent = `Available Spells — Level ${lvl}`;
+      subEl.textContent = `Pick a Class to filter by class list, or choose from ${spellPool.length} spells up to Level ${lvl}`;
+    }
+
+    const listWrap = document.getElementById('add-spell-modal-list');
+    if (spellPool.length === 0) {
+      listWrap.innerHTML = `<div class="d-hint" style="padding:8px 2px;">No matching spells found. Try clearing the search filter, checking <strong>All 2024 Spells</strong>, or clicking <strong>+ Custom Blank Spell</strong>.</div>`;
+      return;
+    }
+
+    const preparedNames = new Set((state.spells.list || []).map(s => String(s.name || '').trim().toLowerCase()));
+    const byLevel = new Map();
+    spellPool.forEach(sp => {
+      if (!byLevel.has(sp.level)) byLevel.set(sp.level, []);
+      byLevel.get(sp.level).push(sp);
+    });
+
+    const groupsHtml = Array.from(byLevel.entries()).map(([spLvl, list]) => {
+      const hdr = spLvl === 0 ? 'Cantrips (Level 0)' : `Level ${spLvl} Spells`;
+      const rows = list.map(sp => {
+        const added = preparedNames.has(sp.name.toLowerCase());
+        return `
+          <div class="class-spell-row">
+            <div class="class-spell-info">
+              <strong>${escapeAttr(sp.name)}</strong>
+              <span class="class-spell-notes">${escapeAttr(sp.notes || '')}</span>
+            </div>
+            <div class="class-spell-actions">
+              <button type="button" class="class-spell-add-btn${added ? ' is-added' : ''}" data-add-picker-spell="${escapeAttr(sp.name)}" data-add-picker-spell-lvl="${sp.level}" data-add-picker-spell-notes="${escapeAttr(sp.notes || '')}" ${added ? 'disabled' : ''}>${added ? 'Added' : '+ Add'}</button>
+              <button type="button" class="spell-desc-btn" data-open-spell-info="${escapeAttr(sp.name)}" title="Read ${escapeAttr(sp.name)} description">Notes</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      return `
+        <div>
+          <div class="class-spell-grp-hdr">${hdr}</div>
+          <div class="class-spell-rows">${rows}</div>
+        </div>
+      `;
+    }).join('');
+
+    listWrap.innerHTML = `<div class="class-spells-groups">${groupsHtml}</div>`;
+  }
+
+  function openAddSpellModal() {
+    const searchEl = document.getElementById('add-spell-search');
+    if (searchEl) searchEl.value = '';
+    renderAddSpellModalContent();
+    document.getElementById('add-spell-modal').hidden = false;
+    if (searchEl) searchEl.focus();
+  }
+
+  function openSpellInfoModal(spellName, fallbackSpell) {
     const details = D.getSpellDetails ? D.getSpellDetails(spellName) : null;
     if (!details) {
-      showToast(`No description found for "${spellName}"`);
+      if (fallbackSpell && (fallbackSpell.name || fallbackSpell.notes)) {
+        const lvlLabel = Number(fallbackSpell.level) === 0 ? 'Cantrip' : `Level ${fallbackSpell.level || 1}`;
+        document.getElementById('spell-info-title').textContent = fallbackSpell.name || 'Custom Spell';
+        document.getElementById('spell-info-sub').textContent = `${lvlLabel} · Custom Spell`;
+        document.getElementById('spell-info-meta').innerHTML = `<div><strong>Notes:</strong> Custom / Homebrew entry</div>`;
+        document.getElementById('spell-info-desc').textContent = fallbackSpell.notes || 'No description entered yet. Add details in the spell\'s Notes field.';
+        document.getElementById('spell-info-modal').hidden = false;
+        return;
+      }
+      showToast(`No description found for "${spellName || 'spell'}"`);
       return;
     }
     const lvlLabel = details.level === 0 ? 'Cantrip' : `Level ${details.level}`;
@@ -2823,13 +2890,45 @@
         return;
       }
 
-      // Add Spell (or click blank spell row)
-      if (target.closest('[data-action="add-spell"]') || target.closest('[data-blank-spell]')) {
+      // "+ Add Spell" button in Spellcasting box -> opens Available Spells picker modal
+      if (target.closest('[data-action="add-spell"]')) {
+        openAddSpellModal();
+        return;
+      }
+
+      // Clicking a blank lined spell row directly inserts a custom blank row
+      if (target.closest('[data-blank-spell]')) {
         state.spells.list.push({ name: '', level: 0, prepared: true, notes: '' });
         persistState();
         renderSpells();
         const newInput = document.querySelector(`[data-spell-idx="${state.spells.list.length - 1}"] input[data-spell-field="name"]`);
         if (newInput && window.innerWidth >= 768) newInput.focus();
+        return;
+      }
+
+      // Open Spell Description modal from any row in the Spellcasting box
+      const spellRowInfoBtn = target.closest('[data-open-spell-row-info]');
+      if (spellRowInfoBtn) {
+        const idx = Number(spellRowInfoBtn.getAttribute('data-open-spell-row-info'));
+        const sp = state.spells.list[idx];
+        if (sp) openSpellInfoModal(sp.name, sp);
+        return;
+      }
+
+      // Add a spell from the Spellcasting "+ Add Spell" picker modal
+      const addPickerSpBtn = target.closest('[data-add-picker-spell]');
+      if (addPickerSpBtn) {
+        const spName = addPickerSpBtn.getAttribute('data-add-picker-spell');
+        const spLvl = Number(addPickerSpBtn.getAttribute('data-add-picker-spell-lvl')) || 0;
+        const spNotes = addPickerSpBtn.getAttribute('data-add-picker-spell-notes') || '';
+        const exists = state.spells.list.some(s => String(s.name || '').trim().toLowerCase() === spName.toLowerCase());
+        if (!exists) {
+          state.spells.list.push({ name: spName, level: spLvl, prepared: true, notes: spNotes });
+          persistState();
+          renderSpells();
+          renderAddSpellModalContent();
+          showToast(`Added ${spName} to Prepared Spells`);
+        }
         return;
       }
 
@@ -3211,7 +3310,30 @@
         document.getElementById('class-notes-modal').hidden = true;
         document.getElementById('subclass-notes-modal').hidden = true;
         document.getElementById('species-notes-modal').hidden = true;
+        document.getElementById('add-spell-modal').hidden = true;
       }
+    });
+
+    // Add Spell Picker Modal Controls
+    const addSpellModal = document.getElementById('add-spell-modal');
+    document.getElementById('btn-close-add-spell-modal').addEventListener('click', () => {
+      addSpellModal.hidden = true;
+    });
+    document.getElementById('btn-x-add-spell-modal').addEventListener('click', () => {
+      addSpellModal.hidden = true;
+    });
+    addSpellModal.addEventListener('click', (e) => {
+      if (e.target === addSpellModal) addSpellModal.hidden = true;
+    });
+    document.getElementById('add-spell-search').addEventListener('input', renderAddSpellModalContent);
+    document.getElementById('add-spell-show-all').addEventListener('change', renderAddSpellModalContent);
+    document.getElementById('btn-add-custom-blank-spell').addEventListener('click', () => {
+      state.spells.list.push({ name: '', level: 0, prepared: true, notes: '' });
+      persistState();
+      renderSpells();
+      addSpellModal.hidden = true;
+      const newInput = document.querySelector(`[data-spell-idx="${state.spells.list.length - 1}"] input[data-spell-field="name"]`);
+      if (newInput && window.innerWidth >= 768) newInput.focus();
     });
 
     // Individual Spell Description Modal Close

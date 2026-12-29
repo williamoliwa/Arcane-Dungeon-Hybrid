@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <title>D&amp;D 2024 Character Sheet &amp; Builder</title>
-  <link rel="stylesheet" href="styles.css?v=20261227-1">
+  <link rel="stylesheet" href="styles.css?v=20261229-1">
 </head>
 <body>
   <!-- Hidden File Inputs -->
@@ -1243,7 +1243,6 @@
       <div id="class-modal-stats" class="class-modal-stats"></div>
       <div id="class-modal-slots-wrap" class="class-modal-section"></div>
       <div id="class-modal-features-wrap" class="class-modal-section"></div>
-      <div id="class-modal-spells-wrap" class="class-modal-section" hidden></div>
 
       <div class="modal-actions">
         <button type="button" id="btn-sync-class-features" class="d-btn-secondary">Sync Features to Sheet</button>
@@ -1306,7 +1305,35 @@
     </div>
   </div>
 
-  <!-- INDIVIDUAL SPELL DESCRIPTION MODAL (Stacks cleanly over Class/Subclass/Species/Origin Modals) -->
+  <!-- ADD SPELL PICKER MODAL (Available Spells by Class & Level, opened from Spellcasting "+ Add Spell") -->
+  <div id="add-spell-modal" class="modal-overlay no-print" hidden role="dialog" aria-modal="true" aria-labelledby="add-spell-modal-title">
+    <div class="modal-box modal-box-xl">
+      <div class="class-modal-top">
+        <div>
+          <h3 id="add-spell-modal-title" class="modal-title">Available Spells</h3>
+          <div id="add-spell-modal-subtitle" class="d-hint"></div>
+        </div>
+        <button type="button" id="btn-x-add-spell-modal" class="drawer-close" aria-label="Close Available Spells">&times;</button>
+      </div>
+
+      <div class="add-spell-filter-bar">
+        <input type="text" id="add-spell-search" class="d-input" placeholder="Search spells by name or effect..." aria-label="Search spells">
+        <label class="d-check-inline" style="white-space:nowrap;">
+          <input type="checkbox" id="add-spell-show-all">
+          <span>All 2024 Spells</span>
+        </label>
+      </div>
+
+      <div id="add-spell-modal-list" class="class-modal-section"></div>
+
+      <div class="modal-actions">
+        <button type="button" id="btn-add-custom-blank-spell" class="d-btn-secondary">+ Custom Blank Spell</button>
+        <button type="button" id="btn-close-add-spell-modal" class="d-btn-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INDIVIDUAL SPELL DESCRIPTION MODAL (Stacks cleanly over Class/Subclass/Species/Origin/Add-Spell Modals) -->
   <div id="spell-info-modal" class="modal-overlay modal-overlay-top no-print" hidden role="dialog" aria-modal="true" aria-labelledby="spell-info-title">
     <div class="modal-box modal-box-wide">
       <div class="class-modal-top">
@@ -1327,8 +1354,8 @@
   <!-- TOAST NOTIFICATION (Hidden on Print) -->
   <div id="toast" class="toast no-print" role="status" aria-live="polite" hidden></div>
 
-  <script src="data.js?v=20261227-1"></script>
-  <script src="spells_db.js?v=20261227-1"></script>
-  <script src="app.js?v=20261227-1"></script>
+  <script src="data.js?v=20261229-1"></script>
+  <script src="spells_db.js?v=20261229-1"></script>
+  <script src="app.js?v=20261229-1"></script>
 </body>
 </html>
