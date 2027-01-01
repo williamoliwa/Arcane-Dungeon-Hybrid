@@ -512,6 +512,12 @@
     }
   }
 
+  const PORTRAIT_ASSET_VER = '2';
+
+  function buildPortraitAssetUrl(basePath, filename) {
+    return filename ? `${basePath}${filename}?v=${PORTRAIT_ASSET_VER}` : '';
+  }
+
   function updateMediaDisplays() {
     if (!state.portrait || typeof state.portrait !== 'object') {
       state.portrait = { species: D.resolveSpeciesPortraitFile(state.identity.species), hair: '' };
@@ -520,8 +526,8 @@
     const portraitSrc = state.identity.portraitBase64 || '';
     const speciesFile = state.portrait.species || '';
     const hairFile = state.portrait.hair || '';
-    const speciesSrc = !portraitSrc && speciesFile ? `${D.PORTRAIT_ASSETS.speciesBasePath}${speciesFile}` : '';
-    const hairSrc = !portraitSrc && hairFile ? `${D.PORTRAIT_ASSETS.hairBasePath}${hairFile}` : '';
+    const speciesSrc = !portraitSrc ? buildPortraitAssetUrl(D.PORTRAIT_ASSETS.speciesBasePath, speciesFile) : '';
+    const hairSrc = !portraitSrc ? buildPortraitAssetUrl(D.PORTRAIT_ASSETS.hairBasePath, hairFile) : '';
 
     // Two-layer paper-doll stack (bottom: Species, top: Hair)
     setPortraitLayerImg(document.getElementById('p1-portrait-species'), speciesSrc);
@@ -2386,8 +2392,8 @@
 
     const speciesFile = (state.portrait && state.portrait.species) || '';
     const hairFile = (state.portrait && state.portrait.hair) || '';
-    const speciesSrc = speciesFile ? `${D.PORTRAIT_ASSETS.speciesBasePath}${speciesFile}` : '';
-    const hairSrc = hairFile ? `${D.PORTRAIT_ASSETS.hairBasePath}${hairFile}` : '';
+    const speciesSrc = buildPortraitAssetUrl(D.PORTRAIT_ASSETS.speciesBasePath, speciesFile);
+    const hairSrc = buildPortraitAssetUrl(D.PORTRAIT_ASSETS.hairBasePath, hairFile);
 
     // Bottom-to-top composite order: 1. Species base, 2. Hair overlay
     const [speciesImg, hairImg] = await Promise.all([

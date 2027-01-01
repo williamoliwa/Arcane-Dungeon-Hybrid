@@ -1272,6 +1272,7 @@ option.armor-opt-unprof {
   justify-content: center;
   overflow: hidden;
   position: relative;
+  isolation: isolate;
 }
 
 /* Subtle inner hairline frame inside the portrait box for classic rulebook finish */
@@ -1293,6 +1294,7 @@ option.armor-opt-unprof {
   object-fit: contain;
   display: block;
   pointer-events: none;
+  mix-blend-mode: multiply;
 }
 
 .portrait-layer-species {
