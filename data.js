@@ -2156,6 +2156,40 @@ window.DND2024 = (function () {
     'Unaligned'
   ];
 
+  const PORTRAIT_ASSETS = {
+    speciesBasePath: 'assets/portraits/species/',
+    hairBasePath: 'assets/portraits/hair/',
+    speciesFiles: [
+      { file: 'ink_species_dwarf.png', label: 'Dwarf', match: ['dwarf'] },
+      { file: 'ink_species_elf.png', label: 'Elf', match: ['elf', 'drow'] },
+      { file: 'ink_species_gnome.png', label: 'Gnome', match: ['gnome'] },
+      { file: 'ink_species_halfling.png', label: 'Halfling', match: ['halfling'] },
+      { file: 'ink_species_human.png', label: 'Human', match: ['human'] },
+      { file: 'ink_species_orc.png', label: 'Orc', match: ['orc'] }
+    ],
+    hairFiles: [
+      { file: '', label: 'None' },
+      { file: 'ink_hair_braids_dreadlocks.png', label: 'Braids / Dreadlocks' },
+      { file: 'ink_hair_curly_afro.png', label: 'Curly / Afro' },
+      { file: 'ink_hair_long_straight.png', label: 'Long Straight' },
+      { file: 'ink_hair_mohawk_spike.png', label: 'Mohawk / Spike' },
+      { file: 'ink_hair_short_crop.png', label: 'Short Crop' },
+      { file: 'ink_hair_topknot_bun.png', label: 'Topknot / Bun' }
+    ]
+  };
+
+  function resolveSpeciesPortraitFile(speciesName) {
+    const clean = String(speciesName || '').trim().toLowerCase();
+    if (!clean) return '';
+    for (let i = 0; i < PORTRAIT_ASSETS.speciesFiles.length; i++) {
+      const entry = PORTRAIT_ASSETS.speciesFiles[i];
+      if (entry.match.some(kw => clean.includes(kw))) {
+        return entry.file;
+      }
+    }
+    return '';
+  }
+
   // --- Rule Calculation Helpers ---
 
   function calcModifier(score) {
@@ -3148,6 +3182,10 @@ window.DND2024 = (function () {
       inventory: {
         coins: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 },
         items: []
+      },
+      portrait: {
+        species: '',
+        hair: ''
       }
     };
   }
@@ -3278,6 +3316,14 @@ window.DND2024 = (function () {
           if (it.autoStats) item.autoStats = it.autoStats;
           return item;
         }) : []
+      },
+      portrait: {
+        species: (raw.portrait && typeof raw.portrait.species === 'string')
+          ? raw.portrait.species
+          : resolveSpeciesPortraitFile(raw.identity && raw.identity.species),
+        hair: (raw.portrait && typeof raw.portrait.hair === 'string')
+          ? raw.portrait.hair
+          : ''
       }
     };
 
@@ -3352,6 +3398,8 @@ window.DND2024 = (function () {
     THIRD_CASTER_SLOTS,
     PACT_MAGIC_SLOTS,
     ALIGNMENTS,
+    PORTRAIT_ASSETS,
+    resolveSpeciesPortraitFile,
     calcModifier,
     formatMod,
     calcProficiencyBonus,

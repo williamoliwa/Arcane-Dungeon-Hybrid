@@ -329,6 +329,12 @@
     classParts.push(`Level ${state.identity.level}`);
     const classLevelDisp = classParts.join(' · ');
 
+    const portraitSpeciesFile = (state.portrait && state.portrait.species) || '';
+    const portraitSpeciesMatch = D.PORTRAIT_ASSETS.speciesFiles.find(s => s.file === portraitSpeciesFile);
+    const portraitLayerHint = state.identity.portraitBase64
+      ? 'Custom upload active'
+      : (portraitSpeciesMatch ? `Species: ${portraitSpeciesMatch.label}` : 'Species: None');
+
     const totalWt = calcTotalWeight();
     const carryCap = calcCarryCapacity();
     const calcMap = {
@@ -351,7 +357,8 @@
       nameDisplay: nameDisp,
       classLevelDisplay: classLevelDisp,
       levelDisplay: String(state.identity.level),
-      abilityPtsBadge: `Adj: ${D.formatMod(getAbilityNetDelta())}`
+      abilityPtsBadge: `Adj: ${D.formatMod(getAbilityNetDelta())}`,
+      portraitLayerHint: portraitLayerHint
     };
 
     document.querySelectorAll('[data-calc]').forEach(el => {
@@ -490,8 +497,44 @@
     syncDrawerPresetSelectors();
   }
 
+  function setPortraitLayerImg(imgEl, src) {
+    if (!imgEl) return;
+    if (src) {
+      if (imgEl.getAttribute('src') !== src) {
+        imgEl.hidden = false;
+        imgEl.src = src;
+      } else if (!imgEl.complete || imgEl.naturalWidth > 0) {
+        imgEl.hidden = false;
+      }
+    } else {
+      imgEl.removeAttribute('src');
+      imgEl.hidden = true;
+    }
+  }
+
   function updateMediaDisplays() {
+    if (!state.portrait || typeof state.portrait !== 'object') {
+      state.portrait = { species: D.resolveSpeciesPortraitFile(state.identity.species), hair: '' };
+    }
+
     const portraitSrc = state.identity.portraitBase64 || '';
+    const speciesFile = state.portrait.species || '';
+    const hairFile = state.portrait.hair || '';
+    const speciesSrc = !portraitSrc && speciesFile ? `${D.PORTRAIT_ASSETS.speciesBasePath}${speciesFile}` : '';
+    const hairSrc = !portraitSrc && hairFile ? `${D.PORTRAIT_ASSETS.hairBasePath}${hairFile}` : '';
+
+    // Two-layer paper-doll stack (bottom: Species, top: Hair)
+    setPortraitLayerImg(document.getElementById('p1-portrait-species'), speciesSrc);
+    setPortraitLayerImg(document.getElementById('p1-portrait-hair'), hairSrc);
+    setPortraitLayerImg(document.getElementById('m-portrait-species'), speciesSrc);
+    setPortraitLayerImg(document.getElementById('m-portrait-hair'), hairSrc);
+
+    // Sync Hair dropdowns across Desktop & Mobile
+    document.querySelectorAll('[data-portrait-hair]').forEach(sel => {
+      if (sel.value !== hairFile) sel.value = hairFile;
+    });
+
+    // Optional uploaded custom portrait image
     const p1Img = document.getElementById('p1-portrait-img');
     const p1Rem = document.getElementById('p1-portrait-remove');
     const mImg = document.getElementById('m-portrait-img');
@@ -1040,6 +1083,14 @@
     lastArmorSelectSig = '';
     renderArmorDropdowns();
 
+    // Portrait Hair Dropdowns (Desktop Page 1 & Mobile Gear/Bio) — wired to exact PNG filenames
+    const hairOpts = D.PORTRAIT_ASSETS.hairFiles.map(h =>
+      `<option value="${escapeAttr(h.file)}">${escapeAttr(h.label)}</option>`
+    ).join('');
+    document.querySelectorAll('[data-portrait-hair]').forEach(sel => {
+      sel.innerHTML = hairOpts;
+    });
+
     // Inline Datalists for Desktop free-entry inputs
     const dlClasses = document.getElementById('datalist-classes');
     if (dlClasses) dlClasses.innerHTML = Object.keys(D.CLASSES).map(c => `<option value="${c}">`).join('');
@@ -1475,6 +1526,10 @@
     const newSpDef = D.SPECIES[newSpecies];
 
     state.identity.species = newSpecies;
+    if (!state.portrait || typeof state.portrait !== 'object') {
+      state.portrait = { species: '', hair: '' };
+    }
+    state.portrait.species = D.resolveSpeciesPortraitFile(newSpecies);
 
     let statLineApplied = false;
     if (applyDefaults) {
@@ -2263,11 +2318,504 @@
     reader.readAsDataURL(file);
   }
 
+  // --- Offscreen 512x512 Portrait Compositor & Whiteboard PNG Export ---
+
+  function getSafeCharFileStem() {
+    const rawName = (state.identity.name || 'character-sheet').trim().toLowerCase();
+    return rawName.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'character-sheet';
+  }
+
+  function loadImageForCanvas(src) {
+    return new Promise(resolve => {
+      if (!src) {
+        resolve(null);
+        return;
+      }
+      const img = new Image();
+      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+        img.crossOrigin = 'anonymous';
+      }
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+  }
+
+  function drawImageContain(ctx, img, dx, dy, dw, dh) {
+    if (!img) return;
+    const srcW = img.naturalWidth || img.width;
+    const srcH = img.naturalHeight || img.height;
+    if (!srcW || !srcH) return;
+    const scale = Math.min(dw / srcW, dh / srcH);
+    const w = srcW * scale;
+    const h = srcH * scale;
+    ctx.drawImage(img, dx + (dw - w) / 2, dy + (dh - h) / 2, w, h);
+  }
+
+  function drawImageCover(ctx, img, dx, dy, dw, dh) {
+    if (!img) return;
+    const srcW = img.naturalWidth || img.width;
+    const srcH = img.naturalHeight || img.height;
+    if (!srcW || !srcH) return;
+    const scale = Math.max(dw / srcW, dh / srcH);
+    const sw = dw / scale;
+    const sh = dh / scale;
+    const sx = (srcW - sw) / 2;
+    const sy = (srcH - sh) / 2;
+    ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+  }
+
+  async function flattenPortraitCanvas(options) {
+    const opts = options || {};
+    const size = 512;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+
+    if (opts.fillColor) {
+      ctx.fillStyle = opts.fillColor;
+      ctx.fillRect(0, 0, size, size);
+    }
+
+    if (state.identity.portraitBase64) {
+      const customImg = await loadImageForCanvas(state.identity.portraitBase64);
+      if (customImg) drawImageCover(ctx, customImg, 0, 0, size, size);
+      return canvas;
+    }
+
+    const speciesFile = (state.portrait && state.portrait.species) || '';
+    const hairFile = (state.portrait && state.portrait.hair) || '';
+    const speciesSrc = speciesFile ? `${D.PORTRAIT_ASSETS.speciesBasePath}${speciesFile}` : '';
+    const hairSrc = hairFile ? `${D.PORTRAIT_ASSETS.hairBasePath}${hairFile}` : '';
+
+    // Bottom-to-top composite order: 1. Species base, 2. Hair overlay
+    const [speciesImg, hairImg] = await Promise.all([
+      loadImageForCanvas(speciesSrc),
+      loadImageForCanvas(hairSrc)
+    ]);
+
+    if (speciesImg) drawImageContain(ctx, speciesImg, 0, 0, size, size);
+    if (hairImg) drawImageContain(ctx, hairImg, 0, 0, size, size);
+    return canvas;
+  }
+
+  function downloadCanvasPNG(canvas, filename) {
+    try {
+      const dataUrl = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      return true;
+    } catch (err) {
+      console.error('PNG export failed:', err);
+      showToast('PNG export requires http/https (e.g. GitHub Pages) to flatten local images.');
+      return false;
+    }
+  }
+
+  function drawWrappedLines(ctx, text, x, y, maxW, lineH, maxLines) {
+    const paragraphs = String(text || '').split('\n');
+    let curY = y;
+    let drawn = 0;
+    for (let p = 0; p < paragraphs.length; p++) {
+      const words = paragraphs[p].trim().split(/\s+/).filter(Boolean);
+      if (words.length === 0) continue;
+      let line = words[0];
+      for (let i = 1; i < words.length; i++) {
+        const test = `${line} ${words[i]}`;
+        if (ctx.measureText(test).width > maxW) {
+          ctx.fillText(line, x, curY);
+          curY += lineH;
+          drawn++;
+          if (drawn >= maxLines) return curY;
+          line = words[i];
+        } else {
+          line = test;
+        }
+      }
+      ctx.fillText(line, x, curY);
+      curY += lineH;
+      drawn++;
+      if (drawn >= maxLines) return curY;
+    }
+    return curY;
+  }
+
+  async function exportPortraitOnlyPNG() {
+    D.recomputeDerived(state);
+    const portraitCanvas = await flattenPortraitCanvas({ fillColor: null });
+    const stem = getSafeCharFileStem();
+    if (downloadCanvasPNG(portraitCanvas, `${stem}-portrait.png`)) {
+      showToast(`Exported ${stem}-portrait.png (512×512)`);
+    }
+  }
+
+  async function exportWhiteboardPNG() {
+    D.recomputeDerived(state);
+
+    // Step 1: Flatten active Species + Hair layers onto an offscreen 512x512 canvas
+    const portraitCanvas = await flattenPortraitCanvas({ fillColor: '#fbf8f1' });
+
+    // Step 2: Compose the crisp 2024 Whiteboard Character Sheet PNG and stamp the 512x512 portrait
+    const W = 1200;
+    const H = 1550;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    const PAPER = '#fbf8f1';
+    const BAND = '#f1eadb';
+    const INK = '#1f1f1f';
+    const MUTED = '#585147';
+    const RULE = '#bdb4a4';
+    const SERIF = 'Georgia, "Times New Roman", serif';
+    const SANS = '"Segoe UI", Arial, sans-serif';
+
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = INK;
+    ctx.fillStyle = INK;
+
+    const drawBox = (x, y, w, h, title) => {
+      ctx.fillStyle = PAPER;
+      ctx.fillRect(x, y, w, h);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = INK;
+      ctx.strokeRect(x, y, w, h);
+      if (title) {
+        ctx.fillStyle = BAND;
+        ctx.fillRect(x + 1, y + 1, w - 2, 28);
+        ctx.beginPath();
+        ctx.moveTo(x, y + 29);
+        ctx.lineTo(x + w, y + 29);
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = INK;
+        ctx.font = `bold 13px ${SERIF}`;
+        ctx.fillText(title.toUpperCase(), x + 10, y + 19);
+      }
+    };
+
+    const pad = 28;
+    // Header Banner
+    drawBox(pad, pad, W - pad * 2, 108, '');
+    ctx.fillStyle = INK;
+    ctx.font = `bold 32px ${SERIF}`;
+    ctx.fillText((state.identity.name || 'Unnamed Character').trim(), pad + 18, pad + 48);
+    ctx.fillStyle = MUTED;
+    ctx.font = `600 12px ${SANS}`;
+    ctx.fillText('CHARACTER NAME', pad + 18, pad + 68);
+
+    const metaItems = [
+      ['CLASS', state.identity.class || '—'],
+      ['SUBCLASS', state.identity.subclass || '—'],
+      ['LEVEL', String(state.identity.level || 1)],
+      ['SPECIES', state.identity.species || '—'],
+      ['BACKGROUND', state.identity.background || '—'],
+      ['ALIGNMENT', state.identity.alignment || '—']
+    ];
+    metaItems.forEach(([lbl, val], idx) => {
+      const col = idx % 3;
+      const row = Math.floor(idx / 3);
+      const mx = pad + 420 + col * 240;
+      const my = pad + 32 + row * 46;
+      ctx.fillStyle = INK;
+      ctx.font = `bold 16px ${SANS}`;
+      ctx.fillText(String(val).slice(0, 24), mx, my);
+      ctx.fillStyle = MUTED;
+      ctx.font = `600 11px ${SANS}`;
+      ctx.fillText(lbl, mx, my + 16);
+    });
+
+    const bodyY = pad + 122;
+    const bodyH = H - bodyY - 40;
+    const col1X = pad;
+    const col1W = 340;
+    const col2X = col1X + col1W + 14;
+    const col2W = 430;
+    const col3X = col2X + col2W + 14;
+    const col3W = W - pad - col3X;
+
+    // --- LEFT COLUMN: PB, PASSIVE, ABILITIES, SAVES, SKILLS ---
+    const pb = state.combat.proficiencyBonus;
+    const passivePerc = 10 + D.calcSkillTotal(state, 'perception');
+    drawBox(col1X, bodyY, 165, 50, '');
+    ctx.fillStyle = INK;
+    ctx.font = `bold 22px ${SERIF}`;
+    ctx.fillText(D.formatMod(pb), col1X + 12, bodyY + 33);
+    ctx.font = `bold 11px ${SANS}`;
+    ctx.fillStyle = MUTED;
+    ctx.fillText('PROF. BONUS', col1X + 58, bodyY + 29);
+
+    drawBox(col1X + 175, bodyY, 165, 50, '');
+    ctx.fillStyle = INK;
+    ctx.font = `bold 22px ${SERIF}`;
+    ctx.fillText(String(passivePerc), col1X + 187, bodyY + 33);
+    ctx.font = `bold 11px ${SANS}`;
+    ctx.fillStyle = MUTED;
+    ctx.fillText('PASSIVE PERC.', col1X + 228, bodyY + 29);
+
+    // Ability Scores (2x3)
+    const abilY = bodyY + 62;
+    const abilH = 290;
+    drawBox(col1X, abilY, col1W, abilH, 'Ability Scores');
+    D.ABILITIES.forEach((a, idx) => {
+      const c = idx % 2;
+      const r = Math.floor(idx / 2);
+      const ax = col1X + 12 + c * 162;
+      const ay = abilY + 40 + r * 80;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.25;
+      ctx.strokeRect(ax, ay, 152, 72);
+      ctx.fillStyle = MUTED;
+      ctx.font = `bold 12px ${SERIF}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(a.abbr, ax + 76, ay + 16);
+      ctx.fillStyle = INK;
+      ctx.font = `bold 26px ${SERIF}`;
+      ctx.fillText(D.formatMod(D.calcModifier(state.abilities[a.key])), ax + 76, ay + 45);
+      ctx.font = `bold 13px ${SANS}`;
+      ctx.fillText(String(state.abilities[a.key]), ax + 76, ay + 64);
+      ctx.textAlign = 'left';
+    });
+
+    // Saving Throws
+    const savesY = abilY + abilH + 12;
+    const savesH = 128;
+    drawBox(col1X, savesY, col1W, savesH, 'Saving Throws');
+    D.ABILITIES.forEach((a, idx) => {
+      const c = idx % 2;
+      const r = Math.floor(idx / 2);
+      const sx = col1X + 14 + c * 164;
+      const sy = savesY + 50 + r * 28;
+      const prof = !!state.proficiencies.savingThrows[a.key];
+      ctx.beginPath();
+      ctx.arc(sx + 6, sy - 4, 5.5, 0, Math.PI * 2);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+      if (prof) {
+        ctx.fillStyle = INK;
+        ctx.fill();
+      }
+      ctx.fillStyle = INK;
+      ctx.font = `bold 14px ${SANS}`;
+      ctx.fillText(D.formatMod(D.calcSaveTotal(state, a.key)), sx + 20, sy);
+      ctx.font = `14px ${SANS}`;
+      ctx.fillText(a.abbr, sx + 56, sy);
+    });
+
+    // Skills (All 18)
+    const skillsY = savesY + savesH + 12;
+    const skillsH = bodyY + bodyH - skillsY;
+    drawBox(col1X, skillsY, col1W, skillsH, 'Skills');
+    const skillStep = Math.floor((skillsH - 42) / D.SKILLS.length);
+    D.SKILLS.forEach((s, idx) => {
+      const sy = skillsY + 48 + idx * skillStep;
+      const st = state.proficiencies.skills[s.key] || 'none';
+      ctx.beginPath();
+      ctx.arc(col1X + 18, sy - 4, 5, 0, Math.PI * 2);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+      if (st === 'proficient') {
+        ctx.fillStyle = INK;
+        ctx.fill();
+      } else if (st === 'expertise') {
+        ctx.beginPath();
+        ctx.arc(col1X + 18, sy - 4, 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = INK;
+        ctx.fill();
+      }
+      ctx.fillStyle = INK;
+      ctx.font = `bold 13px ${SANS}`;
+      ctx.fillText(D.formatMod(D.calcSkillTotal(state, s.key)), col1X + 32, sy);
+      ctx.font = `13px ${SANS}`;
+      ctx.fillText(s.label, col1X + 66, sy);
+      ctx.fillStyle = MUTED;
+      ctx.font = `11px ${SANS}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(s.ability.toUpperCase(), col1X + col1W - 12, sy);
+      ctx.textAlign = 'left';
+    });
+
+    // --- CENTER COLUMN: VITALS, HP, WEAPONS & MASTERY, SPELLS, TRAINING ---
+    const acInfo = D.calcACDetails(state);
+    const vitals = [
+      ['ARMOR CLASS', String(acInfo.ac)],
+      ['INITIATIVE', D.formatMod(state.combat.initiative)],
+      ['SPEED', `${state.combat.speed ?? 30} ft`],
+      ['HIT DICE', state.combat.hitDice || '1d8']
+    ];
+    const vW = (col2W - 18) / 4;
+    vitals.forEach(([lbl, val], i) => {
+      const vx = col2X + i * (vW + 6);
+      drawBox(vx, bodyY, vW, 86, '');
+      ctx.textAlign = 'center';
+      ctx.fillStyle = MUTED;
+      ctx.font = `bold 10px ${SERIF}`;
+      ctx.fillText(lbl, vx + vW / 2, bodyY + 20);
+      ctx.fillStyle = INK;
+      ctx.font = `bold 24px ${SERIF}`;
+      ctx.fillText(val, vx + vW / 2, bodyY + 58);
+      ctx.textAlign = 'left';
+    });
+
+    // HP Box
+    const hpY = bodyY + 98;
+    drawBox(col2X, hpY, col2W, 92, 'Hit Points');
+    const hpCells = [
+      ['CURRENT HP', String(state.combat.hp.current ?? 0)],
+      ['MAX HP', String(state.combat.hp.max ?? 0)],
+      ['TEMP HP', String(state.combat.hp.temp ?? 0)]
+    ];
+    hpCells.forEach(([lbl, val], i) => {
+      const hx = col2X + i * (col2W / 3);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = INK;
+      ctx.font = `bold 24px ${SERIF}`;
+      ctx.fillText(val, hx + col2W / 6, hpY + 62);
+      ctx.fillStyle = MUTED;
+      ctx.font = `bold 10px ${SANS}`;
+      ctx.fillText(lbl, hx + col2W / 6, hpY + 80);
+      ctx.textAlign = 'left';
+    });
+
+    // Weapons & Weapon Mastery
+    const atkY = hpY + 104;
+    const atkH = 330;
+    drawBox(col2X, atkY, col2W, atkH, 'Weapons & Weapon Mastery');
+    ctx.fillStyle = MUTED;
+    ctx.font = `bold 11px ${SANS}`;
+    ctx.fillText('NAME', col2X + 10, atkY + 46);
+    ctx.fillText('ATK', col2X + 175, atkY + 46);
+    ctx.fillText('DAMAGE', col2X + 225, atkY + 46);
+    ctx.fillText('MASTERY', col2X + 345, atkY + 46);
+    ctx.strokeStyle = RULE;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(col2X + 8, atkY + 52);
+    ctx.lineTo(col2X + col2W - 8, atkY + 52);
+    ctx.stroke();
+
+    (state.attacks || []).slice(0, 10).forEach((atk, i) => {
+      const ry = atkY + 74 + i * 26;
+      ctx.fillStyle = INK;
+      ctx.font = `bold 13px ${SANS}`;
+      ctx.fillText(String(atk.name || '—').slice(0, 22), col2X + 10, ry);
+      ctx.fillText(D.calcAttackHitBonus(state, atk), col2X + 175, ry);
+      ctx.font = `12px ${SANS}`;
+      const dmgDisp = D.calcAttackDamageDisplay ? D.calcAttackDamageDisplay(state, atk) : `${atk.damage || ''} ${atk.damageType || ''}`.trim();
+      ctx.fillText(String(dmgDisp || '—').slice(0, 17), col2X + 225, ry);
+      ctx.fillText(String(atk.mastery || '—').slice(0, 10), col2X + 345, ry);
+    });
+
+    // Spellcasting Summary
+    const spY = atkY + atkH + 12;
+    const spH = 260;
+    drawBox(col2X, spY, col2W, spH, 'Spellcasting & Prepared Spells');
+    const spAbil = (state.spells.spellcastingAbility || '').toUpperCase() || '—';
+    const spDC = state.spells.saveDC != null ? String(state.spells.saveDC) : '—';
+    const spAtk = state.spells.attackBonus != null ? D.formatMod(state.spells.attackBonus) : '—';
+    ctx.fillStyle = INK;
+    ctx.font = `bold 13px ${SANS}`;
+    ctx.fillText(`Ability: ${spAbil}   |   Save DC: ${spDC}   |   Spell Atk: ${spAtk}`, col2X + 12, spY + 48);
+
+    const slotParts = [];
+    for (let l = 1; l <= 9; l++) {
+      const sl = state.spells.slots[String(l)];
+      if (sl && sl.max > 0) slotParts.push(`L${l}: ${sl.max - (sl.used || 0)}/${sl.max}`);
+    }
+    ctx.fillStyle = MUTED;
+    ctx.font = `12px ${SANS}`;
+    ctx.fillText(slotParts.length ? `Slots: ${slotParts.join(' · ')}` : 'Slots: None', col2X + 12, spY + 68);
+
+    const spellLines = (state.spells.list || []).filter(s => s.name).slice(0, 8)
+      .map(s => `${s.prepared ? '●' : '○'} [${s.level === 0 ? 'C' : 'L' + s.level}] ${s.name}`);
+    ctx.fillStyle = INK;
+    ctx.font = `13px ${SANS}`;
+    spellLines.forEach((line, i) => {
+      ctx.fillText(line.slice(0, 52), col2X + 12, spY + 94 + i * 20);
+    });
+
+    // Equipment Training & Coins
+    const trY = spY + spH + 12;
+    const trH = bodyY + bodyH - trY;
+    drawBox(col2X, trY, col2W, trH, 'Training, Languages & Coins');
+    const c = state.inventory.coins || {};
+    ctx.fillStyle = INK;
+    ctx.font = `bold 13px ${SANS}`;
+    ctx.fillText(`CP: ${c.cp || 0}   SP: ${c.sp || 0}   EP: ${c.ep || 0}   GP: ${c.gp || 0}   PP: ${c.pp || 0}`, col2X + 12, trY + 50);
+    ctx.font = `12.5px ${SANS}`;
+    const trainingText = [
+      `Armor: ${state.proficiencies.armor || 'None'}`,
+      `Weapons: ${state.proficiencies.weapons || 'Simple'}`,
+      `Tools: ${state.proficiencies.tools || '—'}`,
+      `Languages: ${state.proficiencies.languages || 'Common'}`
+    ].join('\n');
+    drawWrappedLines(ctx, trainingText, col2X + 12, trY + 76, col2W - 24, 19, 8);
+
+    // --- RIGHT COLUMN: PORTRAIT FRAME (STAMPED FROM 512x512 CANVAS) + FEATURES ---
+    const portH = 384;
+    drawBox(col3X, bodyY, col3W, portH, '');
+    // Inner hairline frame
+    ctx.strokeStyle = '#d4cbb9';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(col3X + 8, bodyY + 8, col3W - 16, portH - 42);
+    // Stamp the offscreen 512x512 flattened Species + Hair portrait canvas into the frame!
+    const innerX = col3X + 10;
+    const innerY = bodyY + 10;
+    const innerW = col3W - 20;
+    const innerH = portH - 46;
+    drawImageContain(ctx, portraitCanvas, innerX, innerY, innerW, innerH);
+    // Portrait footer bar
+    ctx.fillStyle = BAND;
+    ctx.fillRect(col3X + 1, bodyY + portH - 29, col3W - 2, 28);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(col3X, bodyY + portH - 29);
+    ctx.lineTo(col3X + col3W, bodyY + portH - 29);
+    ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.font = `bold 12px ${SERIF}`;
+    ctx.fillText('PORTRAIT', col3X + 12, bodyY + portH - 11);
+
+    // Features, Traits & Origin Feats
+    const featY = bodyY + portH + 12;
+    const featH = bodyY + bodyH - featY;
+    drawBox(col3X, featY, col3W, featH, 'Features, Traits & Origin Feats');
+    const combinedFeats = [
+      state.features.classFeatures ? `[Class Features]\n${state.features.classFeatures}` : '',
+      state.features.speciesTraits ? `[Species Traits]\n${state.features.speciesTraits}` : '',
+      state.features.originFeats ? `[Origin Feats]\n${state.features.originFeats}` : '',
+      state.features.generalFeats ? `[General Feats]\n${state.features.generalFeats}` : ''
+    ].filter(Boolean).join('\n\n');
+    ctx.fillStyle = INK;
+    ctx.font = `12px ${SANS}`;
+    drawWrappedLines(ctx, combinedFeats, col3X + 12, featY + 48, col3W - 24, 17, Math.floor((featH - 60) / 17));
+
+    // Footer
+    ctx.fillStyle = MUTED;
+    ctx.font = `600 11px ${SANS}`;
+    ctx.fillText('D&D 5.5e (2024 Ruleset) — Whiteboard Character Sheet Export', pad, H - 14);
+
+    const stem = getSafeCharFileStem();
+    if (downloadCanvasPNG(canvas, `${stem}-whiteboard.png`)) {
+      showToast(`Exported ${stem}-whiteboard.png`);
+    }
+  }
+
   // --- JSON Export / Import ---
 
   function exportJSON() {
     D.recomputeDerived(state);
-    // Produce clean JSON with exact top-level fields
+    // Produce clean JSON with exact top-level fields + portrait layer filenames
     const exportObj = {
       meta: state.meta,
       identity: state.identity,
@@ -2277,12 +2825,15 @@
       attacks: state.attacks,
       features: state.features,
       spells: state.spells,
-      inventory: state.inventory
+      inventory: state.inventory,
+      portrait: {
+        species: (state.portrait && state.portrait.species) || '',
+        hair: (state.portrait && state.portrait.hair) || ''
+      }
     };
     const jsonStr = JSON.stringify(exportObj, null, 2);
     const blob = new Blob([jsonStr], { type: 'application/json' });
-    const rawName = (state.identity.name || 'character-sheet').trim().toLowerCase();
-    const safeName = rawName.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'character-sheet';
+    const safeName = getSafeCharFileStem();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -2424,6 +2975,13 @@
             state.identity.subclass = '';
           }
         }
+        // If user types a custom Species inline, sync matching paper-doll Species base layer
+        if (path === 'identity.species') {
+          if (!state.portrait || typeof state.portrait !== 'object') {
+            state.portrait = { species: '', hair: '' };
+          }
+          state.portrait.species = D.resolveSpeciesPortraitFile(val);
+        }
         persistState();
         syncBoundInputs(target);
         updateDerivedUI();
@@ -2543,6 +3101,17 @@
         }
         persistState();
         syncBoundInputs(target);
+        updateDerivedUI();
+        return;
+      }
+
+      // Portrait Hair layer dropdown (Desktop & Mobile)
+      if (target.hasAttribute('data-portrait-hair')) {
+        if (!state.portrait || typeof state.portrait !== 'object') {
+          state.portrait = { species: D.resolveSpeciesPortraitFile(state.identity.species), hair: '' };
+        }
+        state.portrait.hair = target.value || '';
+        persistState();
         updateDerivedUI();
         return;
       }
@@ -3010,6 +3579,16 @@
         return;
       }
 
+      // Portrait / Whiteboard PNG Exports
+      if (target.closest('[data-action="export-portrait-png"]')) {
+        exportPortraitOnlyPNG();
+        return;
+      }
+      if (target.closest('[data-action="export-png"]')) {
+        exportWhiteboardPNG();
+        return;
+      }
+
       // Mobile Tab Bar
       const mTab = target.closest('[data-mobile-tab]');
       if (mTab) {
@@ -3452,6 +4031,8 @@
     document.getElementById('btn-load-json').addEventListener('click', () => {
       document.getElementById('json-file-input').click();
     });
+    const exportPngBtn = document.getElementById('btn-export-png');
+    if (exportPngBtn) exportPngBtn.addEventListener('click', exportWhiteboardPNG);
     document.getElementById('btn-print').addEventListener('click', () => {
       closeDrawer();
       window.print();
