@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <title>D&amp;D 2024 Character Sheet &amp; Builder</title>
-  <link rel="stylesheet" href="styles.css?v=20270101-2">
+  <link rel="stylesheet" href="styles.css?v=20270102-1">
 </head>
 <body>
   <!-- Hidden File Inputs -->
@@ -330,12 +330,15 @@
 
         <!-- RIGHT COLUMN: BLANK PORTRAIT BOX + FEATURES, TRAITS & ORIGIN FEATS -->
         <div class="p1-col-right">
-          <!-- Two-Layer Paper-Doll Portrait Box (Blank When No Layers/Upload Selected) -->
+          <!-- Five-Layer Paper-Doll Portrait Box (Blank When No Layers/Upload Selected) -->
           <div class="portrait-block">
             <div class="portrait-frame rule-box" aria-label="Character Portrait">
               <div class="portrait-canvas" id="p1-portrait-canvas">
                 <img id="p1-portrait-species" class="portrait-layer portrait-layer-species" alt="" hidden onerror="this.hidden=true">
+                <img id="p1-portrait-armor" class="portrait-layer portrait-layer-armor" alt="" hidden onerror="this.hidden=true">
+                <img id="p1-portrait-facialHair" class="portrait-layer portrait-layer-facial" alt="" hidden onerror="this.hidden=true">
                 <img id="p1-portrait-hair" class="portrait-layer portrait-layer-hair" alt="" hidden onerror="this.hidden=true">
+                <img id="p1-portrait-headgear" class="portrait-layer portrait-layer-headgear" alt="" hidden onerror="this.hidden=true">
                 <img id="p1-portrait-img" class="portrait-img" alt="Character Portrait" hidden onerror="this.hidden=true">
               </div>
               <div class="portrait-footer">
@@ -349,10 +352,24 @@
             <details class="portrait-customize rule-box no-print" id="p1-portrait-customize">
               <summary class="portrait-customize-summary">Customize Portrait</summary>
               <div class="portrait-customize-body">
-                <label class="portrait-cust-row">
-                  <span>Hair</span>
-                  <select id="p1-hair-select" class="portrait-cust-select" data-portrait-hair aria-label="Portrait Hair Style"></select>
-                </label>
+                <div class="portrait-cust-grid">
+                  <label class="portrait-cust-field">
+                    <span>Armor</span>
+                    <select id="p1-armor-portrait-select" class="portrait-cust-select" data-portrait-layer="armor" aria-label="Portrait Armor"></select>
+                  </label>
+                  <label class="portrait-cust-field">
+                    <span>Hair</span>
+                    <select id="p1-hair-select" class="portrait-cust-select" data-portrait-layer="hair" aria-label="Portrait Hair Style"></select>
+                  </label>
+                  <label class="portrait-cust-field">
+                    <span>Facial Hair</span>
+                    <select id="p1-facial-select" class="portrait-cust-select" data-portrait-layer="facialHair" aria-label="Portrait Facial Hair"></select>
+                  </label>
+                  <label class="portrait-cust-field">
+                    <span>Headgear</span>
+                    <select id="p1-headgear-select" class="portrait-cust-select" data-portrait-layer="headgear" aria-label="Portrait Headgear"></select>
+                  </label>
+                </div>
                 <div class="portrait-cust-actions">
                   <span class="portrait-cust-hint" data-calc="portraitLayerHint">Species: None</span>
                   <button type="button" class="portrait-btn" data-action="export-portrait-png" title="Download flattened 512x512 Portrait PNG">512px PNG</button>
@@ -872,7 +889,10 @@
         <div class="portrait-frame m-portrait-frame">
           <div class="portrait-canvas" id="m-portrait-canvas">
             <img id="m-portrait-species" class="portrait-layer portrait-layer-species" alt="" hidden onerror="this.hidden=true">
+            <img id="m-portrait-armor" class="portrait-layer portrait-layer-armor" alt="" hidden onerror="this.hidden=true">
+            <img id="m-portrait-facialHair" class="portrait-layer portrait-layer-facial" alt="" hidden onerror="this.hidden=true">
             <img id="m-portrait-hair" class="portrait-layer portrait-layer-hair" alt="" hidden onerror="this.hidden=true">
+            <img id="m-portrait-headgear" class="portrait-layer portrait-layer-headgear" alt="" hidden onerror="this.hidden=true">
             <img id="m-portrait-img" class="portrait-img" alt="Character Portrait" hidden onerror="this.hidden=true">
           </div>
           <div class="portrait-footer">
@@ -886,10 +906,24 @@
         <details class="portrait-customize m-portrait-customize" id="m-portrait-customize">
           <summary class="portrait-customize-summary">Customize Portrait</summary>
           <div class="portrait-customize-body">
-            <label class="portrait-cust-row">
-              <span>Hair</span>
-              <select id="m-hair-select" class="portrait-cust-select" data-portrait-hair aria-label="Portrait Hair Style"></select>
-            </label>
+            <div class="portrait-cust-grid">
+              <label class="portrait-cust-field">
+                <span>Armor</span>
+                <select id="m-armor-portrait-select" class="portrait-cust-select" data-portrait-layer="armor" aria-label="Portrait Armor"></select>
+              </label>
+              <label class="portrait-cust-field">
+                <span>Hair</span>
+                <select id="m-hair-select" class="portrait-cust-select" data-portrait-layer="hair" aria-label="Portrait Hair Style"></select>
+              </label>
+              <label class="portrait-cust-field">
+                <span>Facial Hair</span>
+                <select id="m-facial-select" class="portrait-cust-select" data-portrait-layer="facialHair" aria-label="Portrait Facial Hair"></select>
+              </label>
+              <label class="portrait-cust-field">
+                <span>Headgear</span>
+                <select id="m-headgear-select" class="portrait-cust-select" data-portrait-layer="headgear" aria-label="Portrait Headgear"></select>
+              </label>
+            </div>
             <div class="portrait-cust-actions">
               <span class="portrait-cust-hint" data-calc="portraitLayerHint">Species: None</span>
               <button type="button" class="portrait-btn" data-action="export-portrait-png">512px PNG</button>
@@ -1388,8 +1422,8 @@
   <!-- TOAST NOTIFICATION (Hidden on Print) -->
   <div id="toast" class="toast no-print" role="status" aria-live="polite" hidden></div>
 
-  <script src="data.js?v=20270101-2"></script>
-  <script src="spells_db.js?v=20270101-2"></script>
-  <script src="app.js?v=20270101-2"></script>
+  <script src="data.js?v=20270102-1"></script>
+  <script src="spells_db.js?v=20270102-1"></script>
+  <script src="app.js?v=20270102-1"></script>
 </body>
 </html>

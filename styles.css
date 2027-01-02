@@ -1282,10 +1282,10 @@ option.armor-opt-unprof {
   inset: 4px;
   border: 0.75px solid var(--ink-hairline);
   pointer-events: none;
-  z-index: 4;
+  z-index: 7;
 }
 
-/* Two-Layer Paper-Doll Stack (Species base + Hair overlay) */
+/* Five-Layer Paper-Doll Stack (Species -> Armor -> Facial Hair -> Hair -> Headgear) */
 .portrait-layer {
   position: absolute;
   inset: 0;
@@ -1297,13 +1297,11 @@ option.armor-opt-unprof {
   mix-blend-mode: multiply;
 }
 
-.portrait-layer-species {
-  z-index: 1;
-}
-
-.portrait-layer-hair {
-  z-index: 2;
-}
+.portrait-layer-species { z-index: 1; }
+.portrait-layer-armor { z-index: 2; }
+.portrait-layer-facial { z-index: 3; }
+.portrait-layer-hair { z-index: 4; }
+.portrait-layer-headgear { z-index: 5; }
 
 .portrait-layer[hidden] {
   display: none;
@@ -1316,7 +1314,7 @@ option.armor-opt-unprof {
   height: 100%;
   object-fit: cover;
   display: block;
-  z-index: 3;
+  z-index: 6;
 }
 
 .portrait-img[hidden] {
@@ -1359,24 +1357,30 @@ option.armor-opt-unprof {
   gap: 4px;
 }
 
-.portrait-cust-row {
+.portrait-cust-grid {
   display: grid;
-  grid-template-columns: 34px 1fr;
-  align-items: center;
-  gap: 6px;
-  font-size: 8.5px;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 5px;
+}
+
+.portrait-cust-field {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 7.5px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--ink-muted);
+  min-width: 0;
 }
 
 .portrait-cust-select {
   width: 100%;
   border: 1px solid var(--ink-rule);
   background: #fffdf8;
-  font-size: 10px;
-  padding: 2px 4px;
+  font-size: 9.5px;
+  padding: 1.5px 3px;
   color: var(--ink);
 }
 
@@ -3466,9 +3470,13 @@ option.armor-opt-unprof {
     gap: 8px;
   }
 
-  .m-portrait-customize .portrait-cust-row {
-    grid-template-columns: 44px 1fr;
-    font-size: 11px;
+  .m-portrait-customize .portrait-cust-grid {
+    gap: 8px;
+  }
+
+  .m-portrait-customize .portrait-cust-field {
+    font-size: 10px;
+    gap: 3px;
   }
 
   .m-portrait-customize .portrait-cust-select {

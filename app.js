@@ -512,32 +512,55 @@
     }
   }
 
-  const PORTRAIT_ASSET_VER = '2';
+  const PORTRAIT_ASSET_VER = '3';
+  const PORTRAIT_LAYER_ORDER = [
+    { key: 'species', baseProp: 'speciesBasePath' },
+    { key: 'armor', baseProp: 'armorBasePath' },
+    { key: 'facialHair', baseProp: 'facialHairBasePath' },
+    { key: 'hair', baseProp: 'hairBasePath' },
+    { key: 'headgear', baseProp: 'headgearBasePath' }
+  ];
+
+  function ensurePortraitState() {
+    if (!state.portrait || typeof state.portrait !== 'object') {
+      state.portrait = {
+        species: D.resolveSpeciesPortraitFile(state.identity.species),
+        armor: D.resolveArmorPortraitFile(state.combat.equippedArmor, state.combat.shieldEquipped),
+        facialHair: '',
+        hair: '',
+        headgear: ''
+      };
+    } else {
+      if (typeof state.portrait.species !== 'string') state.portrait.species = D.resolveSpeciesPortraitFile(state.identity.species);
+      if (typeof state.portrait.armor !== 'string') state.portrait.armor = '';
+      if (typeof state.portrait.facialHair !== 'string') state.portrait.facialHair = '';
+      if (typeof state.portrait.hair !== 'string') state.portrait.hair = '';
+      if (typeof state.portrait.headgear !== 'string') state.portrait.headgear = '';
+    }
+    return state.portrait;
+  }
 
   function buildPortraitAssetUrl(basePath, filename) {
     return filename ? `${basePath}${filename}?v=${PORTRAIT_ASSET_VER}` : '';
   }
 
   function updateMediaDisplays() {
-    if (!state.portrait || typeof state.portrait !== 'object') {
-      state.portrait = { species: D.resolveSpeciesPortraitFile(state.identity.species), hair: '' };
-    }
-
+    const pState = ensurePortraitState();
     const portraitSrc = state.identity.portraitBase64 || '';
-    const speciesFile = state.portrait.species || '';
-    const hairFile = state.portrait.hair || '';
-    const speciesSrc = !portraitSrc ? buildPortraitAssetUrl(D.PORTRAIT_ASSETS.speciesBasePath, speciesFile) : '';
-    const hairSrc = !portraitSrc ? buildPortraitAssetUrl(D.PORTRAIT_ASSETS.hairBasePath, hairFile) : '';
 
-    // Two-layer paper-doll stack (bottom: Species, top: Hair)
-    setPortraitLayerImg(document.getElementById('p1-portrait-species'), speciesSrc);
-    setPortraitLayerImg(document.getElementById('p1-portrait-hair'), hairSrc);
-    setPortraitLayerImg(document.getElementById('m-portrait-species'), speciesSrc);
-    setPortraitLayerImg(document.getElementById('m-portrait-hair'), hairSrc);
+    // Five-layer paper-doll stack (bottom -> top: Species, Armor, Facial Hair, Hair, Headgear)
+    PORTRAIT_LAYER_ORDER.forEach(layer => {
+      const file = pState[layer.key] || '';
+      const url = !portraitSrc ? buildPortraitAssetUrl(D.PORTRAIT_ASSETS[layer.baseProp], file) : '';
+      setPortraitLayerImg(document.getElementById(`p1-portrait-${layer.key}`), url);
+      setPortraitLayerImg(document.getElementById(`m-portrait-${layer.key}`), url);
+    });
 
-    // Sync Hair dropdowns across Desktop & Mobile
-    document.querySelectorAll('[data-portrait-hair]').forEach(sel => {
-      if (sel.value !== hairFile) sel.value = hairFile;
+    // Sync Customize Portrait dropdowns across Desktop & Mobile
+    document.querySelectorAll('[data-portrait-layer]').forEach(sel => {
+      const key = sel.getAttribute('data-portrait-layer');
+      const val = pState[key] || '';
+      if (sel.value !== val) sel.value = val;
     });
 
     // Optional uploaded custom portrait image
@@ -1089,12 +1112,19 @@
     lastArmorSelectSig = '';
     renderArmorDropdowns();
 
-    // Portrait Hair Dropdowns (Desktop Page 1 & Mobile Gear/Bio) — wired to exact PNG filenames
-    const hairOpts = D.PORTRAIT_ASSETS.hairFiles.map(h =>
-      `<option value="${escapeAttr(h.file)}">${escapeAttr(h.label)}</option>`
-    ).join('');
-    document.querySelectorAll('[data-portrait-hair]').forEach(sel => {
-      sel.innerHTML = hairOpts;
+    // Portrait Layer Dropdowns (Desktop Page 1 & Mobile Gear/Bio) — wired to exact PNG filenames
+    const layerCatalogs = {
+      armor: D.PORTRAIT_ASSETS.armorFiles,
+      facialHair: D.PORTRAIT_ASSETS.facialHairFiles,
+      hair: D.PORTRAIT_ASSETS.hairFiles,
+      headgear: D.PORTRAIT_ASSETS.headgearFiles
+    };
+    document.querySelectorAll('[data-portrait-layer]').forEach(sel => {
+      const key = sel.getAttribute('data-portrait-layer');
+      const list = layerCatalogs[key] || [];
+      sel.innerHTML = list.map(item =>
+        `<option value="${escapeAttr(item.file)}">${escapeAttr(item.label)}</option>`
+      ).join('');
     });
 
     // Inline Datalists for Desktop free-entry inputs
@@ -1532,10 +1562,7 @@
     const newSpDef = D.SPECIES[newSpecies];
 
     state.identity.species = newSpecies;
-    if (!state.portrait || typeof state.portrait !== 'object') {
-      state.portrait = { species: '', hair: '' };
-    }
-    state.portrait.species = D.resolveSpeciesPortraitFile(newSpecies);
+    ensurePortraitState().species = D.resolveSpeciesPortraitFile(newSpecies);
 
     let statLineApplied = false;
     if (applyDefaults) {
@@ -2390,19 +2417,19 @@
       return canvas;
     }
 
-    const speciesFile = (state.portrait && state.portrait.species) || '';
-    const hairFile = (state.portrait && state.portrait.hair) || '';
-    const speciesSrc = buildPortraitAssetUrl(D.PORTRAIT_ASSETS.speciesBasePath, speciesFile);
-    const hairSrc = buildPortraitAssetUrl(D.PORTRAIT_ASSETS.hairBasePath, hairFile);
+    const pState = ensurePortraitState();
+    // Bottom-to-top composite order: 1. Species, 2. Armor, 3. Facial Hair, 4. Hair, 5. Headgear
+    const layerImgs = await Promise.all(
+      PORTRAIT_LAYER_ORDER.map(layer => {
+        const file = pState[layer.key] || '';
+        const src = buildPortraitAssetUrl(D.PORTRAIT_ASSETS[layer.baseProp], file);
+        return loadImageForCanvas(src);
+      })
+    );
 
-    // Bottom-to-top composite order: 1. Species base, 2. Hair overlay
-    const [speciesImg, hairImg] = await Promise.all([
-      loadImageForCanvas(speciesSrc),
-      loadImageForCanvas(hairSrc)
-    ]);
-
-    if (speciesImg) drawImageContain(ctx, speciesImg, 0, 0, size, size);
-    if (hairImg) drawImageContain(ctx, hairImg, 0, 0, size, size);
+    layerImgs.forEach(img => {
+      if (img) drawImageContain(ctx, img, 0, 0, size, size);
+    });
     return canvas;
   }
 
@@ -2822,6 +2849,7 @@
   function exportJSON() {
     D.recomputeDerived(state);
     // Produce clean JSON with exact top-level fields + portrait layer filenames
+    const pState = ensurePortraitState();
     const exportObj = {
       meta: state.meta,
       identity: state.identity,
@@ -2833,8 +2861,11 @@
       spells: state.spells,
       inventory: state.inventory,
       portrait: {
-        species: (state.portrait && state.portrait.species) || '',
-        hair: (state.portrait && state.portrait.hair) || ''
+        species: pState.species || '',
+        armor: pState.armor || '',
+        facialHair: pState.facialHair || '',
+        hair: pState.hair || '',
+        headgear: pState.headgear || ''
       }
     };
     const jsonStr = JSON.stringify(exportObj, null, 2);
@@ -2983,10 +3014,7 @@
         }
         // If user types a custom Species inline, sync matching paper-doll Species base layer
         if (path === 'identity.species') {
-          if (!state.portrait || typeof state.portrait !== 'object') {
-            state.portrait = { species: '', hair: '' };
-          }
-          state.portrait.species = D.resolveSpeciesPortraitFile(val);
+          ensurePortraitState().species = D.resolveSpeciesPortraitFile(val);
         }
         persistState();
         syncBoundInputs(target);
@@ -3103,6 +3131,7 @@
         }
         if (path === 'combat.equippedArmor' || path === 'combat.shieldEquipped') {
           D.syncEquippedArmorToInventory(state);
+          ensurePortraitState().armor = D.resolveArmorPortraitFile(state.combat.equippedArmor, state.combat.shieldEquipped);
           renderInventory();
         }
         persistState();
@@ -3111,14 +3140,15 @@
         return;
       }
 
-      // Portrait Hair layer dropdown (Desktop & Mobile)
-      if (target.hasAttribute('data-portrait-hair')) {
-        if (!state.portrait || typeof state.portrait !== 'object') {
-          state.portrait = { species: D.resolveSpeciesPortraitFile(state.identity.species), hair: '' };
+      // Portrait Layer dropdowns (Armor, Facial Hair, Hair, Headgear — Desktop & Mobile)
+      if (target.hasAttribute('data-portrait-layer')) {
+        const key = target.getAttribute('data-portrait-layer');
+        const pState = ensurePortraitState();
+        if (Object.prototype.hasOwnProperty.call(pState, key)) {
+          pState[key] = target.value || '';
+          persistState();
+          updateDerivedUI();
         }
-        state.portrait.hair = target.value || '';
-        persistState();
-        updateDerivedUI();
         return;
       }
 

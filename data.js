@@ -2158,7 +2158,10 @@ window.DND2024 = (function () {
 
   const PORTRAIT_ASSETS = {
     speciesBasePath: 'assets/portraits/species/',
+    armorBasePath: 'assets/portraits/armor/',
+    facialHairBasePath: 'assets/portraits/facial_hair/',
     hairBasePath: 'assets/portraits/hair/',
+    headgearBasePath: 'assets/portraits/headgear/',
     speciesFiles: [
       { file: 'ink_species_dwarf.png', label: 'Dwarf', match: ['dwarf'] },
       { file: 'ink_species_elf.png', label: 'Elf', match: ['elf', 'drow'] },
@@ -2166,6 +2169,22 @@ window.DND2024 = (function () {
       { file: 'ink_species_halfling.png', label: 'Halfling', match: ['halfling'] },
       { file: 'ink_species_human.png', label: 'Human', match: ['human'] },
       { file: 'ink_species_orc.png', label: 'Orc', match: ['orc'] }
+    ],
+    armorFiles: [
+      { file: '', label: 'None' },
+      { file: 'ink_armor_no_armor.png', label: 'Tunic / Unarmored' },
+      { file: 'ink_armor_light_armor.png', label: 'Light Armor' },
+      { file: 'ink_armor_medium_armor.png', label: 'Medium Armor' },
+      { file: 'ink_armor_medium_shield.png', label: 'Medium Armor + Shield' },
+      { file: 'ink_armor_heavy_armor.png', label: 'Heavy Armor' },
+      { file: 'ink_armor_heavy_shield.png', label: 'Heavy Armor + Shield' }
+    ],
+    facialHairFiles: [
+      { file: '', label: 'None' },
+      { file: 'ink_facial_beard.png', label: 'Beard' },
+      { file: 'ink_facial_braided_beard.png', label: 'Braided Beard' },
+      { file: 'ink_facial_chin.png', label: 'Chin / Goatee' },
+      { file: 'ink_facial_moustache.png', label: 'Moustache' }
     ],
     hairFiles: [
       { file: '', label: 'None' },
@@ -2175,6 +2194,15 @@ window.DND2024 = (function () {
       { file: 'ink_hair_mohawk_spike.png', label: 'Mohawk / Spike' },
       { file: 'ink_hair_short_crop.png', label: 'Short Crop' },
       { file: 'ink_hair_topknot_bun.png', label: 'Topknot / Bun' }
+    ],
+    headgearFiles: [
+      { file: '', label: 'None' },
+      { file: 'ink_head_crown.png', label: 'Crown' },
+      { file: 'ink_head_glasses.png', label: 'Glasses' },
+      { file: 'ink_head_hat.png', label: 'Hat' },
+      { file: 'ink_head_helmet.png', label: 'Helmet' },
+      { file: 'ink_head_hooded_cowl.png', label: 'Hooded Cowl' },
+      { file: 'ink_head_horned_helmet.png', label: 'Horned Helmet' }
     ]
   };
 
@@ -2186,6 +2214,25 @@ window.DND2024 = (function () {
       if (entry.match.some(kw => clean.includes(kw))) {
         return entry.file;
       }
+    }
+    return '';
+  }
+
+  function resolveArmorPortraitFile(equippedArmor, shieldEquipped) {
+    const armorDef = getArmorDef(equippedArmor || 'none');
+    const shield = Boolean(shieldEquipped);
+    if (!armorDef) return '';
+    if (armorDef.category === 'heavy') {
+      return shield ? 'ink_armor_heavy_shield.png' : 'ink_armor_heavy_armor.png';
+    }
+    if (armorDef.category === 'medium') {
+      return shield ? 'ink_armor_medium_shield.png' : 'ink_armor_medium_armor.png';
+    }
+    if (armorDef.category === 'light') {
+      return 'ink_armor_light_armor.png';
+    }
+    if (shield) {
+      return 'ink_armor_medium_shield.png';
     }
     return '';
   }
@@ -3185,7 +3232,10 @@ window.DND2024 = (function () {
       },
       portrait: {
         species: '',
-        hair: ''
+        armor: '',
+        facialHair: '',
+        hair: '',
+        headgear: ''
       }
     };
   }
@@ -3321,8 +3371,17 @@ window.DND2024 = (function () {
         species: (raw.portrait && typeof raw.portrait.species === 'string')
           ? raw.portrait.species
           : resolveSpeciesPortraitFile(raw.identity && raw.identity.species),
+        armor: (raw.portrait && typeof raw.portrait.armor === 'string')
+          ? raw.portrait.armor
+          : resolveArmorPortraitFile(mergedCombat.equippedArmor, mergedCombat.shieldEquipped),
+        facialHair: (raw.portrait && typeof raw.portrait.facialHair === 'string' && raw.portrait.facialHair !== 'ink_facial_none.png')
+          ? raw.portrait.facialHair
+          : '',
         hair: (raw.portrait && typeof raw.portrait.hair === 'string')
           ? raw.portrait.hair
+          : '',
+        headgear: (raw.portrait && typeof raw.portrait.headgear === 'string')
+          ? raw.portrait.headgear
           : ''
       }
     };
@@ -3400,6 +3459,7 @@ window.DND2024 = (function () {
     ALIGNMENTS,
     PORTRAIT_ASSETS,
     resolveSpeciesPortraitFile,
+    resolveArmorPortraitFile,
     calcModifier,
     formatMod,
     calcProficiencyBonus,
